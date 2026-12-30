@@ -187,9 +187,16 @@ process.on("exit", (code) => {
 });
 
 // An emulator allows more than a phone that somebody uses.
-const root = /restarting|already/.test(quiet(() => adb("root")));
-await sleep(3000);
-adb("wait-for-device");
+const rights = await until(async () => {
+  const answer = quiet(() => adb("root"));
+  if (answer.includes("cannot")) return answer;
+  await sleep(3000);
+  adb("wait-for-device");
+  return shell("id -u") === "0" && "root";
+}, 60);
+const root = rights === "root";
+/** Runs a command in the folder of Parcel. Only a debug version lets others in without root. */
+const inside = (command) => quiet(() => shell(root ? `cd /data/data/${APP} && ${command}` : `run-as ${APP} ${command}`));
 quiet(() => adb("uninstall", APP));
 run(["install", "-r", apk], { timeout: 180_000 });
 quiet(() => adb("logcat", "-G", "16M"));
@@ -210,7 +217,7 @@ picture("start");
 await reachable("inbox");
 
 // The passwords
-const key = () => quiet(() => shell(`run-as ${APP} od -An -tx1 no_backup/vault.key`));
+const key = () => inside("od -An -tx1 no_backup/vault.key");
 const first = await until(key);
 check("the Keystore protects the key of the vault", Boolean(first?.startsWith("01")));
 
@@ -263,7 +270,7 @@ check("the key of the vault stays the same", key() === first && first !== "");
 
 // A tapped notification starts the app with its mail. There is none with this number, so the interface says that.
 const toast = () => page("document.querySelector('.toast span').textContent.trim()");
-const stamp = />([^<]+)</.exec(quiet(() => shell(`run-as ${APP} cat shared_prefs/phone.xml`)).split('name="stamp"')[1])?.[1];
+const stamp = />([^<]+)</.exec(inside("cat shared_prefs/phone.xml").split('name="stamp"')[1])?.[1];
 const tapped = (stamp) => `-a android.intent.action.VIEW -d parcel:mail/987654321 --es stamp ${stamp}`;
 await again(tapped(stamp));
 check("a tapped notification reaches the interface", Boolean(await until(toast, 10)), await toast());
@@ -396,7 +403,7 @@ async function realMail() {
   }
 
   // The address shows that the search finds something at all.
-  const holds = (words) => quiet(() => shell(`run-as ${APP} grep -rlF ${words} . || true`));
+  const holds = (words) => inside(`grep -rlF ${words} . || true`);
   check("no file of Parcel holds the password", holds(PASSWORD) === "" && holds(me) !== "", [holds(PASSWORD), holds(me)]);
   check("the log holds no password and no mail", !log().includes(PASSWORD) && !log().includes("The words inside."));
 }
