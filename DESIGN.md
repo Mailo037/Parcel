@@ -78,6 +78,14 @@ Spacious is the default. The app remembers the choice per device.
 - Switch: on the phone at the bottom of the folder sheet behind the title, on the desktop with an icon in the head of the list.
 - In Compact on the phone, the main targets stay at 44 px or more. The search filters, form fields and calendar days go down to 38 to 40 px. Check these on a real device.
 
+## Phone pages
+
+- Swiping up puts away what stands on the head, step by step, and every step snaps. Only the title row stays. After that the sheet scrolls. Swiping down brings everything back in the same order.
+- In a list the row of mailboxes goes away. In a new mail first the mailboxes go, then From, To and Subject. The address of the sender then stands below the title.
+- Typing needs room: with the keyboard open, or with a text longer than the screen, the text moves up to the title by itself.
+- Another folder or mailbox begins at the top. A tap on the tab that is open already leads there too.
+- `SnapSheet` does this. Every page with more than a title on its head uses it.
+
 ## Writing
 
 - The window has the paper colour and the stamp of the sender. On the desktop it is a sheet over the app, on the phone a page.

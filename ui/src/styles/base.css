@@ -226,6 +226,48 @@ a.btn {
 .scroll::-webkit-scrollbar-corner {
   background: transparent;
 }
+/* A light sheet on the head of a phone page. What stands above it goes away first and snaps at every step. */
+.snaps {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.snaps::-webkit-scrollbar {
+  display: none;
+}
+/* New mail at the beginning comes into sight instead of pushing the list up. */
+.snaps[data-deep="false"] {
+  overflow-anchor: none;
+}
+.above > *,
+.snaps > .sheetbox {
+  scroll-snap-align: start;
+}
+.snaps > .sheetbox {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  overflow: visible;
+}
+.snaps > .sheetbox::before {
+  --ft: inherit;
+  content: "";
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  flex: none;
+  height: 28px;
+  margin-bottom: -28px;
+  background: var(--panel);
+  -webkit-mask: linear-gradient(#000, transparent) top / 100% var(--ft) no-repeat;
+  mask: linear-gradient(#000, transparent) top / 100% var(--ft) no-repeat;
+  pointer-events: none;
+}
 .empty {
   padding: var(--s8) var(--s4);
   text-align: center;

@@ -4,8 +4,13 @@
   import { place } from "$lib/state/place.svelte";
   import Icon from "$lib/ui/Icon.svelte";
 
-  /** `covered` while an open mail lies over the bar. */
-  let { covered = false }: { covered?: boolean } = $props();
+  interface Props {
+    /** An open mail lies over the bar. */
+    covered?: boolean;
+    /** Somebody tapped the tab of the list that is on screen already. */
+    onagain: () => void;
+  }
+  let { covered = false, onagain }: Props = $props();
 
   const tabs = [
     ...folders.filter((folder) => folder.tab).map((folder) => ({ ...folder, page: "mail", go: () => place.go(folder.id) })),
@@ -46,7 +51,11 @@
   <div class="dock" bind:this={dock}>
     <span class="pon" aria-hidden="true"></span>
     {#each tabs as tab (tab.id)}
-      <button data-on={active(tab)} aria-current={active(tab) ? "page" : undefined} onclick={tab.go}>
+      <button
+        data-on={active(tab)}
+        aria-current={active(tab) ? "page" : undefined}
+        onclick={() => (active(tab) && tab.page === "mail" ? onagain() : tab.go())}
+      >
         <span class="tic"><Icon name={tab.icon} /></span><span>{t(tab.name)}</span>
       </button>
     {/each}

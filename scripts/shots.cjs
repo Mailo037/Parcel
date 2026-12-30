@@ -23,6 +23,10 @@ const mail = (words) => (page) => page.locator(".row, .prow").filter({ hasText: 
 const inFrame = (what) => (page) => page.frameLocator(".mailframe").locator(what).first().click();
 const bottom = (what) => (page) => page.locator(what).evaluate((box) => (box.scrollTop = box.scrollHeight));
 
+/** As far as a finger swiped up on a page of the phone. */
+const swiped = (page, by) => (window) =>
+  window.locator(`${page} .snaps`).evaluate((box, by) => (document.activeElement.blur(), (box.scrollTop = by)), by);
+
 const add = (page) => page.locator(".navs .nav").last().click();
 const tile = (n) => (page) => page.locator(".prov").nth(n).click();
 const send = click(".conn[data-open=true] .btn.main");
@@ -68,6 +72,7 @@ const shots = [
   ["phone-light", phone, "en", "light", "spacious"],
   ["phone-dark", phone, "en", "dark", "spacious"],
   ["phone-compact", phone, "en", "light", "compact"],
+  ["phone-swiped", phone, "en", "light", "spacious", [swiped(".plist", 100)]],
   ["phone-reader", phone, "en", "light", "spacious", [row(1)]],
   ["phone-arabic", phone, "ar", "light", "spacious"],
   ["phone-small", small, "de", "light", "spacious"],
@@ -167,6 +172,8 @@ const shots = [
   ["write-desktop-narrow", { width: 760, height: 640 }, "en", "light", "spacious", write],
   ["write-desktop-reply", desktop, "en", "light", "spacious", [press("Reply")]],
   ["write-phone", phone, "en", "light", "spacious", write],
+  ["write-phone-swiped", phone, "en", "light", "spacious", [...write, swiped(".pcomp", 90)]],
+  ["write-phone-swiped-away", phone, "en", "light", "spacious", [...write, swiped(".pcomp", 999)]],
   ["write-phone-dark", phone, "en", "dark", "spacious", write],
   ["write-phone-small", small, "en", "light", "spacious", write],
   ["write-phone-later", phone, "en", "light", "spacious", [...write, press(/Goes out/)]],

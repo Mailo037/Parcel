@@ -2,6 +2,12 @@ import type { Attachment } from "svelte/attachments";
 
 const REACH = 28;
 
+/** Scrolls smoothly, or at once for whoever wants less movement. */
+export function glide(el: HTMLElement, top: number): void {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
+}
+
 /** Scroll frame: fades only the side where there is more to scroll. Goes with the class `scroll`. */
 export const fadeEdges: Attachment<HTMLElement> = (el) => {
   const update = () => {

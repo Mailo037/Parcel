@@ -526,6 +526,37 @@ async function run() {
   await small.locator(".prow").first().waitFor();
   equal(await small.locator(".app").evaluate((app) => ((app.scrollTop = 99), app.scrollTop)), 0, "nothing moves the whole screen away");
   await picture("7-phone", small);
+
+  // Swiping up puts away what stands above the sheet, one step after the other.
+  const touch = await phone.newCDPSession(small);
+  const swipe = async (by) => {
+    const send = (type, y) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] });
+    await send("touchStart", 600);
+    for (let step = 1; step <= 10; step += 1) await pause(16).then(() => send("touchMove", 600 - (by * step) / 10));
+    await send("touchEnd");
+  };
+  /** How far the sheet of this page still is from the title. */
+  const below = (page) => small.locator(`${page} .snaps`).evaluate((box) => box.querySelector(".sheetbox").offsetTop - box.scrollTop);
+  await swipe(90);
+  await until("the mailboxes to go away", async () => (await below(".plist")) === 0);
+  mail.deliver("ana@x.example", plain("Ferry Line <info@ferry.example>", "The last boat", "It leaves at nine.", 0));
+  await small.locator(".prow").filter({ hasText: "The last boat" }).waitFor({ timeout: 20_000 });
+  await pause(300);
+  equal(await below(".plist"), 0, "new mail comes into sight while the mailboxes are away");
+  await small.locator(".dock button").first().click();
+  await until("the mailboxes to come back", async () => (await below(".plist")) > 40);
+  await small.getByRole("button", { name: "Write" }).click();
+  await pause(500);
+  const [all, fields] = [await below(".pcomp"), await small.locator(".pcomp .cflds").evaluate((el) => el.offsetHeight)];
+  await swipe(70);
+  await until("the senders to go away", async () => (await below(".pcomp")) === fields);
+  await swipe(130);
+  await until("the fields to go away", async () => (await below(".pcomp")) === 0);
+  await small.locator('.ctitle[data-from="true"]').getByText("ana@x.example").waitFor();
+  equal(all > fields, true, "swiping up leaves only the title and the sender above a new mail");
+  await small.goBack();
+  await pause(500);
+
   await small.locator(".prow").filter({ hasText: "Neue Bücher" }).click();
   await small.frameLocator(".mailframe").locator("h1, h2").first().waitFor();
   await pause(400);

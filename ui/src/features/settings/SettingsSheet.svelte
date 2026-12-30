@@ -3,7 +3,7 @@
   import { layers } from "$lib/state/layers.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
-  import { fadeEdges } from "$lib/ui/scroll";
+  import { fadeEdges, glide } from "$lib/ui/scroll";
   import Sheet from "$lib/ui/Sheet.svelte";
   import LanguageSheet from "./LanguageSheet.svelte";
   import SettingsBody from "./SettingsBody.svelte";
@@ -42,8 +42,7 @@
   }
 
   function show(id: string) {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box?.scrollTo({ top: part(id)!.offsetTop, behavior: calm ? "auto" : "smooth" });
+    if (box) glide(box, part(id)!.offsetTop);
   }
 </script>
 

@@ -5,7 +5,6 @@
   import { place } from "$lib/state/place.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Initials from "$lib/ui/Initials.svelte";
-  import { fadeEdges } from "$lib/ui/scroll";
   import { menuOf } from "./actions";
   import { fresh } from "./fresh";
   import { failed, names, rowLabel, rowNote, rowTime, troubled, type Entry } from "./groups";
@@ -19,7 +18,7 @@
 </script>
 
 {#key `${place.account} ${outbox.ready}`}
-  <div class="scroll prows outbox" {@attach fadeEdges} {@attach fresh}>
+  <div class="prows outbox" {@attach fresh}>
     {#each outbox.groups as group (group.label)}
       <section>
         <h2>{group.label}</h2>

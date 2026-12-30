@@ -40,6 +40,7 @@ What is there already:
 |                               |                                                                                                                               |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside. `SettingRow` is one line of the settings |
+| `$lib/ui/SnapSheet.svelte`    | The sheet of a phone page whose head goes away step by step. The shell puts every list into one, so a `List` brings only rows |
 | `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                              |
 | `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press                                                              |
 | `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one and Tab stays inside         |

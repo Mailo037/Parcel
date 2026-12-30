@@ -174,6 +174,9 @@
   display: flex;
   flex-direction: column;
 }
+.ctext {
+  display: contents;
+}
 .cbody textarea {
   flex: 1 0 120px;
   resize: none;
@@ -518,27 +521,38 @@
   color: inherit;
 }
 .pcomp .phd h1 {
-  flex: 1;
   font-size: 22px;
   font-weight: 700;
+  line-height: 1.2;
+}
+/* Below the title stands the sender, as soon as its row has gone. */
+.ctitle {
+  flex: 1;
+  min-width: 0;
+}
+.ctitle > span {
+  display: block;
+  height: 0;
+  font-size: var(--t-sm);
+  line-height: 18px;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    height var(--slow) var(--ease),
+    opacity var(--slow) var(--ease);
+}
+.ctitle[data-from="true"] > span {
+  height: 18px;
+  opacity: 1;
 }
 .pcomp .pib:active {
   background: var(--on-p);
 }
-/* Everything between the head and the buttons scrolls when the keyboard leaves little room. */
-.pscroll {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
 .pcomp .strip.from {
-  flex: none;
   gap: 6px;
-  margin: 0;
   padding: 0 var(--s4);
 }
 .pcomp .strip.from button {
@@ -548,9 +562,14 @@
 .pcomp .strip.from button[data-on="true"] {
   background: var(--panel);
 }
+/* Also a quick swipe stops here, so that the mailboxes go first and then the rest. */
 .pcomp .cflds {
-  flex: none;
   padding: var(--s2) var(--s4) var(--s3);
+  scroll-snap-stop: always;
+}
+/* The suggestions need the field exactly at the top. */
+.pcomp .snaps:has(.hints[data-open="true"]) {
+  scroll-snap-type: none;
 }
 .pcomp .cfld {
   --row: 44px;
@@ -619,10 +638,28 @@
 .pcomp .cbody {
   flex: 1 0 auto;
 }
+.pcomp .ctext {
+  flex: 1 0 auto;
+  display: flex;
+}
+.pcomp .cbody:has(.orig) .ctext {
+  flex-grow: 0;
+}
 .pcomp .cbody textarea {
-  flex-basis: 180px;
+  min-height: 180px;
   padding: 18px var(--s4) var(--s3);
   line-height: 1.55;
+}
+/* One box scrolls everything. A browser that does not know this lets the text scroll by itself. */
+@supports (field-sizing: content) {
+  .pcomp .cbody textarea {
+    align-self: flex-start;
+    field-sizing: content;
+    overflow: hidden;
+    overscroll-behavior: auto;
+    -webkit-mask: none;
+    mask: none;
+  }
 }
 .pcomp .orig .lnk {
   min-height: 44px;
@@ -631,12 +668,43 @@
   padding-inline: var(--s1);
 }
 .pcomp .quote {
+  max-height: none;
   margin-inline: var(--s3);
 }
+/* The files stay in sight above the buttons, and the text goes underneath. */
 .pcomp .cfiles {
-  padding: 0 var(--s4) var(--s1);
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin-top: auto;
+  padding: var(--s1) var(--s4);
+  background: var(--panel);
   overflow-x: auto;
   scrollbar-width: none;
+}
+.pcomp .snaps:has(.cfiles) {
+  scroll-padding-bottom: 72px;
+}
+.pcomp .snaps > .sheetbox::after {
+  --fb: inherit;
+  content: "";
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  height: 28px;
+  margin-top: -28px;
+  background: var(--panel);
+  -webkit-mask: linear-gradient(transparent, #000) bottom / 100% var(--fb) no-repeat;
+  mask: linear-gradient(transparent, #000) bottom / 100% var(--fb) no-repeat;
+  pointer-events: none;
+}
+.pcomp .snaps:has(.cfiles) > .sheetbox::after {
+  bottom: 64px;
+}
+@media (max-height: 520px) {
+  .pcomp .cfiles {
+    position: static;
+  }
 }
 .pcomp .file {
   min-height: 56px;

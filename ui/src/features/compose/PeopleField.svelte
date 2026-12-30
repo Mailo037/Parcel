@@ -61,10 +61,17 @@
     if (open) hints.children[marked]?.scrollIntoView({ block: "nearest" });
   });
 
-  // Above the keyboard of a phone there is little room for the list, so the field moves to the top.
+  // Above the keyboard of a phone there is little room for the list, so the field moves to the top. Afterwards all fields
+  // are back, because the page would otherwise snap to the text and leave the keyboard in a field out of sight.
   $effect(() => {
-    const page = open && row.closest(".pscroll");
-    if (page) page.scrollTop += row.getBoundingClientRect().top - page.getBoundingClientRect().top;
+    const page = open && row.closest(".snaps");
+    if (!page) return;
+    const show = (el: Element) => (page.scrollTop += el.getBoundingClientRect().top - page.getBoundingClientRect().top);
+    show(row);
+    return () => {
+      show(row.closest(".cflds")!);
+      row.scrollIntoView({ block: "nearest" });
+    };
   });
 
   function close() {

@@ -7,7 +7,6 @@
   import { place } from "$lib/state/place.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Initials from "$lib/ui/Initials.svelte";
-  import { fadeEdges } from "$lib/ui/scroll";
   import { box } from "./box.svelte";
   import ListEnd from "./ListEnd.svelte";
   import { mailMenu } from "./menu";
@@ -17,7 +16,7 @@
   const groups = $derived(grouped(box.rows));
 </script>
 
-<div class="scroll prows" data-out={!box.ready} {@attach fadeEdges}>
+<div class="prows" data-out={!box.ready}>
   <MailboxNote />
   {#each groups as group (group.label)}
     <section>
