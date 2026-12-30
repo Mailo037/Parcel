@@ -4,7 +4,7 @@ import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
 import { screen } from "$lib/state/screen.svelte";
-import { features } from "$features";
+import { features, folder } from "$features";
 import { eraseMail, getMail, listMail, markMail, moveMail, refreshMail } from "./api";
 
 /** Time a row needs to fold away. The same as in inbox.css. */
@@ -69,6 +69,8 @@ class Box {
 
   /** The same place again, with as many rows as before, so that the list does not jump. */
   async reload(): Promise<void> {
+    // A folder of another feature brings its own list.
+    if (folder(place.folder).List) return;
     const turn = ++this.#turn;
     try {
       const limit = Math.min(200, Math.max(PAGE, this.rows.length));

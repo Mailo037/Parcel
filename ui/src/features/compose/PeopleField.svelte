@@ -242,7 +242,7 @@
       />
     </div>
     {@render children?.()}
-    <span class="unseen" id="{id}-who">{people.map(personName).join(", ")}</span>
+    <span hidden id="{id}-who">{people.map(personName).join(", ")}</span>
     <span class="unseen" aria-live="polite">{said}</span>
   </div>
   <div class="hints" bind:this={hints} id="{id}-list" role="listbox" aria-label={t("compose.suggestions")} data-open={open}>
