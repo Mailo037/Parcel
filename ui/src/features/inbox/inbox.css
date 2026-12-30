@@ -321,23 +321,29 @@
   font-weight: 600;
 }
 /* What can be done with several chosen mails, in the place of the tab bar. */
-.picks .dock {
+.pickbar {
+  flex: 1;
+  display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 6px;
+  background: var(--nav);
+  border-radius: var(--radius-bar);
 }
-.picks .dock .pib {
+.pickbar .pib {
   flex: 0 0 auto;
   min-width: 48px;
   min-height: 52px;
   color: var(--ink);
+  border-radius: calc(var(--radius-bar) - 6px);
 }
-.picks .dock .pib:active {
+.pickbar .pib:active {
   background: var(--nav-on);
 }
-.picks .dock .pib.danger {
+.pickbar .pib.danger {
   color: var(--danger);
 }
-.picks b {
+.pickbar b {
   flex: 1;
   min-width: 48px;
   font-size: 18px;
@@ -505,6 +511,12 @@
 }
 .l1 .clip {
   color: var(--ink3);
+}
+[data-layout="phone"][data-density="compact"] .pickbar {
+  padding: 4px;
+}
+[data-layout="phone"][data-density="compact"] .pickbar .pib {
+  min-height: 44px;
 }
 [data-layout="phone"][data-density="compact"] .prows {
   padding-top: 2px;

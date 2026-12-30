@@ -36,7 +36,7 @@
   data-away={!box.picking}
   inert={!box.picking}
 >
-  <div class="dock">
+  <div class="pickbar">
     <IconButton look="pib" icon="x" label={t("common.cancel")} onclick={() => box.pickNone()} />
     <b role="status" aria-label={t("mail.selected", { n: box.picked.length })}>{number(Math.max(1, box.picked.length))}</b>
     {#if movable.length > 0}
