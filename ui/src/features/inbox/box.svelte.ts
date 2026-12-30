@@ -1,4 +1,4 @@
-import { host, type FolderRole, type Mail, type MailRow, type View } from "$lib/api";
+import { CallError, host, type FolderRole, type Mail, type MailPage, type MailRow, type View } from "$lib/api";
 import { t } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
@@ -9,9 +9,11 @@ import { eraseMail, getMail, listMail, markMail, moveMail, refreshMail } from ".
 /** Time a row needs to fold away. The same as in inbox.css. */
 const LEAVE = 220;
 const PAGE = 60;
+/** The engine gives at most this many rows at once. */
+const MOST = 200;
 
 /** The list on screen, the mail that is open, and everything that can happen to a mail. */
-class Box {
+export class Box {
   rows = $state.raw<MailRow[]>([]);
   next = $state<string | undefined>();
   unreadOnly = $state(false);
@@ -23,10 +25,18 @@ class Box {
   /** On the phone the open mail covers the list. */
   reading = $state(false);
   leaving = $state.raw<ReadonlySet<number>>(new Set());
+  /** The row that a shortcut chose. The list scrolls there and gives it the keyboard. */
+  pointed = $state<number | null>(null);
+  /** Read while only unread mail is shown. It stays until the person goes elsewhere, so that no row moves under the pointer. */
+  #read = new Set<number>();
   #turn = 0;
   #openTurn = 0;
-  #again: ReturnType<typeof setTimeout> | undefined;
-  #loadingMore = false;
+  #soon: ReturnType<typeof setTimeout> | undefined;
+  #loading: Promise<void> = Promise.resolve();
+  #reloading: Promise<void> | undefined;
+  /** Something changed since the last look. */
+  #stale = false;
+  #growing: Promise<void> | undefined;
 
   get view(): View {
     return place.folder as View;
@@ -34,21 +44,28 @@ class Box {
 
   start(): void {
     host().listen((event) => {
-      if (event.kind !== "mail_changed") return;
-      if (place.account && event.account !== place.account) return;
+      if (event.kind !== "mail_changed" && event.kind !== "accounts_changed") return;
+      if (event.kind === "mail_changed" && place.account && event.account !== place.account) return;
       // A sync reports many changes in a row. One reload is enough for all of them.
-      clearTimeout(this.#again);
-      this.#again = setTimeout(() => void this.reload(), 150);
+      this.#soon ??= setTimeout(() => {
+        this.#soon = undefined;
+        void this.reload();
+      }, 150);
     });
   }
 
   /** Loads the list for the place where the person is. Older answers that come late are dropped. */
-  async load(): Promise<void> {
+  load(): Promise<void> {
+    return (this.#loading = this.#load());
+  }
+
+  async #load(): Promise<void> {
     const turn = ++this.#turn;
     this.ready = false;
+    this.#read.clear();
     try {
-      const page = await listMail({ view: this.view, account: place.account ?? undefined, unread_only: this.unreadOnly, limit: PAGE });
-      if (turn !== this.#turn) return;
+      const page = await this.#fetch(turn, PAGE);
+      if (!page) return;
       this.rows = page.mails;
       this.next = page.next;
       this.failed = false;
@@ -59,6 +76,10 @@ class Box {
       }
     } catch (error) {
       if (turn !== this.#turn) return;
+      // The mail of the last place must not stand under the name of this one.
+      this.rows = [];
+      this.next = undefined;
+      this.close();
       this.failed = true;
       notices.fail(error);
     } finally {
@@ -66,27 +87,91 @@ class Box {
     }
   }
 
-  /** The same place again, with as many rows as before, so that the list does not jump. */
-  async reload(): Promise<void> {
+  /** The first rows of the place where the person is. Null when they went on before all of them came. */
+  async #fetch(turn: number, wanted: number): Promise<MailPage | null> {
+    const rows = new Map<number, MailRow>();
+    let cursor: string | undefined;
+    do {
+      const page = await listMail({
+        view: this.view,
+        account: place.account ?? undefined,
+        unread_only: this.unreadOnly,
+        cursor,
+        limit: Math.min(MOST, wanted - rows.size),
+      });
+      if (turn !== this.#turn) return null;
+      for (const row of page.mails) rows.set(row.id, row);
+      cursor = page.next;
+    } while (cursor && rows.size < wanted);
+    return { mails: [...rows.values()], next: cursor };
+  }
+
+  /** The same place again. One at a time, and once more for what changes meanwhile, so that a slow line keeps up. */
+  reload(): Promise<void> {
+    this.#stale = true;
+    return (this.#reloading ??= this.#catchUp().finally(() => (this.#reloading = undefined)));
+  }
+
+  async #catchUp(): Promise<void> {
+    while (this.#stale) {
+      this.#stale = false;
+      await this.#loading;
+      await this.#growing;
+      await this.#renew();
+    }
+  }
+
+  /** With as many rows as before, so that the list does not jump. */
+  async #renew(): Promise<void> {
     const turn = ++this.#turn;
     try {
-      const limit = Math.min(200, Math.max(PAGE, this.rows.length));
-      const page = await listMail({ view: this.view, account: place.account ?? undefined, unread_only: this.unreadOnly, limit });
-      if (turn !== this.#turn) return;
-      this.rows = page.mails;
+      const page = await this.#fetch(turn, Math.max(PAGE, this.rows.length));
+      if (!page) return;
+      this.rows = this.#withStaying(page.mails);
       this.next = page.next;
-      this.ready = true;
       this.failed = false;
-      const open = this.mail && this.rows.find((row) => row.id === this.mail?.id);
-      if (open && this.mail) this.mail = { ...this.mail, ...open };
+      await this.#follow();
     } catch {
       // The old rows are still good. The next event tries again.
     }
   }
 
+  /** The fresh rows, and those that only leave when the person is done with them: just read, or folding away. */
+  #withStaying(fresh: MailRow[]): MailRow[] {
+    const there = new Set(fresh.map((row) => row.id));
+    const stays = ({ id, account }: MailRow) =>
+      !there.has(id) && (this.leaving.has(id) || (this.#read.has(id) && mailboxes.get(account) !== undefined));
+    const staying = this.rows.filter(stays);
+    return staying.length > 0 ? [...fresh, ...staying].sort((a, b) => b.date - a.date || b.id - a.id) : fresh;
+  }
+
+  /** The open mail follows what happened to it elsewhere. One that is gone for good closes. */
+  async #follow(): Promise<void> {
+    const open = this.mail;
+    if (!open || open.id !== this.selected) return;
+    const row = this.rows.find(({ id }) => id === open.id);
+    if (row) {
+      this.mail = { ...open, ...row };
+      return;
+    }
+    try {
+      const mail = await getMail(open.id);
+      if (this.mail === open) this.mail = mail;
+    } catch (error) {
+      if (this.mail !== open || CallError.from(error).code !== "not_found") return;
+      if (this.rows[0] && !screen.phone) void this.show(this.rows[0], false);
+      else this.close();
+    }
+  }
+
+  /** Older mail below the last row. */
   async more(): Promise<void> {
-    if (!this.next || this.#loadingMore) return;
-    this.#loadingMore = true;
+    while (this.#reloading) await this.#reloading;
+    await (this.#growing ??= this.#grow().finally(() => (this.#growing = undefined)));
+  }
+
+  async #grow(): Promise<void> {
+    if (!this.next) return;
     const turn = this.#turn;
     try {
       const page = await listMail({
@@ -102,8 +187,6 @@ class Box {
       this.next = page.next;
     } catch (error) {
       notices.fail(error);
-    } finally {
-      this.#loadingMore = false;
     }
   }
 
@@ -140,10 +223,18 @@ class Box {
     this.reading = false;
   }
 
+  /** What a shortcut means: the row with the keyboard on it, or else the open mail. */
+  get aimed(): MailRow | null {
+    const id = Number(document.activeElement?.closest<HTMLElement>("[data-mail]")?.dataset.mail);
+    return this.rows.find((row) => row.id === id) ?? this.mail;
+  }
+
   step(by: 1 | -1): void {
-    const at = this.rows.findIndex((row) => row.id === this.selected);
-    const row = this.rows[at + by];
-    if (row) void this.show(row);
+    const from = this.aimed?.id ?? this.selected;
+    const row = this.rows[this.rows.findIndex(({ id }) => id === from) + by];
+    if (!row) return;
+    this.pointed = row.id;
+    void this.show(row);
   }
 
   #patch(ids: number[], change: Partial<MailRow>): void {
@@ -154,6 +245,7 @@ class Box {
   /** Changes show at once. When the engine refuses, the old state comes back. */
   async mark(mails: MailRow[], change: { unread?: boolean; starred?: boolean }): Promise<void> {
     const ids = mails.map((mail) => mail.id);
+    if (this.unreadOnly && change.unread === false) for (const id of ids) this.#read.add(id);
     this.#patch(ids, change);
     try {
       await markMail(ids, change);
@@ -169,7 +261,8 @@ class Box {
     notices.say(text, () => {
       void moveMail([mail.id], mail.folder)
         .then(() => this.reload())
-        .then(() => void this.show(mail, false))
+        // The person can be in another folder by now. The mail stays closed there.
+        .then(() => this.rows.some((row) => row.id === mail.id) && void this.show(mail, false))
         .catch((error: unknown) => notices.fail(error));
     });
   }
@@ -198,7 +291,10 @@ class Box {
     this.leaving = new Set([...this.leaving, mail.id]);
     try {
       await Promise.all([act(), new Promise((done) => setTimeout(done, LEAVE))]);
+      const aimed = this.aimed?.id === mail.id;
+      this.#read.delete(mail.id);
       this.rows = this.rows.filter((row) => row.id !== mail.id);
+      if (aimed && next) this.pointed = next.id;
       if (this.selected === mail.id) {
         if (screen.phone || !next) this.close();
         else void this.show(next, false);

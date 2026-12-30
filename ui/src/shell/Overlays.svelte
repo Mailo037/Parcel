@@ -47,7 +47,7 @@
 >
   {#each menu.groups as group, index (index)}
     {#if index > 0}<i class="space"></i>{/if}
-    {#each group as item (item.text)}
+    {#each group as item, line (line)}
       <button
         class="mi"
         role="menuitem"

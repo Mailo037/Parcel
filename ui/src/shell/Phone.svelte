@@ -1,5 +1,6 @@
 <script lang="ts">
   import { features, folder, pages } from "$features";
+  import { box } from "$features/inbox/box.svelte";
   import PhoneList from "$features/inbox/PhoneList.svelte";
   import PhoneReader from "$features/inbox/PhoneReader.svelte";
   import Welcome from "$features/mailboxes/Welcome.svelte";
@@ -21,7 +22,7 @@
 </script>
 
 <div class="ph">
-  <section class="pg plist" aria-label={t(current.name)} data-shown={place.page === "mail"} inert={place.page !== "mail"}>
+  <section class="pg plist" aria-label={t(current.name)} data-shown={place.page === "mail"} inert={place.page !== "mail" || box.reading}>
     <header class="phd">
       <div class="pbar">
         <button class="ptitle" aria-expanded={choosing} aria-label={t("nav.choose_folder")} onclick={() => (choosing = true)}>
@@ -43,7 +44,7 @@
     </section>
   {/each}
 
-  <TabBar />
+  <TabBar covered={box.reading} />
   <PhoneReader />
   <FolderSheet open={choosing} onclose={() => (choosing = false)} />
 </div>

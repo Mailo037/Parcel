@@ -354,6 +354,10 @@ async function run() {
   await picture("7-phone", small);
   await small.locator(".prow").filter({ hasText: "Neue Bücher" }).click();
   await small.frameLocator(".mailframe").locator("h1, h2").first().waitFor();
+  await small.screenshot({ path: `${pictures}/phone-mail.png` });
+  await small.goBack();
+  await small.locator('.pread[data-open="false"]').waitFor({ state: "attached" });
+  equal(await small.locator(".prow").first().isVisible(), true, "the back button of the phone leads from the mail to the list");
   await pause(400);
   await picture("8-phone-mail", small);
 

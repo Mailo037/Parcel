@@ -83,6 +83,8 @@
   "list.show_all": "Show all mail",
   "list.earlier": "Earlier",
   "list.to": "To {name}",
+  "list.is_unread": "Unread",
+  "list.has_files": "With files",
   "list.no_subject": "No subject",
   "list.no_recipient": "No recipient",
   "list.unread": { "one": "{n} unread", "other": "{n} unread" },

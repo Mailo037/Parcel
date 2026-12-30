@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from "svelte";
+  import type { MailRow } from "$lib/api";
   import { folder } from "$features";
   import MailboxNote from "$features/mailboxes/MailboxNote.svelte";
   import { t } from "$lib/i18n";
@@ -14,7 +16,7 @@
   import { box } from "./box.svelte";
   import ListEnd from "./ListEnd.svelte";
   import { mailMenu } from "./menu";
-  import { grouped, rowName, rowTime } from "./rows";
+  import { grouped, rowLabel, rowName, rowTime } from "./rows";
 
   const current = $derived(folder(place.folder));
   const account = $derived(place.account ? mailboxes.get(place.account) : undefined);
@@ -26,6 +28,24 @@
         : t("list.in_mailbox", { folder: t(current.name), mailbox: account.name }),
   );
   const groups = $derived(grouped(box.rows));
+  let list: HTMLElement;
+
+  // A shortcut chose a row. It comes into view and gets the keyboard.
+  $effect(() => {
+    if (box.pointed === null) return;
+    const hit = list.querySelector<HTMLElement>(`[data-mail="${box.pointed}"] .hit`);
+    hit?.focus({ preventScroll: true });
+    hit?.parentElement?.scrollIntoView({ block: "nearest" });
+    box.pointed = null;
+  });
+
+  /** Enter goes on into the mail, so that the keys scroll it. A click leaves the keyboard in the list. */
+  async function open(event: MouseEvent, row: MailRow) {
+    await box.show(row);
+    if (event.detail > 0 || box.selected !== row.id) return;
+    await tick();
+    document.querySelector<HTMLElement>(".read .letter")?.focus({ preventScroll: true });
+  }
 </script>
 
 <main class="panel list">
@@ -47,7 +67,7 @@
     </IconButton>
   </div>
   <MailboxNote />
-  <div class="scroll rows" data-out={!box.ready} {@attach fadeEdges}>
+  <div class="scroll rows" bind:this={list} data-out={!box.ready} {@attach fadeEdges}>
     {#each groups as group (group.label)}
       <section>
         <h2>{group.label}</h2>
@@ -58,13 +78,10 @@
             data-on={row.id === box.selected}
             data-un={row.unread}
             data-leaving={box.leaving.has(row.id)}
+            data-mail={row.id}
             {@attach holds(() => mailMenu(row))}
           >
-            <button
-              class="hit"
-              aria-label={row.subject || t("list.no_subject")}
-              aria-current={row.id === box.selected}
-              onclick={() => box.show(row)}
+            <button class="hit" aria-label={rowLabel(row)} aria-current={row.id === box.selected} onclick={(event) => open(event, row)}
             ></button>
             <div class="tx">
               <div class="l1">
