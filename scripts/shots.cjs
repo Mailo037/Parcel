@@ -15,6 +15,29 @@ const row = (n) => async (page) => {
   await page.waitForTimeout(500);
 };
 
+const press =
+  (name, role = "button") =>
+  async (page) => {
+    await page.getByRole(role, { name, exact: true }).filter({ visible: true }).first().click();
+    await page.waitForTimeout(500);
+  };
+const all =
+  (...steps) =>
+  async (page) => {
+    for (const step of steps) await step(page);
+  };
+const write = async (page) => {
+  await press("Write")(page);
+  await page.getByLabel("To", { exact: true }).fill("jonas@weber-joinery.example, ");
+  await page.getByLabel("Subject", { exact: true }).fill("Oak boards for the shelf");
+  await page
+    .getByLabel("Message", { exact: true })
+    .fill("Hello Jonas,\n\nthe boards can come on Thursday. The drawing is attached.\n\nMara");
+  const file = { name: "shelf-drawing.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(420_000) };
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await page.waitForTimeout(700);
+};
+
 /** name, size, language, theme, density, steps */
 const shots = [
   ["desktop-light", desktop, "en", "light", "spacious"],
@@ -29,6 +52,21 @@ const shots = [
   ["phone-reader", phone, "en", "light", "spacious", row(1)],
   ["phone-arabic", phone, "ar", "light", "spacious"],
   ["phone-small", { width: 330, height: 640 }, "de", "light", "spacious"],
+  ["write-desktop", desktop, "en", "light", "spacious", write],
+  ["write-desktop-dark", desktop, "en", "dark", "spacious", write],
+  ["write-desktop-sender", desktop, "en", "light", "spacious", all(write, press("Change sender"))],
+  ["write-desktop-later", desktop, "en", "light", "spacious", all(write, press("Send later"))],
+  ["write-desktop-narrow", { width: 760, height: 640 }, "en", "light", "spacious", write],
+  ["write-desktop-reply", desktop, "en", "light", "spacious", press("Reply")],
+  ["write-phone", phone, "en", "light", "spacious", write],
+  ["write-phone-dark", phone, "en", "dark", "spacious", write],
+  ["write-phone-small", { width: 330, height: 640 }, "en", "light", "spacious", write],
+  ["write-phone-later", phone, "en", "light", "spacious", all(write, press(/Goes out/))],
+  ["write-phone-calendar", phone, "en", "light", "spacious", all(write, press(/Goes out/), press(/Another time/))],
+  ["scheduled-desktop", desktop, "en", "light", "spacious", press(/^Scheduled/)],
+  ["scheduled-desktop-compact", desktop, "en", "dark", "compact", press(/^Scheduled/)],
+  ["scheduled-phone", phone, "en", "light", "spacious", press(/^Scheduled/)],
+  ["scheduled-phone-reader", phone, "en", "light", "spacious", all(press(/^Scheduled/), row(0))],
 ];
 
 (async () => {

@@ -80,6 +80,11 @@ class Box {
       this.failed = false;
       const open = this.mail && this.rows.find((row) => row.id === this.mail?.id);
       if (open && this.mail) this.mail = { ...this.mail, ...open };
+      // A draft that somebody went on writing comes back as a new mail, and a sent one does not come back.
+      else if (this.view === "drafts" && this.mail?.folder === "drafts") {
+        if (this.rows[0] && !screen.phone) void this.show(this.rows[0], false);
+        else this.close();
+      }
     } catch {
       // The old rows are still good. The next event tries again.
     }
