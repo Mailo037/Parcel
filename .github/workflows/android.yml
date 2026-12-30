@@ -2,7 +2,7 @@ name: Android
 
 on:
   push:
-    branches: [main, claude/project-thread-j8az1z]
+    branches: [main]
     paths-ignore: ["**.md", docs/**, crates/parcel-server/**, .github/workflows/check.yml]
   pull_request:
     paths:
