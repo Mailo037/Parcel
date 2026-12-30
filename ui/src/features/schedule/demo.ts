@@ -9,10 +9,11 @@ import {
   type ScheduleEvent,
 } from "$lib/api";
 import { emit, type Demo } from "$lib/api/demo";
-import { drafts, TIMES, TROUBLE, UNANSWERED } from "./samples";
+import { addSent, getStored, removeStored, takeOut } from "$features/compose/demo";
+import { TIMES, TROUBLE, UNANSWERED } from "./samples";
 
 /** A mail that is sent right away waits this long, so that "Undo" works. */
-const UNDO_TIME = 7000;
+const UNDO_TIME = 8000;
 const TICK = 1000;
 const trouble = new URLSearchParams(location.search).has("trouble");
 
@@ -25,7 +26,7 @@ let unanswered = trouble ? [...UNANSWERED] : [];
 const say = (data: ScheduleEvent) => emit({ kind: "feature", name: "schedule", data });
 
 function draftOf(id: number): Draft {
-  const draft = drafts.get(id);
+  const draft = getStored(id);
   if (!draft) throw new CallError({ code: "not_found" });
   return draft;
 }
@@ -51,17 +52,23 @@ function plan(id: number, at: number, hidden: boolean): Waiting {
     hidden,
   };
   planned.set(id, mail);
+  takeOut(id);
   return mail;
+}
+
+function leave({ id, account }: Waiting): void {
+  addSent(draftOf(id));
+  planned.delete(id);
+  removeStored(id);
+  say({ kind: "sent", id, account, unconfirmed: false });
 }
 
 for (const [id, at] of TIMES) plan(id, at, false).state = (trouble && TROUBLE[id]) || { kind: "waiting" };
 
 setInterval(() => {
   for (const mail of planned.values()) {
-    if (mail.state.kind === "sending") {
-      planned.delete(mail.id);
-      say({ kind: "sent", id: mail.id, account: mail.account });
-    } else if (mail.state.kind === "waiting" && mail.send_at <= Date.now()) {
+    if (mail.state.kind === "sending") leave(mail);
+    else if (mail.state.kind === "waiting" && mail.send_at <= Date.now()) {
       mail.state = { kind: "sending" };
       say({ kind: "changed" });
     }
@@ -102,6 +109,5 @@ export const demo: Demo = {
       unanswered = [...unanswered.filter((entry) => entry.id !== id), ...(at <= Date.now() ? [mail] : [])];
       say({ kind: "changed" });
     },
-    "compose.get": ({ id }: { id: number }): Draft => draftOf(id),
   },
 };

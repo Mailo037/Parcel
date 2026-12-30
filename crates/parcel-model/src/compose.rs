@@ -72,7 +72,7 @@ pub struct OpenDraft {
     pub mail: MailId,
 }
 
-/// Parameters of `compose.get`, `compose.close` and `compose.discard`.
+/// Parameters of `compose.get` and `compose.close`.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "types.gen.ts")]
 pub struct DraftRef {

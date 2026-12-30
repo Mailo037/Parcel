@@ -154,7 +154,7 @@ remind_days?: number, };
 export type DraftFile = { id: number, name: string, mime: string, size: number, kind: FileKind, };
 
 /**
- * Parameters of `compose.get`, `compose.close` and `compose.discard`.
+ * Parameters of `compose.get` and `compose.close`.
  */
 export type DraftRef = { id: number, };
 

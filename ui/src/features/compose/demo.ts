@@ -15,8 +15,8 @@ import {
 import type { Demo } from "$lib/api/demo";
 import { changed, mails } from "$features/inbox/demo";
 import { accounts } from "$features/mailboxes/demo";
+import { drafts } from "$features/schedule/samples";
 
-const drafts = new Map<number, Draft>();
 /** What a draft looked like at the start. Closing one that is still the same throws it away. */
 const starts = new Map<number, string>();
 /** The mail in the drafts folder that belongs to a draft. It is only there while the draft is closed. */
@@ -80,7 +80,8 @@ function toMail(draft: Draft, folder: FolderRole): Mail {
   };
 }
 
-function takeOut(id: number): void {
+/** A draft that is open or planned is not in the drafts folder. */
+export function takeOut(id: number): void {
   const mail = copies.get(id);
   if (!mail || !mails.includes(mail)) return;
   changed([mail.id]);
@@ -170,7 +171,6 @@ export const demo: Demo = {
       changed([mail.id]);
       return { kept: true };
     },
-    "compose.discard": ({ id }: { id: number }) => removeStored(id),
     "compose.attach": ({ id, name, mime, size }: AttachFile): DraftFile => {
       const file: DraftFile = { id: ++last, name, mime, size, kind: mime.startsWith("image/") ? "image" : "document" };
       find(id).files.push(file);

@@ -17,7 +17,6 @@ export const getDraft = (id: number) => call<Draft>("compose.get", { id });
 export const saveDraft = (params: SaveDraft) => call<null>("compose.save", params);
 /** Puts it into the drafts folder, or throws it away when nothing is written. */
 export const closeDraft = (id: number) => call<ClosedDraft>("compose.close", { id });
-export const discardDraft = (id: number) => call<null>("compose.discard", { id });
 export const attachFile = (params: AttachFile) => call<DraftFile>("compose.attach", params);
 export const uploadPiece = (params: UploadPiece) => call<null>("compose.upload", params);
 export const detachFile = (file: number) => call<null>("compose.detach", { file });

@@ -20,21 +20,22 @@ use self::store::Step;
 use super::compose::desk::Desk;
 use super::compose::{Compose, now};
 use super::{Feature, answer, read, unknown_method};
-use crate::Context;
 use crate::net::smtp::Refusal;
+use crate::{Context, Platform};
 
 mod store;
 #[cfg(test)]
 mod tests;
 
 /// Time for "Undo" after "Send". A little longer than the interface offers it.
-const UNDO: i64 = 8_000;
+const UNDO: i64 = if cfg!(test) { 1_000 } else { 8_000 };
 /// So many mails may be on their way at the same time.
 const SLOTS: u32 = 4;
 /// Looks at the clock at least this often, because a computer may sleep or change its time.
 const IDLE: i64 = 30_000;
-/// How long Parcel waits for mails that are on their way before it ends.
+/// How long Parcel waits for mails that are on their way before it ends. Android ends it by force soon after.
 const FAREWELL: Duration = Duration::from_secs(15);
+const FAREWELL_PHONE: Duration = Duration::from_secs(7);
 /// Minutes until the next try. The last one repeats.
 const PAUSES: [i64; 6] = [1, 2, 5, 15, 30, 60];
 /// About two days.
@@ -235,7 +236,6 @@ impl Schedule {
 
     /// Everything that is due and everything that is on its way, until the end.
     async fn send_all(&self) -> ApiResult<()> {
-        self.context.db.run(|tx| store::end_undo(tx, now())).await?;
         self.send_due().await?;
         let _all = self.slots.acquire_many(SLOTS).await.map_err(ApiError::internal)?;
         Ok(())
@@ -392,7 +392,12 @@ impl Feature for Schedule {
         if let Some(work) = self.work.lock().unwrap().take() {
             work.abort();
         }
-        match timeout(FAREWELL, self.send_all()).await {
+        let farewell = async {
+            self.context.db.run(|tx| store::end_undo(tx, now())).await?;
+            self.send_all().await
+        };
+        let limit = if self.context.platform == Platform::Phone { FAREWELL_PHONE } else { FAREWELL };
+        match timeout(limit, farewell).await {
             Ok(Ok(())) => {}
             Ok(Err(error)) => tracing::warn!(%error, "the outbox could not be emptied"),
             Err(_) => tracing::warn!("a mail takes too long, it goes on at the next start"),
@@ -400,6 +405,12 @@ impl Feature for Schedule {
     }
 
     async fn catch_up(&self) -> ApiResult<()> {
+        self.send_due().await?;
+        // Android calls this when the person leaves right after "Send". "Undo" still works until its time is over.
+        let time = now();
+        if let Some(end) = self.context.db.run(move |tx| store::undo_ends(tx, time)).await? {
+            sleep(Duration::from_millis((end - time).clamp(0, UNDO) as u64 + 20)).await;
+        }
         self.send_all().await?;
         self.look_for_answers(now()).await
     }

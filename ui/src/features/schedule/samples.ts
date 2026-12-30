@@ -13,7 +13,7 @@ const monday = () => {
 
 /**
  * Finished mail for the demo, by its number. Everything in here is invented.
- * The demo of the window where mail is written can keep its own drafts in here too: both demos then know the same mail.
+ * The demo of the window where mail is written keeps its own drafts in here too, so both know the same mail.
  */
 export const drafts = new Map<number, Draft>(
   (

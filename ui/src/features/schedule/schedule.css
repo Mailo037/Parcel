@@ -128,7 +128,7 @@
   max-height: 94%;
   overflow: auto;
   scrollbar-width: none;
-  padding: var(--s6) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom, 0px));
+  padding: var(--s6) var(--s4) calc(var(--s4) + var(--edge-bottom, env(safe-area-inset-bottom, 0px)));
   background: var(--soft);
 }
 .pplan header {
@@ -324,7 +324,7 @@
 }
 
 [data-layout="phone"][data-density="compact"] .pplan {
-  padding: var(--s4) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  padding: var(--s4) var(--s4) calc(var(--s3) + var(--edge-bottom, env(safe-area-inset-bottom, 0px)));
 }
 [data-layout="phone"][data-density="compact"] .pplan header h2 {
   font-size: 19px;

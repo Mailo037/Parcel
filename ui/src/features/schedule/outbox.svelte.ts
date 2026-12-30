@@ -3,6 +3,7 @@ import { getDraft } from "$features/compose/api";
 import { getMail } from "$features/inbox/api";
 import { host, type Draft, type Mail, type Outbox, type ScheduleEvent } from "$lib/api";
 import { dayDistance, t } from "$lib/i18n";
+import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { errorText, notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
 import { screen } from "$lib/state/screen.svelte";
@@ -35,6 +36,8 @@ class OutboxStore {
   reading = $state(false);
   /** These rows are folded: they are about to leave, or have just arrived. */
   folded = $state.raw<ReadonlySet<string>>(new Set());
+  /** Mailboxes for which Parcel has said that nobody confirms a delivery. */
+  readonly #told = new Set<string>();
   #turn = 0;
   #openTurn = 0;
 
@@ -59,14 +62,18 @@ class OutboxStore {
 
   async #heard(event: ScheduleEvent): Promise<void> {
     void this.reload();
-    if (event.kind !== "failed") return;
+    if (event.kind === "sent" && event.unconfirmed && !this.#told.has(event.account)) {
+      this.#told.add(event.account);
+      notices.say(t("schedule.unconfirmed", { mailbox: mailboxes.get(event.account)?.name ?? "" }));
+    }
+    if (event.kind !== "failed" && event.kind !== "delayed") return;
     // A mail that was sent right away was in no list until now, so its name has to be asked for.
     const planned = await listOutbox().then(
       (all) => all.planned,
       () => [],
     );
     const subject = planned.find((mail) => mail.id === event.id)?.subject || t("list.no_subject");
-    notices.say(t("schedule.failed", { subject, reason: errorText(event) }));
+    notices.say(t(`schedule.${event.kind}`, { subject, reason: errorText(event) }));
   }
 
   /** Loads the list again. Rows that leave or move fold away first, rows that arrive unfold. */

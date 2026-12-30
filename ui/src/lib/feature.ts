@@ -1,5 +1,5 @@
 import type { Component } from "svelte";
-import type { MailRow } from "$lib/api";
+import type { Account, Mail, MailFile, MailRow } from "$lib/api";
 import type { Key } from "$lib/i18n";
 import type { MenuItem } from "$lib/state/menu.svelte";
 import type { IconName } from "$lib/ui/icons";
@@ -21,6 +21,10 @@ export interface Feature {
   extras?: Extra[];
   /** Entries for the menu of a mail. They come before the ones of the inbox. */
   mailMenu?: (mail: MailRow) => MenuItem[];
+  /** Entries for the menu of a mailbox. */
+  accountMenu?: (account: Account) => MenuItem[];
+  /** Entries for the menu of a file in a mail. */
+  fileMenu?: (mail: Mail, file: MailFile) => MenuItem[];
   /** Takes over the click on a mail in a list, for example to go on with a draft. True when it did. */
   openMail?: (mail: MailRow) => boolean;
   /** Big buttons below an open mail, such as "Reply". */

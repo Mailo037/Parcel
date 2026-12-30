@@ -5,6 +5,7 @@ import { t } from "$lib/i18n";
 import type { MenuGroups } from "$lib/state/menu.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
+import { features } from "$features";
 import { removeAccount } from "./api";
 import { sheets } from "./sheets.svelte";
 import Sheets from "./Sheets.svelte";
@@ -40,6 +41,7 @@ export const accountMenu = (account: Account): MenuGroups => [
         place.go("inbox");
       },
     },
+    ...features.flatMap((feature) => feature.accountMenu?.(account) ?? []),
     { text: t("mailboxes.edit"), icon: "pen", act: () => sheets.edit(account.id) },
   ],
   [{ text: t("mailboxes.remove"), icon: "bin", danger: true, act: () => confirmRemove(account) }],

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CallError, host, use, type Bridge, type Event, type Outbox, type Planned, type ScheduleEvent } from "$lib/api";
+import { CallError, host, use, type Account, type Bridge, type Event, type Outbox, type Planned, type ScheduleEvent } from "$lib/api";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
@@ -64,7 +64,7 @@ describe("the outbox", () => {
 
   it("asks again when something changed, and folds the row that leaves", async () => {
     list = { ...list, planned: [mail(1), mail(3)] };
-    say({ kind: "sent", id: 2, account: "b" });
+    say({ kind: "sent", id: 2, account: "b", unconfirmed: false });
     await vi.waitFor(() => expect([...outbox.folded]).toEqual(["planned-2"]));
     expect(shown()).toEqual([1, 2, 3]);
     await vi.waitFor(() => expect(shown()).toEqual([1, 3]));
@@ -82,7 +82,7 @@ describe("the outbox", () => {
   it("opens the neighbour when the open mail leaves", async () => {
     await outbox.open(outbox.entries[1]!);
     list = { ...list, planned: [mail(1), mail(3)] };
-    say({ kind: "sent", id: 2, account: "b" });
+    say({ kind: "sent", id: 2, account: "b", unconfirmed: false });
     await vi.waitFor(() => expect(outbox.shown?.entry.mail.id).toBe(3));
     list = { ...list, planned: [mail(1)] };
     say({ kind: "changed" });
@@ -94,6 +94,17 @@ describe("the outbox", () => {
     say({ kind: "failed", id: 9, account: "a", code: "send_refused" });
     await vi.waitFor(() => expect(notices.toast.text).toBe("“Mail 9” could not leave. Your provider refused this mail"));
     await vi.waitFor(() => expect(outbox.groups[0]).toMatchObject({ label: "Needs you", entries: [{ mail: { id: 9 } }] }));
+  });
+
+  it("says that a mail is late, and only once that nobody confirms a delivery", async () => {
+    mailboxes.all = [{ id: "a", name: "Mailbox a" } as Account];
+    say({ kind: "delayed", id: 1, account: "a", code: "offline" });
+    await vi.waitFor(() => expect(notices.toast.text).toBe("“Mail 1” leaves later. No connection. Check your internet"));
+    say({ kind: "sent", id: 1, account: "a", unconfirmed: true });
+    expect(notices.toast.text).toBe("Outlook took the mail from Mailbox a, but does not confirm the delivery");
+    notices.say("");
+    say({ kind: "sent", id: 2, account: "a", unconfirmed: true });
+    expect(notices.toast.text).toBe("");
   });
 
   it("keeps the rows when an answer fails", async () => {

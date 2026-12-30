@@ -147,6 +147,15 @@ pub fn tries(tx: &Transaction<'_>, id: DraftId) -> Result<(bool, u32)> {
     tx.query_row("SELECT right_away, tries FROM schedule_outbox WHERE draft = ?1", [id], |row| Ok((row.get(0)?, row.get(1)?)))
 }
 
+/// When the last mail that still waits for "Undo" leaves.
+pub fn undo_ends(tx: &Transaction<'_>, now: i64) -> Result<Option<i64>> {
+    tx.query_row(
+        "SELECT max(try_at) FROM schedule_outbox WHERE state = 'waiting' AND right_away = 1 AND code IS NULL AND try_at > ?1",
+        [now],
+        |row| row.get(0),
+    )
+}
+
 /// "Undo" is over for everything that was sent right away.
 pub fn end_undo(tx: &Transaction<'_>, now: i64) -> Result<()> {
     tx.execute(

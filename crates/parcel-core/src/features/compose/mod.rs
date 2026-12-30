@@ -332,16 +332,12 @@ impl Compose {
         })
     }
 
-    async fn discard(&self, id: DraftId) -> ApiResult<()> {
-        self.leave_drafts(id, State::Gone).await
-    }
-
-    /// Changes the state and takes the copy out of the drafts folder.
-    async fn leave_drafts(&self, id: DraftId, state: State) -> ApiResult<()> {
+    /// Notes that the mail is planned and takes the copy out of the drafts folder.
+    async fn leave_drafts(&self, id: DraftId) -> ApiResult<()> {
         let _one = self.keeping.lock().await;
         let mail = self.context.db.run(move |tx| {
             let mail = store::load(tx, id)?.and_then(|row| row.mail);
-            store::set_state(tx, id, state, now())?;
+            store::set_state(tx, id, State::Planned, now())?;
             store::set_mail(tx, id, None)?;
             Ok(mail)
         });
@@ -414,7 +410,7 @@ impl Compose {
             remind_days: content.remind_days.filter(|days| (1..=365).contains(days)),
             message_id: message_id(&row.token, &address::clean(&account.address).ok_or(ErrorCode::SenderRefused)?, false),
         };
-        self.leave_drafts(id, State::Planned).await?;
+        self.leave_drafts(id).await?;
         Ok(summary)
     }
 
@@ -525,7 +521,6 @@ impl Feature for Compose {
                 answer(self.save(id, content).await?)
             }
             "close" => answer(self.close(read::<DraftRef>(params)?.id).await?),
-            "discard" => answer(self.discard(read::<DraftRef>(params)?.id).await?),
             "attach" => answer(self.attach(read(params)?).await?),
             "upload" => answer(self.upload(read(params)?).await?),
             "detach" => answer(self.detach(read::<DetachFile>(params)?.file).await?),

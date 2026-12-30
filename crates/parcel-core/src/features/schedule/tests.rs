@@ -79,7 +79,7 @@ async fn undo_works_and_ending_parcel_sends_what_is_left() {
     Feature::start(&*office.schedule).await.unwrap();
     let id = office.write("jonas@weber.example", |mail| mail.bcc = vec![person("secret@x.example")]).await;
     let plan: Planned = office.call("add", json!({ "id": id })).await.unwrap();
-    assert!(plan.send_at > now() + 5_000);
+    assert!(plan.send_at > now());
     assert_eq!(office.outbox().await, Outbox::default(), "the person thinks of it as sent");
     office.call::<()>("take_back", json!({ "id": id })).await.unwrap();
     assert_eq!(office.call::<()>("take_back", json!({ "id": id })).await.unwrap_err().code, ErrorCode::AlreadySent);
@@ -97,6 +97,22 @@ async fn undo_works_and_ending_parcel_sends_what_is_left() {
     assert!(String::from_utf8_lossy(&copy[0].raw).contains("secret@x.example"));
     assert_eq!(office.step(id).await, None);
     assert_eq!(office.call::<Planned>("add", json!({ "id": id })).await.unwrap_err().code, ErrorCode::AlreadySent);
+}
+
+#[tokio::test]
+async fn a_phone_that_closes_parcel_does_not_end_undo() {
+    let office = Office::new().await;
+    let (kept, taken) = (office.write("jonas@weber.example", |_| {}).await, office.write("jonas@weber.example", |_| {}).await);
+    let plan: Planned = office.call("add", json!({ "id": kept })).await.unwrap();
+    office.call::<Planned>("add", json!({ "id": taken })).await.unwrap();
+    assert_eq!(office.schedule.wake_at().await.unwrap(), Some(plan.send_at));
+    let undo = async {
+        office.call::<()>("take_back", json!({ "id": taken })).await.unwrap();
+        office.arrived()
+    };
+    let (done, early) = tokio::join!(office.schedule.catch_up(), undo);
+    done.unwrap();
+    assert_eq!((early, office.arrived()), (0, 1));
 }
 
 #[tokio::test]

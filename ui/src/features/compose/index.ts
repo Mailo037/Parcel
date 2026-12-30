@@ -43,6 +43,10 @@ export const compose: Feature = {
   id: "compose",
   main: { name: "compose.write", icon: "pen", act: () => write() },
   mailMenu,
+  accountMenu: (account) => [{ text: t("compose.write_from"), icon: "pen", act: () => write({ account: account.id }) }],
+  fileMenu: (mail, { part }) => [
+    { text: t("compose.send_file"), icon: "send", act: () => write({ account: mail.account, files: [{ mail: mail.id, part }] }) },
+  ],
   openMail: (mail) => {
     if (isDraft(mail)) goOn(mail);
     return isDraft(mail);

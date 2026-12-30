@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use futures_util::future::join_all;
 use parcel_model::{ApiError, ApiResult, Call, Event};
 use serde_json::Value;
 use tokio::sync::broadcast;
@@ -152,13 +153,10 @@ impl Engine {
     }
 
     /// Does what waited while Parcel was closed: looks for new mail, sends what is due.
-    /// Every feature gets its turn, also when another one fails. The first error is returned.
+    /// The features work side by side, so that a planned mail does not wait for a slow mailbox.
+    /// The first error is returned, but only after everybody is done.
     pub async fn catch_up(&self) -> ApiResult<()> {
-        let mut result = Ok(());
-        for feature in self.features.iter() {
-            result = result.and(feature.catch_up().await);
-        }
-        result
+        join_all(self.features.iter().map(|feature| feature.catch_up())).await.into_iter().collect()
     }
 
     /// When the engine next has to run even if Parcel is closed, in milliseconds since 1970.
