@@ -146,6 +146,26 @@ impl World {
         self.flags.insert(id, flags.split_whitespace().map(str::to_owned).collect());
     }
 
+    /// The letters in a folder that are not marked as deleted, with their flags.
+    pub fn alive(&self, folder: &str) -> Vec<(i64, String)> {
+        let mut alive: Vec<_> = self.letters(folder).into_iter().map(|letter| (letter, String::new())).collect();
+        for ((_, flags), mail) in alive.iter_mut().zip(&self.folders[self.at(folder)].mails) {
+            *flags = self.flags[&mail.id].iter().cloned().collect::<Vec<_>>().join(" ");
+        }
+        alive.retain(|(_, flags)| !flags.contains("\\Deleted"));
+        alive.sort();
+        alive
+    }
+
+    /// Moves a mail as another program does it. The last one of these letters is taken, older ones may be marked as deleted.
+    pub fn shift(&mut self, from: &str, letter: i64, to: &str) {
+        let uid = self.folder(from).mails.iter().rev().find(|mail| mail.letter == letter).unwrap().uid;
+        self.copy(from, uid, to);
+        if !from.contains("All Mail") {
+            self.folder(from).mails.retain(|mail| mail.uid != uid);
+        }
+    }
+
     pub fn commands(&self, start: &str) -> usize {
         self.log.iter().filter(|command| command.starts_with(start)).count()
     }
@@ -192,8 +212,9 @@ impl Fake {
                 tokio::spawn(async move {
                     let guest = Guest { stream: BufReader::new(stream), world, changes, folder: None };
                     tokio::select! {
-                        _ = guest.serve() => {}
+                        biased;
                         _ = doors.changed() => {}
+                        _ = guest.serve() => {}
                     }
                 });
             }
@@ -214,6 +235,21 @@ impl Fake {
     /// Decides what happens to each command from now on.
     pub fn script(&self, script: impl FnMut(&str) -> Twist + Send + 'static) {
         self.world().script = Box::new(script);
+    }
+
+    /// All mails of a folder get new numbers, as after a repair of the server.
+    pub fn count_anew(&self, folder: &str) {
+        let mut world = self.world();
+        let folder = world.folder(folder);
+        folder.validity += 100;
+        folder.next_uid = 1;
+        for mail in &mut folder.mails {
+            mail.uid = folder.next_uid;
+            folder.next_uid += 1;
+        }
+        drop(world);
+        // A connection never sees two numbers for the same mail.
+        self.throw_everybody_out();
     }
 
     pub fn throw_everybody_out(&self) {
@@ -347,8 +383,12 @@ impl Guest {
             "FETCH" => return fetch(world, here, words[1], words[2], by_uid),
             "SEARCH" => {
                 let wanted = command.contains("HEADER").then(|| quoted(command));
-                let found = world.folder(here).mails.iter().filter(|mail| match &wanted {
-                    Some(id) => String::from_utf8_lossy(&mail.raw).contains(&format!("<{id}>")),
+                let mails = &world.folders[world.at(here)].mails;
+                let found = mails.iter().filter(|mail| match &wanted {
+                    Some(id) => {
+                        let deleted = command.contains("UNDELETED") && world.flags[&mail.id].contains("\\Deleted");
+                        !deleted && String::from_utf8_lossy(&mail.raw).contains(&format!("<{id}>"))
+                    }
                     None => within(words[2], mail.uid, u32::MAX),
                 });
                 let uids: Vec<String> = found.map(|mail| mail.uid.to_string()).collect();

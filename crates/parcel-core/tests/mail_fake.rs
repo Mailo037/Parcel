@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
-use mail_support::{Boxes, Parcel, a_moment, mails_are_read, number, pace, until};
+use mail_support::{Boxes, Parcel, a_moment, number, pace, until};
 use parcel_core::Db;
 use parcel_core::model::{AccountState, ErrorCode, FolderRole, View};
 use serde_json::json;
@@ -125,10 +125,6 @@ async fn gmail_shows_every_mail_once() {
 
 #[tokio::test]
 async fn gmail_keeps_what_it_sends() {
-    if !mails_are_read() {
-        eprintln!("SKIPPED: nothing reads mails yet");
-        return;
-    }
     let fake = gmail().await;
     let boxes = Boxes::new(&[("ana", fake.port)]);
     let parcel = Parcel::open(&boxes).await;
@@ -331,10 +327,6 @@ async fn undo_while_the_server_is_at_it() {
 async fn nobody_knows_whether_it_worked() {
     for (abilities, verb) in [("IDLE MOVE UIDPLUS", "UID MOVE"), ("IDLE UIDPLUS", "UID COPY")] {
         for twist in [|| Twist::Lose, || Twist::LoseAnswer] {
-            if verb == "UID COPY" && !mails_are_read() {
-                eprintln!("SKIPPED: nothing reads mails yet");
-                continue;
-            }
             let fake = plain(abilities).await;
             fake.world().put("INBOX", 0..3, "");
             let boxes = Boxes::new(&[("ana", fake.port)]);
@@ -359,11 +351,36 @@ async fn nobody_knows_whether_it_worked() {
 }
 
 #[tokio::test]
+async fn a_deleted_copy_is_not_taken_for_the_mail() {
+    let fake = plain("IDLE").await;
+    fake.world().put("Archive", 0..3, "");
+    let boxes = Boxes::new(&[("ana", fake.port)]);
+    let parcel = Parcel::open(&boxes).await;
+    parcel.settled().await;
+    let id = parcel.id(View::Archive, 1).await;
+    parcel.move_to(id, "inbox").await;
+    parcel.settled().await;
+    // Without UIDPLUS the old copy stays in the archive, marked as deleted.
+    assert_eq!(fake.world().letters("Archive"), [0, 1, 2]);
+    let mut first = true;
+    fake.script(
+        move |command| {
+            if command.starts_with("UID COPY") && std::mem::take(&mut first) { Twist::Lose } else { Twist::Normal }
+        },
+    );
+    parcel.move_to(id, "archive").await;
+    until("the copy", async || fake.world().letters("Archive") == [0, 1, 2, 1]).await;
+    parcel.settled().await;
+    assert_eq!(
+        parcel.list(View::Archive).await.iter().map(|row| (number(row), row.id == id)).collect::<Vec<_>>(),
+        [(2, false), (1, true), (0, false)]
+    );
+    assert_eq!(fake.world().alive("Archive").len(), 3);
+    assert!(parcel.list(View::Inbox).await.is_empty());
+}
+
+#[tokio::test]
 async fn an_upload_that_breaks_is_not_repeated_blindly() {
-    if !mails_are_read() {
-        eprintln!("SKIPPED: nothing reads mails yet");
-        return;
-    }
     let fake = plain("IDLE MOVE").await;
     let boxes = Boxes::new(&[("ana", fake.port)]);
     let parcel = Parcel::open(&boxes).await;
@@ -473,6 +490,28 @@ async fn a_folder_that_does_not_open_is_left_out() {
 }
 
 #[tokio::test]
+async fn who_wants_to_know_is_told_who_asks() {
+    let fake = plain("IDLE MOVE UIDPLUS").await;
+    fake.world().put("INBOX", 0..3, "");
+    let mut known = 0;
+    // This server does not even say that it knows the command.
+    fake.script(move |command| {
+        known += u32::from(command.starts_with("ID ("));
+        if command.starts_with("SELECT") && known == 0 { Twist::Refuse } else { Twist::Normal }
+    });
+    let boxes = Boxes::new(&[("ana", fake.port)]);
+    boxes.needs_id.store(true, Ordering::Relaxed);
+    let parcel = Parcel::open(&boxes).await;
+    parcel.settled().await;
+    assert_eq!(parcel.letters(View::Inbox).await, [2, 1, 0]);
+    // Nobody else hears it.
+    let quiet = plain("IDLE MOVE UIDPLUS").await;
+    let boxes = Boxes::new(&[("ben", quiet.port)]);
+    Parcel::open(&boxes).await.settled().await;
+    assert_eq!(quiet.world().commands("ID ("), 0);
+}
+
+#[tokio::test]
 async fn an_expired_session_is_nothing_to_tell() {
     let fake = plain("IDLE MOVE UIDPLUS").await;
     fake.world().put("INBOX", 0..3, "");
@@ -489,4 +528,183 @@ async fn an_expired_session_is_nothing_to_tell() {
     let new = parcel.id(View::Inbox, 3).await;
     assert_eq!(parcel.arrived(), [new]);
     assert_eq!(parcel.list(View::Inbox).await.iter().map(number).collect::<Vec<_>>(), [3, 2, 1, 0]);
+}
+
+/// A person, another program and a bad network, all at once. In the end everybody has to agree, nothing may be lost or
+/// show twice, and every mail is still the same one.
+#[tokio::test]
+async fn whatever_happens_everybody_agrees_in_the_end() {
+    let number = |name: &str| std::env::var(name).ok().and_then(|value| value.parse::<u64>().ok());
+    // These found something once. SEED=1000 SEEDS=50 tries others.
+    let mut seeds = vec![10, 95, 104, 116, 207];
+    if let Some(first) = number("SEED") {
+        seeds = (first..first + number("SEEDS").unwrap_or(1)).collect();
+    }
+    let mut runs = vec![];
+    for seed in seeds {
+        for abilities in ["IDLE MOVE UIDPLUS", "IDLE MOVE", "IDLE UIDPLUS", "IDLE", "IDLE MOVE UIDPLUS X-GM-EXT-1"] {
+            runs.push(chaos(seed, abilities));
+        }
+    }
+    futures_util::future::join_all(runs).await;
+}
+
+/// Numbers that look random and are the same in every run.
+struct Dice(u64);
+
+impl Dice {
+    fn roll(&mut self, sides: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 20) % sides
+    }
+
+    fn pick<'a, T>(&mut self, from: &'a [T]) -> Option<&'a T> {
+        if from.is_empty() { None } else { from.get(self.roll(from.len() as u64) as usize) }
+    }
+}
+
+async fn chaos(seed: u64, abilities: &'static str) {
+    let google = abilities.contains("X-GM-EXT-1");
+    let fake = if google { gmail().await } else { plain(abilities).await };
+    let places: [(View, &str, &str); 4] = if google {
+        [
+            (View::Inbox, "inbox", "INBOX"),
+            (View::Archive, "archive", ALL),
+            (View::Bin, "bin", TRASH),
+            (View::Spam, "spam", "[Gmail]/Spam"),
+        ]
+    } else {
+        [
+            (View::Inbox, "inbox", "INBOX"),
+            (View::Archive, "archive", "Archive"),
+            (View::Bin, "bin", "Trash"),
+            (View::Spam, "spam", "Junk"),
+        ]
+    };
+    fake.world().put("INBOX", 0..12, "");
+    fake.world().put(places[1].2, 12..20, "\\Seen");
+    let boxes = Boxes::new(&[("ana", fake.port)]);
+    let mut parcel = Parcel::open(&boxes).await;
+    parcel.settled().await;
+    let mut ids = std::collections::BTreeMap::new();
+    for (view, ..) in places {
+        ids.extend(parcel.list(view).await.iter().map(|row| (number(row), row.id)));
+    }
+    assert_eq!(ids.len(), 20);
+
+    let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) + 1);
+    let mut trouble = Dice(seed + 77);
+    fake.script(move |command| {
+        let change = ["UID MOVE", "UID COPY", "UID STORE", "UID EXPUNGE"].iter().any(|verb| command.starts_with(verb));
+        match trouble.roll(60) {
+            0 => Twist::Lose,
+            1 => Twist::LoseAnswer,
+            2 => Twist::Half(trouble.roll(400) as usize),
+            3 | 4 if change => Twist::LoseAnswer,
+            5 if change => Twist::Refuse,
+            6..12 => Twist::Wait(Duration::from_millis(trouble.roll(12))),
+            _ => Twist::Normal,
+        }
+    });
+    let mut newest = 100;
+    let mut erased = std::collections::BTreeSet::new();
+    for _ in 0..70 {
+        let (letter, other) = (dice.roll(20) as i64, dice.roll(4) as usize);
+        let (_, role, folder) = places[other];
+        let action = dice.roll(24);
+        match action {
+            0..8 => parcel.move_to(ids[&letter], role).await,
+            8..11 => {
+                let change = json!({ "ids": [ids[&letter]], "unread": dice.roll(2) == 0, "starred": dice.roll(3) == 0 });
+                parcel.call("mark", change).await.unwrap();
+            }
+            11..15 => {
+                let from = places[dice.roll(4) as usize].2;
+                let known: Vec<i64> = fake.world().alive(from).into_iter().map(|(letter, _)| letter).collect();
+                // What is only a copy in the folder with everything cannot be moved from there.
+                let moves = dice.pick(&known).filter(|_| from != folder && from != ALL).copied();
+                if let Some(letter) = moves {
+                    fake.change(|world| world.shift(from, letter, folder));
+                }
+            }
+            15..17 => {
+                newest += 1;
+                fake.change(|world| world.put("INBOX", [newest], ""));
+            }
+            17 => fake.throw_everybody_out(),
+            18 => {
+                let db = parcel.close().await;
+                parcel = Parcel::with(&boxes, db, pace()).await;
+            }
+            19 | 20 => {
+                // Works for mail in the bin and in spam only.
+                if parcel.call("erase", json!({ "ids": [ids[&letter]] })).await.is_ok() {
+                    erased.insert(letter);
+                }
+            }
+            21 => fake.count_anew(folder),
+            _ => drop(parcel.call("refresh", json!({})).await),
+        }
+        a_moment_of(dice.roll(25)).await;
+    }
+
+    fake.script(|_| Twist::Normal);
+    let what = format!("seed {seed} with {abilities}");
+    until(&what, async || parcel.call("refresh", json!({})).await.is_ok()).await;
+    let mut last = (vec![], vec![]);
+    for look in 0..200 {
+        if look % 30 == 29 {
+            // What was missed in one look at all folders is found in the next.
+            parcel.call("refresh", json!({})).await.unwrap();
+        }
+        let (mut here, mut there) = (vec![], vec![]);
+        for (view, _, folder) in places {
+            let mut rows: Vec<(i64, String)> = parcel.list(view).await.iter().map(|row| (number(row), flags(row))).collect();
+            rows.sort();
+            here.push(rows);
+            there.push(fake.world().alive(folder));
+        }
+        if google {
+            // The archive is what is nowhere else.
+            let inbox: Vec<i64> = there[0].iter().map(|(letter, _)| *letter).collect();
+            there[1].retain(|(letter, _)| !inbox.contains(letter));
+        }
+        last = (here, there);
+        if last.0 == last.1 {
+            break;
+        }
+        a_moment_of(50).await;
+    }
+    assert_eq!(last.0, last.1, "{what}: Parcel and the server do not agree");
+    // Mail that is really gone is forgotten after one more look at all folders.
+    parcel.call("refresh", json!({})).await.unwrap();
+    parcel.settled().await;
+    let mut shown = vec![];
+    for (view, ..) in places {
+        shown.extend(parcel.list(view).await.iter().map(|row| (number(row), row.id)));
+    }
+    for id in ids.iter().filter(|id| !erased.contains(id.0)) {
+        assert!(shown.contains(&(*id.0, *id.1)), "{what}: letter {} is lost or another mail now", id.0);
+    }
+    let mut letters: Vec<i64> = shown.into_iter().map(|(letter, _)| letter).collect();
+    letters.sort_unstable();
+    if !abilities.contains("MOVE") {
+        // Two programs that both copy the same mail at the same time make two of it. Nobody can help that.
+        letters.dedup();
+    }
+    let all: Vec<i64> = (0..20).chain(101..=newest).filter(|letter| !erased.contains(letter)).collect();
+    letters.retain(|letter| !erased.contains(letter));
+    assert_eq!(letters, all, "{what}: a mail is lost or shows twice");
+    let mut arrived = parcel.arrived();
+    let count = arrived.len();
+    arrived.sort_unstable();
+    arrived.dedup();
+    assert_eq!(arrived.len(), count, "{what}: announced twice");
+}
+
+fn flags(row: &parcel_core::model::MailRow) -> String {
+    let names = [(row.answered, "\\Answered"), (row.starred, "\\Flagged"), (!row.unread, "\\Seen")];
+    names.iter().filter(|(on, _)| *on).map(|(_, name)| *name).collect::<Vec<_>>().join(" ")
 }
