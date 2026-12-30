@@ -466,7 +466,7 @@ impl Compose {
             Err(refusal) if refusal.error.code == ErrorCode::SendingDisabled => {
                 let Ok(Some(token)) = self.desk.graph_token(&account).await else { return Err(refusal) };
                 let raw = message::build(&mail, Bcc::Shown).map_err(refused)?;
-                Ok((graph::hand_over(&token, &raw).await?, true))
+                Ok((graph::hand_over(&token, &raw)?, true))
             }
             other => other.map(|parting| (parting, false)),
         }
