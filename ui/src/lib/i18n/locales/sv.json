@@ -17,6 +17,7 @@
   "common.password_hide": "Dölj lösenord",
   "window.minimize": "Minimera",
   "window.maximize": "Maximera",
+  "window.restore": "Återställ",
   "window.close": "Stäng fönstret",
   "nav.folders": "Mappar och brevlådor",
   "nav.choose_folder": "Välj en mapp",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge svarar inte. Starta den först på den här datorn",
   "error.already_connected": "Brevlådan är redan ansluten",
   "error.unsupported": "Det här fungerar inte på den här enheten",
-  "error.storage": "Parcel kunde inte spara detta på din enhet",
+  "error.storage": "Parcel kunde inte läsa eller spara sina data",
   "error.internal": "Något gick fel i Parcel"
 }

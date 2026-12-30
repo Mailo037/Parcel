@@ -17,6 +17,7 @@
   "common.password_hide": "隱藏密碼",
   "window.minimize": "最小化",
   "window.maximize": "最大化",
+  "window.restore": "還原",
   "window.close": "關閉視窗",
   "nav.folders": "資料夾和信箱",
   "nav.choose_folder": "選擇資料夾",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge 沒有回應。請先在這部電腦上啟動它",
   "error.already_connected": "這個信箱已經連結過了",
   "error.unsupported": "這部裝置不支援這項功能",
-  "error.storage": "Parcel 無法儲存到你的裝置上",
+  "error.storage": "Parcel 無法讀取或儲存資料",
   "error.internal": "Parcel 發生問題"
 }

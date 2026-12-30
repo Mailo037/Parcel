@@ -17,6 +17,7 @@
   "common.password_hide": "پنهان کردن گذرواژه",
   "window.minimize": "کوچک کردن",
   "window.maximize": "بزرگ کردن",
+  "window.restore": "بازگرداندن",
   "window.close": "بستن پنجره",
   "nav.folders": "پوشه‌ها و صندوق‌های پستی",
   "nav.choose_folder": "انتخاب پوشه",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge پاسخ نمی‌دهد. اول آن را روی این رایانه اجرا کنید",
   "error.already_connected": "این صندوق از قبل وصل است",
   "error.unsupported": "این کار روی این دستگاه ممکن نیست",
-  "error.storage": "Parcel نتوانست این را روی دستگاه شما ذخیره کند",
+  "error.storage": "Parcel نتوانست داده‌های خود را بخواند یا ذخیره کند",
   "error.internal": "مشکلی در Parcel پیش آمد"
 }

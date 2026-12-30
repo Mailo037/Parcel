@@ -17,6 +17,7 @@
   "common.password_hide": "Jelszó elrejtése",
   "window.minimize": "Kis méret",
   "window.maximize": "Teljes méret",
+  "window.restore": "Visszaállítás",
   "window.close": "Ablak bezárása",
   "nav.folders": "Mappák és postafiókok",
   "nav.choose_folder": "Mappa választása",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "A Proton Mail Bridge nem válaszol. Előbb indítsd el ezen a számítógépen",
   "error.already_connected": "Ez a postafiók már csatlakoztatva van",
   "error.unsupported": "Ez ezen az eszközön nem működik",
-  "error.storage": "A Parcel ezt nem tudta menteni az eszközödre",
+  "error.storage": "A Parcel nem tudta beolvasni vagy menteni az adatait",
   "error.internal": "Valami hiba történt a Parcelben"
 }

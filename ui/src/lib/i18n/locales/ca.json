@@ -17,6 +17,7 @@
   "common.password_hide": "Amaga la contrasenya",
   "window.minimize": "Minimitza",
   "window.maximize": "Maximitza",
+  "window.restore": "Restaura",
   "window.close": "Tanca la finestra",
   "nav.folders": "Carpetes i bústies",
   "nav.choose_folder": "Tria una carpeta",
@@ -273,6 +274,6 @@
   "error.bridge_not_running": "Proton Mail Bridge no respon. Engega’l primer en aquest ordinador",
   "error.already_connected": "Aquesta bústia ja està connectada",
   "error.unsupported": "Això no funciona en aquest dispositiu",
-  "error.storage": "Parcel no ha pogut desar això al teu dispositiu",
+  "error.storage": "Parcel no ha pogut llegir o desar les seves dades",
   "error.internal": "Alguna cosa ha fallat a Parcel"
 }

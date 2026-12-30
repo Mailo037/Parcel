@@ -17,6 +17,7 @@
   "common.password_hide": "Απόκρυψη κωδικού",
   "window.minimize": "Ελαχιστοποίηση",
   "window.maximize": "Μεγιστοποίηση",
+  "window.restore": "Επαναφορά",
   "window.close": "Κλείσιμο παραθύρου",
   "nav.folders": "Φάκελοι και γραμματοκιβώτια",
   "nav.choose_folder": "Επιλέξτε φάκελο",
@@ -264,6 +265,6 @@
   "error.bridge_not_running": "Το Proton Mail Bridge δεν απαντά. Εκκινήστε το πρώτα σε αυτόν τον υπολογιστή",
   "error.already_connected": "Αυτό το γραμματοκιβώτιο είναι ήδη συνδεδεμένο",
   "error.unsupported": "Αυτό δεν λειτουργεί σε αυτή τη συσκευή",
-  "error.storage": "Το Parcel δεν μπόρεσε να το αποθηκεύσει στη συσκευή σας",
+  "error.storage": "Το Parcel δεν μπόρεσε να διαβάσει ή να αποθηκεύσει τα δεδομένα του",
   "error.internal": "Κάτι πήγε στραβά στο Parcel"
 }
