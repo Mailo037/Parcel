@@ -612,6 +612,17 @@ button.file:hover {
   max-height: calc(100% - 2 * var(--s2));
   overflow-y: auto;
 }
+/* Where a link leads. Two lines show the server, the rest is not worth more. */
+.about {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding: var(--s2) var(--s3);
+  color: var(--ink2);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
 .space {
   display: block;
   height: var(--s2);
@@ -854,6 +865,10 @@ button.file:hover {
   border-radius: var(--radius);
   gap: var(--s4);
   padding: 0 var(--s4);
+}
+[data-layout="phone"] .about {
+  padding: 0 var(--s4) var(--s2);
+  font-size: 14px;
 }
 [data-layout="phone"] .mi .ic {
   width: 22px;

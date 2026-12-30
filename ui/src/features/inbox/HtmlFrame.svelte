@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { host } from "$lib/api";
   import { t } from "$lib/i18n";
-  import { notices } from "$lib/state/notices.svelte";
+  import { linkMenu, openLink, plainLink } from "$lib/links";
+  import { holds } from "$lib/state/menu.svelte";
   import { prefs } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import { looks } from "./looks.svelte";
@@ -12,6 +12,7 @@
   /** Below this, letters are too small to read. The rest scrolls sideways. */
   const SMALLEST = 0.5;
   const TALLEST = 60_000;
+  const SAFE = /^(https?|mailto|tel):/i;
 
   let frame: HTMLIFrameElement;
   let height = $state(0);
@@ -54,6 +55,12 @@
         link.title = link.getAttribute("href")!;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
+        const href = link.title;
+        if (SAFE.test(href))
+          holds(
+            () => linkMenu(href),
+            () => plainLink(href),
+          )(link);
       }
 
       const measure = () => {
@@ -102,16 +109,13 @@
     if (!link || event.button > 1) return;
     event.preventDefault();
     const url = link.getAttribute("href")!;
-    if (/^(https?|mailto|tel):/i.test(url))
-      host()
-        .openLink(url)
-        .catch((error: unknown) => notices.fail(error));
+    if (SAFE.test(url)) openLink(url);
   }
 
   /** A right click opens the menu of the mail, as it does around the frame. With marked text the browser's own menu can copy it. */
   function openMenu(event: MouseEvent) {
     const touch = (event as PointerEvent).pointerType === "touch";
-    if (touch || (event.target as Element | null)?.closest?.("a[href]") || frame.contentDocument?.getSelection()?.toString()) return;
+    if (touch || frame.contentDocument?.getSelection()?.toString()) return;
     event.preventDefault();
     const box = frame.getBoundingClientRect();
     const place = { clientX: box.left + event.clientX, clientY: box.top + event.clientY };

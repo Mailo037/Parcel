@@ -19,14 +19,17 @@ const DRIFT = 10;
 class Menu {
   open = $state(false);
   groups = $state.raw<MenuGroups>([]);
+  /** What the menu is about, when that is not clear from what lies under the finger. */
+  head = $state("");
   x = $state(0);
   y = $state(0);
 
-  show(groups: MenuGroups, x: number, y: number): void {
+  show(groups: MenuGroups, x: number, y: number, head = ""): void {
     this.groups = groups.filter((group) => group.length > 0);
     if (this.groups.length === 0) return;
     this.x = x;
     this.y = y;
+    this.head = head;
     this.open = true;
   }
 
@@ -44,29 +47,38 @@ class Menu {
 
 export const menu = new Menu();
 
-/** Gives an element its menu on right click and on long press. */
-export function holds(groups: () => MenuGroups): Attachment<HTMLElement> {
+/** A finger that an element inside has taken. */
+const taken = new WeakSet<Event>();
+
+/** Gives an element its menu on right click and on long press. With one inside another, the inner one opens. */
+export function holds(groups: () => MenuGroups, head?: () => string): Attachment<HTMLElement> {
   return (el) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let held = false;
     let x = 0;
     let y = 0;
+    /** Inside of the frame of a mail, places count from its corner. */
+    const show = (x: number, y: number) => {
+      const frame = el.ownerDocument.defaultView?.frameElement?.getBoundingClientRect();
+      menu.show(groups(), x + (frame?.left ?? 0), y + (frame?.top ?? 0), head?.());
+    };
     const open = (event: MouseEvent) => {
       event.preventDefault();
       event.stopPropagation();
       clearTimeout(timer);
-      if (!held) menu.show(groups(), event.clientX, event.clientY);
+      if (!held) show(event.clientX, event.clientY);
     };
     const down = (event: PointerEvent) => {
       held = false;
-      if (event.pointerType === "mouse") return;
+      if (event.pointerType === "mouse" || taken.has(event)) return;
+      taken.add(event);
       x = event.clientX;
       y = event.clientY;
       clearTimeout(timer);
       timer = setTimeout(() => {
         held = true;
         navigator.vibrate?.(12);
-        menu.show(groups(), x, y);
+        show(x, y);
       }, HOLD);
     };
     const move = (event: PointerEvent) => {

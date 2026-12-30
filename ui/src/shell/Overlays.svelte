@@ -17,6 +17,7 @@
   // The menu stays inside the window. On the phone it is a sheet and the place does not matter.
   $effect(() => {
     if (!menu.open) return;
+    aimed = false;
     // The padding of .app is the room for the bars of a phone.
     const bars = getComputedStyle(el.parentElement!);
     const gap = (side: "Top" | "Right" | "Bottom" | "Left") => GAP + (parseFloat(bars[`padding${side}`]) || 0);
@@ -24,6 +25,13 @@
     top = Math.max(gap("Top"), Math.min(menu.y, window.innerHeight - el.offsetHeight - gap("Bottom")));
     return layers.push(() => menu.close(), el);
   });
+
+  /** A long press opens the menu while the finger is still down. Letting go then is not a click on what came up below it. */
+  let aimed = false;
+  const aim = () => (aimed = true);
+  function beside() {
+    if (aimed) menu.close();
+  }
 
   function arrows(event: KeyboardEvent) {
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
@@ -35,7 +43,7 @@
   }
 </script>
 
-<button class="catch" data-open={menu.open} tabindex="-1" aria-hidden="true" onclick={() => menu.close()} oncontextmenu={() => menu.close()}
+<button class="catch" data-open={menu.open} tabindex="-1" aria-hidden="true" onpointerdown={aim} onclick={beside} oncontextmenu={beside}
 ></button>
 <div
   class="pop menu"
@@ -46,8 +54,10 @@
   inert={!menu.open}
   style:left="{left}px"
   style:top="{top}px"
+  onpointerdown={aim}
   onkeydown={arrows}
 >
+  {#if menu.head}<p class="about" dir="auto">{menu.head}</p>{/if}
   {#each menu.groups as group, index (index)}
     {#if index > 0}<i class="space"></i>{/if}
     {#each group as item, line (line)}
@@ -56,7 +66,8 @@
         role={item.chosen === undefined ? "menuitem" : "menuitemradio"}
         aria-checked={item.chosen}
         data-danger={item.danger}
-        onclick={() => {
+        onclick={(event) => {
+          if (!aimed && event.detail > 0) return;
           menu.close();
           item.act();
         }}

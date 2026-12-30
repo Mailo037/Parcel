@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { CallError, use, type Account, type Event, type ListMail, type Mail, type MailPage, type MailRow } from "$lib/api";
+import { CallError, use, type Account, type Event, type ListMail, type Mail, type MailPage, type MailRow, type MoveMail } from "$lib/api";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
@@ -16,6 +16,7 @@ let gone: Set<number>;
 let broken: boolean;
 let wait: Promise<void> | undefined;
 let lists: ListMail[];
+let moves: MoveMail[];
 let listeners: ((event: Event) => void)[];
 let box: InstanceType<typeof Box>;
 
@@ -38,7 +39,12 @@ const mail = (id: number, more: Partial<MailRow> = {}): MailRow => ({
 
 function list({ view, unread_only, cursor, limit = 60 }: ListMail): MailPage {
   const all = mails
-    .filter((row) => row.folder === view && (!unread_only || row.unread) && !gone.has(row.id))
+    .filter(
+      (row) =>
+        (view === "starred" ? row.starred && row.folder !== "bin" : row.folder === view) &&
+        (!unread_only || row.unread) &&
+        !gone.has(row.id),
+    )
     .sort((a, b) => b.id - a.id)
     .filter((row) => !cursor || row.id < Number(cursor));
   const page = all.slice(0, Math.min(200, limit));
@@ -59,12 +65,17 @@ const answers: Record<string, (params: never) => unknown> = {
     mails = mails.map((row) => (ids.includes(row.id) ? { ...row, unread: unread ?? row.unread } : row));
     return null;
   },
+  "mail.move": ({ ids, to }: MoveMail) => {
+    moves.push({ ids, to });
+    mails = mails.map((row) => (ids.includes(row.id) ? { ...row, folder: to } : row));
+    return null;
+  },
   "mail.counts": () => [],
 };
 
 beforeEach(async () => {
   mails = Array.from({ length: 700 }, (_, index) => mail(index + 1));
-  [gone, broken, wait, lists, listeners] = [new Set(), false, undefined, [], []];
+  [gone, broken, wait, lists, moves, listeners] = [new Set(), false, undefined, [], [], []];
   use({
     platform: "web",
     call: async (method, params) => {
@@ -167,4 +178,65 @@ it("says what went wrong only once", async () => {
   await box.reload();
   expect(say).not.toHaveBeenCalled();
   expect(box.rows).toHaveLength(60);
+});
+
+it("moves several mails at once, and Undo takes each one back to its folder", async () => {
+  screen.width = 400;
+  mails = mails.map((row) => (row.id > 696 ? { ...row, starred: true, folder: row.id % 2 ? "archive" : "inbox" } : row));
+  place.go("starred");
+  await box.load();
+  expect(ids()).toEqual([700, 699, 698, 697]);
+  for (const row of box.rows.slice(1)) box.pick(row);
+  expect(box.picked.map((row) => row.id)).toEqual([699, 698, 697]);
+
+  await box.move(box.picked, "bin", "Moved");
+  expect(ids()).toEqual([700]);
+  expect(box.picking).toBe(false);
+  notices.undo();
+  await vi.waitFor(() => expect(ids()).toEqual([700, 699, 698, 697]));
+  expect(mails.slice(696).map((row) => row.folder)).toEqual(["archive", "inbox", "archive", "inbox"]);
+  expect(box.picking).toBe(false);
+  expect(box.reading).toBe(false);
+});
+
+it("keeps starred mail in its list wherever it lies, and moves only what is not there yet", async () => {
+  mails = mails.map((row) => (row.id > 698 ? { ...row, starred: true, folder: row.id === 700 ? "archive" : "inbox" } : row));
+  place.go("starred");
+  await box.load();
+  await box.move(box.rows, "archive", "Archived");
+  expect(moves).toEqual([{ ids: [699], to: "archive" }]);
+  expect(box.rows.map((row) => row.folder)).toEqual(["archive", "archive"]);
+});
+
+it("brings a mail back that the engine did not want to move", async () => {
+  broken = true;
+  await expect(box.move(box.rows[0]!, "archive", "Archived")).rejects.toThrow();
+  expect(ids()[0]).toBe(700);
+  expect(box.leaving.size).toBe(0);
+});
+
+it("asks before it deletes, but not when a pull can be undone", async () => {
+  box.remove(box.rows.slice(0, 3));
+  expect(notices.question?.title).toBe("Delete 3 mails?");
+  expect(moves).toEqual([]);
+  notices.answer(false);
+
+  await box.discard(box.rows[0]!);
+  expect(moves).toEqual([{ ids: [700], to: "bin" }]);
+
+  place.go("bin");
+  await box.load();
+  await box.discard(box.rows[0]!);
+  expect(notices.question?.title).toBe("Delete this mail for good?");
+  expect(ids()).toEqual([700]);
+});
+
+it("forgets the chosen mails that somebody else took away", async () => {
+  box.pick(box.rows[0]!);
+  box.pick(box.rows[1]!);
+  gone.add(700);
+  await box.reload();
+  expect(box.picked.map((row) => row.id)).toEqual([699]);
+  box.pick(box.rows[0]!);
+  expect(box.picking).toBe(false);
 });
