@@ -15,7 +15,7 @@ use super::keeper::now;
 use super::mailbox::{At, Worker};
 use super::store::{self, Batch, Fetched, Folder, Kind};
 use super::wire::{self, Head, Which};
-use super::{content, folders, load};
+use super::{content, folders, load, queue};
 
 /// Without CONDSTORE the flags of so many of the newest mails are compared at every look, and of all
 /// others once a day.
@@ -35,7 +35,7 @@ impl Worker<'_> {
             }
             // All its mail would go. Better ask twice.
             self.open = None;
-            if wire::open(&mut self.session, &old.name, self.can).await?.is_ok() {
+            if wire::open(&mut self.session, &old.name, self.can).await?.map_or_else(|refusal| refusal.for_now, |_| true) {
                 found.push(folders::Found { role: old.role, name: old.name, all: old.everything });
             }
         }
@@ -46,9 +46,11 @@ impl Worker<'_> {
 
     pub async fn start_round(&mut self) -> ApiResult<()> {
         let mut folders = self.folders().await?;
-        folders.retain(|folder| !self.closed.contains(&folder.id));
-        if folders.iter().any(Folder::fresh) {
+        if folders.iter().any(|folder| folder.fresh() && !self.closed.contains(&folder.id)) {
             self.set_state(AccountState::Syncing).await;
+        }
+        if self.closed.is_empty() {
+            self.trouble.reset();
         }
         // Gmail's folder with everything goes first. Whatever is new there and not in the other folders,
         // which are looked at later, really is only in the archive.
@@ -70,7 +72,9 @@ impl Worker<'_> {
                 for looker in self.todo.lookers.drain(..) {
                     let _ = looker.send(Ok(()));
                 }
-                // Somebody wants to know, so the other folders follow.
+                // Somebody wants to know, so the other folders follow, and what had to wait.
+                let account = self.account.clone();
+                self.shared.db(move |tx| queue::hurry(tx, &account, now())).await?;
                 self.start_round().await?;
             }
             return Ok(true);
@@ -143,11 +147,16 @@ impl Worker<'_> {
             self.shared.changed(self.account).await;
         }
         if folder.role == FolderRole::Inbox {
-            while let Some(batch) = self.next_batch().await?
+            while let Some(mut batch) = self.next_batch().await?
                 && batch.kind == Kind::New
                 && batch.folder.id == id
-                && self.load_batch(batch).await?
-            {}
+            {
+                // The newest ones come first. That does not make the others old.
+                batch.folder.newest = folder.newest;
+                if !self.load_batch(batch).await? {
+                    break;
+                }
+            }
             self.inbox_is_watched();
         }
         Ok(())
@@ -155,7 +164,7 @@ impl Worker<'_> {
 
     async fn next_batch(&mut self) -> ApiResult<Option<Batch>> {
         let (account, settled, closed) = (self.account.clone(), self.round.is_empty(), self.closed.clone());
-        self.shared.db(move |tx| store::next_batch(tx, &account, settled, &closed)).await
+        self.shared.db(move |tx| store::next_batch(tx, &account, settled, &closed, now())).await
     }
 
     /// Takes over flags that somebody changed elsewhere.
@@ -273,38 +282,50 @@ impl Worker<'_> {
         Ok(waited)
     }
 
-    /// Answers false when the folder has to be looked at first.
+    /// Answers false when nothing can be loaded from this folder right now.
     async fn load_batch(&mut self, batch: Batch) -> ApiResult<bool> {
         let Batch { folder, uids, kind } = batch;
         if self.at(&folder).await? != At::Open {
             return Ok(false);
         }
-        let start = kind != Kind::Older;
+        let (id, start) = (folder.id, kind != Kind::Older);
+        let mut refused = vec![];
         let heads = match wire::heads(&mut self.session, &Which::Uids(uids.clone()), start, self.can).await? {
             Ok(heads) => heads,
             Err(refusal) => {
+                tracing::warn!(account = %self.account, error = %refusal.error, "the server refused to hand out headers");
+                // Is it one of these mails, or the server? A mail that it handed out before can tell.
+                let readable = self.shared.db(move |tx| store::readable(tx, id)).await?;
+                if let Some(uid) = readable
+                    && wire::heads(&mut self.session, &Which::Uids(vec![uid]), start, self.can).await?.is_err()
+                {
+                    self.leave_out(id);
+                    return Ok(false);
+                }
                 // One mail that the server cannot read must not keep all others away.
-                tracing::warn!(account = %self.account, error = %refusal.error, "headers are loaded one by one");
                 let mut heads = vec![];
                 for uid in &uids {
                     match wire::heads(&mut self.session, &Which::Uids(vec![*uid]), start, self.can).await? {
                         Ok(head) => heads.extend(head),
-                        Err(_) => {
-                            let (id, uid) = (folder.id, *uid);
-                            self.shared.db(move |tx| store::skip(tx, id, &[uid])).await?;
-                        }
+                        Err(_) => refused.push(*uid),
                     }
+                }
+                if readable.is_none() && heads.is_empty() {
+                    self.leave_out(id);
                 }
                 heads
             }
         };
         let answered: BTreeSet<u32> = heads.iter().map(|head| head.uid).collect();
-        let silent: Vec<u32> = uids.into_iter().filter(|uid| !answered.contains(uid)).collect();
-        if !silent.is_empty() {
-            // Deleted since the folder was looked at. The next comparison finds that out.
-            let id = folder.id;
-            self.shared.db(move |tx| store::skip(tx, id, &silent)).await?;
-        }
+        let silent: Vec<u32> = uids.into_iter().filter(|uid| !answered.contains(uid) && !refused.contains(uid)).collect();
+        let pause = self.shared.pace.refusal.as_millis() as i64;
+        self.shared
+            .db(move |tx| {
+                store::put_off(tx, id, &refused, now(), pause)?;
+                // Deleted since the folder was looked at. The next comparison finds that out.
+                store::skip(tx, id, &silent)
+            })
+            .await?;
         self.add(&folder, heads, start, kind == Kind::New).await?;
         Ok(true)
     }
@@ -393,6 +414,13 @@ impl Worker<'_> {
                 let Ok(heads) = wire::heads(&mut self.session, &Which::Uids(uids.to_vec()), true, self.can).await? else {
                     continue;
                 };
+                if heads.len() < uids.len() && self.round.front() != Some(&id) {
+                    // Some are gone. The list asks for them again and again until that is noticed.
+                    self.round.push_front(id);
+                }
+                if heads.is_empty() {
+                    continue;
+                }
                 self.shared
                     .db(move |tx| {
                         for head in heads {

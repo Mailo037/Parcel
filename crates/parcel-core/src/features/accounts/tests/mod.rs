@@ -53,7 +53,8 @@ impl Company {
                 };
                 me.forms.lock().unwrap().push(url::form_urlencoded::parse(body.as_bytes()).into_owned().collect());
                 let (status, answer) = me.answers.lock().unwrap().pop_front().unwrap_or((500, json!({})));
-                let answer = answer.to_string();
+                // Text stands for a page, which is no JSON.
+                let answer = answer.as_str().map_or_else(|| answer.to_string(), str::to_owned);
                 // Slow enough for others to come in between.
                 tokio::time::sleep(Duration::from_millis(30)).await;
                 let head = format!("HTTP/1.1 {status} x\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", answer.len());
@@ -468,8 +469,15 @@ async fn only_a_refused_refresh_token_needs_the_person() {
     place.accounts.forget_token(&id).await;
     place.accounts.set_state(&id, AccountState::Ready).await.unwrap();
 
-    place.company.answer(503, json!({ "error": "invalid_grant" }));
-    assert_eq!(place.accounts.access(&id).await.err().unwrap().code, ErrorCode::Offline);
+    for (status, answer) in [
+        (503, json!({ "error": "invalid_grant" })),
+        (400, json!({ "error": "temporarily_unavailable" })),
+        (403, json!("<html>The proxy says no</html>")),
+        (200, json!("<html>Welcome to this hotel</html>")),
+    ] {
+        place.company.answer(status, answer);
+        assert_eq!(place.accounts.access(&id).await.err().unwrap().code, ErrorCode::Offline, "{status}");
+    }
     place.company.answer(401, json!({ "error": "invalid_client" }));
     assert_eq!(place.accounts.access(&id).await.err().unwrap().code, ErrorCode::OauthFailed);
     assert_eq!(place.state().await, AccountState::Ready);
