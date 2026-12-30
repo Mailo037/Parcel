@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
@@ -200,10 +202,17 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
     invoke.resolve()
   }
 
+  /**
+   * Waits behind everything that Android has said before. A busy Parcel gets the commands of the engine first and
+   * does not know yet that the person has left.
+   */
   @Command
   fun notify(invoke: Invoke) {
-    Notifications.show(activity, invoke.getArgs().getJSONArray("news"))
-    invoke.resolve()
+    val news = invoke.getArgs().getJSONArray("news")
+    Handler(Looper.getMainLooper()).post {
+      Notifications.show(activity, news)
+      invoke.resolve()
+    }
   }
 
   /** Copies a file from a mail into the Downloads folder. Android adds a number when the name is taken. */
