@@ -4,14 +4,18 @@
 //! writes `ui/src/lib/api/types.gen.ts`. Never edit that file by hand.
 
 mod account;
+mod compose;
 mod error;
 mod event;
 mod mail;
+mod schedule;
 
 pub use account::*;
+pub use compose::*;
 pub use error::*;
 pub use event::*;
 pub use mail::*;
+pub use schedule::*;
 
 /// One call from the interface: a method such as `mail.list` and its parameters.
 /// The same shape travels through Tauri (`invoke`) and HTTP (`POST /api/call`).

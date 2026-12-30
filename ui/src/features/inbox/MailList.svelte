@@ -62,7 +62,7 @@
               class="hit"
               aria-label={row.subject || t("list.no_subject")}
               aria-current={row.id === box.selected}
-              onclick={() => box.show(row)}
+              onclick={() => box.open(row)}
             ></button>
             <div class="tx">
               <div class="l1">

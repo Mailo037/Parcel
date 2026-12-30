@@ -23,7 +23,7 @@
       {#each group.rows as row (row.id)}
         {const mailbox = $derived(mailboxes.get(row.account))}
         <article class="prow" data-un={row.unread} data-leaving={box.leaving.has(row.id)} {@attach holds(() => mailMenu(row))}>
-          <button class="hit" aria-label={row.subject || t("list.no_subject")} onclick={() => box.show(row)}></button>
+          <button class="hit" aria-label={row.subject || t("list.no_subject")} onclick={() => box.open(row)}></button>
           <Initials name={faceName(row)} tone={mailbox?.stamp ?? "other"} />
           <div class="tx">
             <div class="l1">

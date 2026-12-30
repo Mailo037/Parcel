@@ -4,6 +4,7 @@ import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
 import { screen } from "$lib/state/screen.svelte";
+import { features } from "$features";
 import { eraseMail, getMail, listMail, markMail, moveMail, refreshMail } from "./api";
 
 /** Time a row needs to fold away. The same as in inbox.css. */
@@ -113,6 +114,11 @@ class Box {
     } catch (error) {
       notices.fail(error);
     }
+  }
+
+  /** The person clicked a mail. A feature may do something else with it than show it. */
+  open(row: MailRow): void {
+    if (!features.some((feature) => feature.openMail?.(row))) void this.show(row);
   }
 
   /** Opens a mail. `read` marks it as read, which only happens when a person opened it. */

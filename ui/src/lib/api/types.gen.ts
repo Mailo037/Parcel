@@ -37,6 +37,13 @@ servers?: ServerSettings,
  */
 trust_certificate?: string, };
 
+/**
+ * How a new mail relates to the one it came from.
+ */
+export type Answer = "reply" | "reply_all" | "forward";
+
+export type AnswerTo = { mail: number, how: Answer, };
+
 export type ApiError = { code: ErrorCode, 
 /**
  * Technical detail for the log. Must never hold a password, a token or mail content.
@@ -44,10 +51,34 @@ export type ApiError = { code: ErrorCode,
 detail?: string, };
 
 /**
+ * Parameters of `compose.attach`: announces a file. The answer is a [`DraftFile`], its content
+ * follows in pieces with `compose.upload`.
+ */
+export type AttachFile = { id: number, name: string, 
+/**
+ * May be empty when the system does not know it.
+ */
+mime: string, size: number, };
+
+/**
  * One call from the interface: a method such as `mail.list` and its parameters.
  * The same shape travels through Tauri (`invoke`) and HTTP (`POST /api/call`).
  */
 export type Call = { method: string, params: unknown, };
+
+/**
+ * Answer of `compose.close`.
+ */
+export type ClosedDraft = { 
+/**
+ * The mail lies in the drafts folder now. An empty one is thrown away instead.
+ */
+kept: boolean, };
+
+/**
+ * Parameters of `compose.detach`.
+ */
+export type DetachFile = { file: number, };
 
 /**
  * Parameters of `accounts.discover`.
@@ -67,6 +98,66 @@ provider: string,
  */
 servers?: ServerSettings, sign_in: Array<SignInKind>, };
 
+/**
+ * Parameters of `schedule.dismiss`: the person does not wait for this answer any more.
+ */
+export type DismissReminder = { id: number, };
+
+/**
+ * A mail that is being written.
+ */
+export type Draft = { id: number, files: Array<DraftFile>, 
+/**
+ * The mail that is answered or forwarded.
+ */
+original?: OriginalMail, 
+/**
+ * The mailbox that sends it.
+ */
+account: string, to: Array<Person>, cc: Array<Person>, bcc: Array<Person>, subject: string, 
+/**
+ * Plain text. The HTML version is made from it.
+ */
+text: string, 
+/**
+ * The lines above the original mail, in the language of the person, for example
+ * "On 12 January, Jonas Weber wrote:". Left out, the original is not sent along.
+ */
+original_intro?: string, 
+/**
+ * Remind the person when nobody has answered after this many days.
+ */
+remind_days?: number, };
+
+/**
+ * What the person writes.
+ */
+export type DraftContent = { 
+/**
+ * The mailbox that sends it.
+ */
+account: string, to: Array<Person>, cc: Array<Person>, bcc: Array<Person>, subject: string, 
+/**
+ * Plain text. The HTML version is made from it.
+ */
+text: string, 
+/**
+ * The lines above the original mail, in the language of the person, for example
+ * "On 12 January, Jonas Weber wrote:". Left out, the original is not sent along.
+ */
+original_intro?: string, 
+/**
+ * Remind the person when nobody has answered after this many days.
+ */
+remind_days?: number, };
+
+export type DraftFile = { id: number, name: string, mime: string, size: number, kind: FileKind, };
+
+/**
+ * Parameters of `compose.get`, `compose.close` and `compose.discard`.
+ */
+export type DraftRef = { id: number, };
+
 export type Endpoint = { host: string, port: number, security: Security, };
 
 /**
@@ -78,14 +169,24 @@ export type EraseMail = { ids: Array<number>, };
  * Why something did not work. The interface turns the code into a sentence in the
  * person's language, so nothing in here is ever shown as it is.
  */
-export type ErrorCode = "bad_request" | "not_found" | "login_needed" | "offline" | "timeout" | "server_unknown" | "server_unreachable" | "tls_failed" | "certificate_untrusted" | "sign_in_failed" | "app_password_needed" | "imap_disabled" | "oauth_not_configured" | "oauth_failed" | "oauth_cancelled" | "bridge_not_running" | "already_connected" | "unsupported" | "storage" | "internal";
+export type ErrorCode = "bad_request" | "not_found" | "login_needed" | "offline" | "timeout" | "server_unknown" | "server_unreachable" | "tls_failed" | "certificate_untrusted" | "sign_in_failed" | "app_password_needed" | "imap_disabled" | "oauth_not_configured" | "oauth_failed" | "oauth_cancelled" | "bridge_not_running" | "already_connected" | "unsupported" | "recipient_missing" | "recipient_invalid" | "recipient_refused" | "sender_refused" | "sending_disabled" | "too_large" | "provider_busy" | "send_refused" | "send_unclear" | "already_sent" | "storage" | "internal";
 
 /**
  * Something changed. The interface answers by asking again, so an event never carries mail content.
  */
 export type Event = { "kind": "accounts_changed" } | { "kind": "mail_changed", account: string, } | { "kind": "mail_arrived", account: string, ids: Array<number>, } | { "kind": "oauth_done", flow: string, account: string, } | { "kind": "oauth_failed", flow: string, error: ApiError, } | { "kind": "feature", name: string, data: unknown, };
 
+/**
+ * A file that lies in another mail.
+ */
+export type FileInMail = { mail: number, part: number, };
+
 export type FileKind = "image" | "document";
+
+/**
+ * Parameters of `compose.people`: suggestions while somebody types a recipient. The answer is a list of [`Person`].
+ */
+export type FindPeople = { words: string, };
 
 /**
  * The job of a folder, whatever its name is at the provider.
@@ -113,6 +214,15 @@ cursor?: string,
  * 1 to 200. Left out means 60.
  */
 limit?: number, };
+
+/**
+ * Parameters of `schedule.list`. The answer is an [`Outbox`].
+ */
+export type ListOutbox = { 
+/**
+ * Left out means all mailboxes.
+ */
+account?: string, };
 
 /**
  * A mail that is open.
@@ -207,11 +317,66 @@ address?: string,
  */
 account?: string, };
 
+/**
+ * Parameters of `compose.open`: goes on with a mail from the drafts folder. The answer is a [`Draft`].
+ */
+export type OpenDraft = { mail: number, };
+
+export type OriginalMail = { how: Answer, from: Person, to: Array<Person>, subject: string, date: number, text: string, };
+
+/**
+ * Everything that waits.
+ */
+export type Outbox = { 
+/**
+ * Mail that has not left yet, the next one first. A mail that leaves right away
+ * only shows up here when something went wrong.
+ */
+planned: Array<Planned>, 
+/**
+ * Sent mail that should have been answered by now, the oldest first.
+ */
+unanswered: Array<Unanswered>, };
+
 export type Person = { 
 /**
  * May be empty. Then the address is shown.
  */
 name: string, address: string, };
+
+/**
+ * Parameters of `schedule.add`: the mail is finished and may leave. Also changes the time of one that
+ * waits already, and brings back one that was removed. The answer is a [`Planned`].
+ */
+export type PlanMail = { id: number, 
+/**
+ * Milliseconds since 1970. Left out, it leaves right away: a few seconds later, so that "Undo" works.
+ */
+at?: number, };
+
+/**
+ * A mail that waits for its time.
+ */
+export type Planned = { id: number, account: string, to: Array<Person>, subject: string, 
+/**
+ * The first words of the text.
+ */
+snippet: string, has_files: boolean, send_at: number, state: PlannedState, };
+
+/**
+ * Parameters of
+ * `schedule.pause`: the person opens it to change it, so it must not leave meanwhile;
+ * `schedule.take_back`: it is not planned any more and is a draft again;
+ * `schedule.remove`: it is thrown away. `schedule.add` still brings it back for a while.
+ * All three fail with `already_sent` when it is too late.
+ */
+export type PlannedRef = { id: number, };
+
+export type PlannedState = { "kind": "waiting" } | { "kind": "sending" } | { "kind": "retrying", code: ErrorCode, next: number, } | { "kind": "paused" } | { "kind": "failed", code: ErrorCode, 
+/**
+ * The recipients that the provider refused.
+ */
+refused: Array<string>, };
 
 /**
  * A provider that Parcel knows.
@@ -253,9 +418,41 @@ imap_off_by_default: boolean, };
 export type RefreshMail = { account?: string, };
 
 /**
+ * Parameters of `schedule.remind`: remind again at this time. Also undoes `schedule.dismiss`.
+ */
+export type RemindAt = { id: number, at: number, };
+
+/**
  * Parameters of `accounts.remove`. The mail stays at the provider.
  */
 export type RemoveAccount = { id: string, };
+
+/**
+ * Parameters of `compose.save`. The interface calls it while the person writes.
+ */
+export type SaveDraft = { id: number, 
+/**
+ * The mailbox that sends it.
+ */
+account: string, to: Array<Person>, cc: Array<Person>, bcc: Array<Person>, subject: string, 
+/**
+ * Plain text. The HTML version is made from it.
+ */
+text: string, 
+/**
+ * The lines above the original mail, in the language of the person, for example
+ * "On 12 January, Jonas Weber wrote:". Left out, the original is not sent along.
+ */
+original_intro?: string, 
+/**
+ * Remind the person when nobody has answered after this many days.
+ */
+remind_days?: number, };
+
+/**
+ * `data` of the `feature` event with the name `schedule`.
+ */
+export type ScheduleEvent = { "kind": "changed" } | { "kind": "sent", id: number, account: string, } | { "kind": "failed", id: number, account: string, code: ErrorCode, };
 
 export type Security = "tls" | "starttls" | "none";
 
@@ -284,9 +481,49 @@ export type SignInKind = "password" | "app_password" | "oauth" | "bridge";
 export type Stamp = "home" | "private" | "studio" | "club" | "other";
 
 /**
+ * Parameters of `compose.start`: begins a mail. The answer is a [`Draft`] with everything filled in
+ * that follows from the original: recipients, subject, sender, files.
+ */
+export type StartDraft = { 
+/**
+ * The mailbox to write from. Left out, it is the one of the original, or the first one.
+ */
+account?: string, to?: Array<Person>, subject?: string, answer?: AnswerTo, 
+/**
+ * Message-ID of an own mail that this one follows up on.
+ */
+follows?: string, files?: Array<FileInMail>, };
+
+/**
+ * A sent mail that nobody has answered in time.
+ */
+export type Unanswered = { id: number, account: string, to: Array<Person>, subject: string, 
+/**
+ * For `follows` of `compose.start`.
+ */
+message_id: string, 
+/**
+ * The copy in the sent folder, if it is known.
+ */
+mail?: number, sent_at: number, due_at: number, };
+
+/**
  * Parameters of `accounts.update`. Fields that are left out stay as they are.
  */
 export type UpdateAccount = { id: string, name?: string, sender_name?: string, stamp?: Stamp, };
+
+/**
+ * Parameters of `compose.upload`: the next piece of a file, at most 1 MB.
+ */
+export type UploadPiece = { file: number, 
+/**
+ * Where the piece begins.
+ */
+offset: number, 
+/**
+ * Base64.
+ */
+data: string, };
 
 /**
  * What a list shows: one folder across all mailboxes, or every starred mail outside the bin and spam.
