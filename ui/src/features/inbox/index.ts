@@ -9,6 +9,7 @@ import { emptyView, markMail, readAll } from "./api";
 import { box } from "./box.svelte";
 import InboxLoader from "./InboxLoader.svelte";
 import { archiveOrReturn } from "./menu";
+import { tellRefusals } from "./refused";
 import UnreadFilter from "./UnreadFilter.svelte";
 
 const allRead = (view: View, account: string | null): MenuItem => ({
@@ -63,7 +64,10 @@ const entry = (id: View, order: number, more: Partial<Folder> & Pick<Folder, "ic
 
 export const inbox: Feature = {
   id: "inbox",
-  start: () => box.start(),
+  start: () => {
+    box.start();
+    tellRefusals();
+  },
   Layers: InboxLoader,
   PhoneHead: UnreadFilter,
   folders: [
