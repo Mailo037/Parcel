@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { host } from "$lib/api";
   import { t, type Key } from "$lib/i18n";
   import { screen } from "$lib/state/screen.svelte";
@@ -39,10 +39,12 @@
   let form: HTMLFormElement;
 
   // Every new step takes the keyboard along, and after an error the first wrong field gets it.
+  // Nothing moves while somebody types, although that clears errors.
   $effect(() => {
     void step;
     void kind;
-    const wrong = Object.keys(connect.wrong).length > 0;
+    void connect.failed;
+    const wrong = untrack(() => Object.keys(connect.wrong).length > 0);
     if (!connect.open) return;
     void tick().then(() => {
       const target = form.querySelector<HTMLElement>(wrong ? "[aria-invalid=true]" : "[data-autofocus]");
