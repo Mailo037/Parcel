@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parts } from "./quotes";
+import { cut, MANY, parts } from "./quotes";
 
 describe("earlier mails in plain text", () => {
   it("folds what is quoted at the end, together with the line that introduces it", () => {
@@ -48,5 +48,40 @@ describe("earlier mails in plain text", () => {
   it("leaves arrows and empty mails alone", () => {
     expect(parts("a -> b\nx > y")).toMatchObject([{ kind: "text" }]);
     expect(parts("\n\n")).toEqual([]);
+  });
+});
+
+describe("mails that want to freeze the window", () => {
+  it("are taken apart quickly, whatever they repeat", () => {
+    const start = performance.now();
+    for (const piece of ["a", " ", "\t", "\n", " \n", "\r", "> ", ">", "[", "@", ":", "www.", "x\n\n", "> a\nb\n", "a 1:\n> b\n"]) {
+      const text = piece.repeat(1_000_000 / piece.length);
+      parts(text);
+      parts(`x${text}x`);
+      cut(text);
+    }
+    expect(performance.now() - start).toBeLessThan(20_000);
+  }, 60_000);
+
+  it("become one text when they have more paragraphs than anybody reads", () => {
+    const text = "> a\nb\n".repeat(MANY);
+    expect(parts(text)).toEqual([{ kind: "text", paragraphs: [text.trim()] }]);
+    expect(parts("a\n\n".repeat(MANY))[0]!.paragraphs).toHaveLength(MANY);
+  });
+
+  it("are cut at the end of a line, or of a word, and lose nothing", () => {
+    const lines = `${"word ".repeat(100)}\n`.repeat(50);
+    expect(cut(lines).join("")).toBe(lines);
+    expect(cut(lines).every((block) => block.endsWith("\n") && block.length <= 4001)).toBe(true);
+    const words = "word ".repeat(5000).trim();
+    expect(cut(words).join("")).toBe(words);
+    expect(
+      cut(words)
+        .slice(0, -1)
+        .every((block) => block.endsWith(" ")),
+    ).toBe(true);
+    const faces = "😀".repeat(9000);
+    expect(cut(faces).map((block) => [...block].length)).toEqual([4000, 4000, 1000]);
+    expect(cut("Hello\nthere")).toEqual(["Hello\nthere"]);
   });
 });

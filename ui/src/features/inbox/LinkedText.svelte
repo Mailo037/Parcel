@@ -1,10 +1,20 @@
 <script lang="ts">
   import Link from "$lib/ui/Link.svelte";
+  import { direction } from "./direction";
   import { linked } from "./links";
+  import { cut } from "./quotes";
 
-  let { text }: { text: string } = $props();
+  /** One paragraph of plain text, with links. `depth` says how often it was quoted. */
+  let { text, links, depth }: { text: string; links: boolean; depth?: number } = $props();
+  const blocks = $derived(cut(text).map((block) => (links ? linked(block) : [{ text: block }])));
 </script>
 
-{#each linked(text) as piece, index (index)}{#if piece.href}<Link href={piece.href} dir="ltr">
-      {piece.text}
-    </Link>{:else}{piece.text}{/if}{/each}
+<p dir={direction(blocks.flat())} style:--depth={depth}>
+  {#each blocks as pieces, index (index)}
+    <span>
+      {#each pieces as piece, index (index)}{#if piece.href}<Link href={piece.href} dir="ltr">
+            {piece.text}
+          </Link>{:else}{piece.text}{/if}{/each}
+    </span>
+  {/each}
+</p>

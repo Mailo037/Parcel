@@ -712,6 +712,9 @@
   filter: invert(0.92) hue-rotate(180deg);
 }
 .text .pictures,
+.plain p > span {
+  display: block;
+}
 .pictures {
   display: flex;
   flex-wrap: wrap;
