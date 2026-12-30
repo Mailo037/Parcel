@@ -3,7 +3,7 @@
 Parcel is a mail app: every mailbox in one shared inbox, on Windows, on Android and as a website.
 
 - Look and feel: [DESIGN.md](DESIGN.md). Building, testing, releasing: [BUILD.md](BUILD.md).
-- Adding a feature: [docs/FEATURES.md](docs/FEATURES.md). Adding a language: [docs/LANGUAGES.md](docs/LANGUAGES.md). Icons: [docs/ICONS.md](docs/ICONS.md).
+- Adding a feature: [docs/FEATURES.md](docs/FEATURES.md). Adding a language: [docs/LANGUAGES.md](docs/LANGUAGES.md). Icons: [docs/ICONS.md](docs/ICONS.md). The Android app: [docs/ANDROID.md](docs/ANDROID.md).
 
 ## Stack
 

@@ -14,6 +14,43 @@ export interface Bridge {
   saveFile(mail: number, file: MailFile): Promise<void>;
   /** Only for windows that Parcel draws itself. */
   window?: { minimize(): void; toggleMaximize(): void; close(): void };
+  /** Only inside the Android app. */
+  phone?: Phone;
+}
+
+/** How far the bars and camera holes of a phone reach into the page, in pixels. */
+export interface Edges {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** What Android allows Parcel to do. `ask` means that the question of Android can still be shown. */
+export interface Allowed {
+  notifications: "on" | "off" | "ask";
+  /** Planned mail goes out on the minute. Otherwise Android may let it wait for up to an hour. */
+  onTime: boolean;
+}
+
+/** What the interface needs from a phone. */
+export interface Phone {
+  /** The back button calls this. With null it does what Android wants, which is to leave Parcel. */
+  onBack(act: (() => void) | null): void;
+  /** Calls the listener once before it returns, and after every change. */
+  onEdges(listener: (edges: Edges) => void): Promise<void>;
+  /** Dark or light symbols in the bars, and the theme for the next start. */
+  bars(look: { darkTop: boolean; darkBottom: boolean; theme: "system" | "light" | "dark" }): void;
+  /** The first picture is drawn. Until then Android shows the icon of Parcel. */
+  ready(): void;
+  /** Text for notifications that arrive while the interface is not there. */
+  words(words: { newMail: string }): void;
+  /** Somebody tapped the notification of a mail, maybe before Parcel had even started. */
+  onTapped(listener: (mail: number) => void): void;
+  allowed(): Promise<Allowed>;
+  askNotifications(): Promise<Allowed>;
+  /** Opens the page of Android for it. */
+  openSettings(page: "notifications" | "on_time"): void;
 }
 
 /** A failed call. `code` has a sentence for the person under `error.<code>`. */

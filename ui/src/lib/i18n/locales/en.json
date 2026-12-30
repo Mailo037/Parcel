@@ -117,5 +117,14 @@
   "mailboxes.remove_text": "Its mail leaves Parcel, but stays at your provider.",
   "mailboxes.removed": "Mailbox removed",
   "mailboxes.options": "Options for {name}",
+  "phone.new_mail": "New mail",
+  "phone.notifications": "Notifications",
+  "phone.notifications_on": "Every mailbox can have its own sound",
+  "phone.notifications_off": "Turned off",
+  "phone.turn_on": "Turn on",
+  "phone.change": "Change",
+  "phone.on_time": "Planned mail",
+  "phone.on_time_off": "Android may send it up to an hour late",
+  "phone.allow_on_time": "Send on time",
   "settings.title": "Settings"
 }

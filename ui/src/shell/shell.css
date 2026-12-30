@@ -307,7 +307,7 @@
   height: 100%;
 }
 .plist .scroll {
-  padding-bottom: 96px;
+  padding-bottom: calc(82px + var(--dock));
   -webkit-mask-image: linear-gradient(transparent, #000 var(--ft), #000 calc(100% - var(--fb) * 4), transparent calc(100% - var(--fb) * 2));
   mask-image: linear-gradient(transparent, #000 var(--ft), #000 calc(100% - var(--fb) * 4), transparent calc(100% - var(--fb) * 2));
 }
@@ -322,7 +322,7 @@
   position: absolute;
   z-index: 5;
   inset-inline: 0;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: var(--dock);
   margin: 0 auto;
   width: calc(100% - 24px);
   max-width: 460px;
@@ -524,7 +524,7 @@
   justify-content: center;
 }
 [data-layout="phone"][data-density="compact"] .plist .scroll {
-  padding-bottom: 84px;
+  padding-bottom: calc(70px + var(--dock));
 }
 [data-layout="phone"][data-density="compact"] .pfold .mi {
   min-height: 44px;

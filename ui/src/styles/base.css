@@ -538,7 +538,7 @@ button.file:hover {
   position: absolute;
   z-index: 50;
   left: 50%;
-  bottom: 96px;
+  bottom: calc(96px + var(--edge-bottom));
   display: flex;
   align-items: center;
   gap: var(--s2);
@@ -658,7 +658,7 @@ button.file:hover {
   bottom: 0;
   width: 100%;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: var(--s4) var(--s3) var(--s4);
+  padding: var(--s4) var(--s3) calc(var(--s4) + var(--edge-bottom));
   transform: translateY(100%);
   opacity: 1;
   transition:
@@ -708,7 +708,7 @@ button.file:hover {
 }
 [data-layout="phone"] .toast {
   z-index: 50;
-  bottom: 98px;
+  bottom: calc(84px + var(--dock));
   width: calc(100% - 32px);
   max-width: none;
   min-height: 56px;
@@ -803,7 +803,7 @@ mark {
   height: 44px;
 }
 [data-layout="phone"][data-density="compact"] .toast {
-  bottom: 80px;
+  bottom: calc(66px + var(--dock));
   min-height: 48px;
 }
 [data-layout="phone"][data-density="compact"] .toast button {

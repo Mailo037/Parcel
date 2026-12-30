@@ -56,7 +56,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 - Spacing: 4, 8, 12, 16, 24, 32 px.
 - Sizes: touch targets at least 44 px, main buttons on the phone 56 px.
-- Tab bar: 64 px high, `--radius-bar` 32 px, 14 px above the bottom edge or the system's safe area, 12 px from the sides, at most 460 px wide. Write is a 52 px square with `--radius`, 8 px beside it. The mark of the current tab glides to the next one in 280 ms. The list runs underneath and fades out before the edge.
+- Tab bar: 64 px high, `--radius-bar` 32 px, 14 px above the bottom edge or just above the system's safe area (`--dock`), 12 px from the sides, at most 460 px wide. Write is a 52 px square with `--radius`, 8 px beside it. The mark of the current tab glides to the next one in 280 ms. The list runs underneath and fades out before the edge.
 - Text contrast: calculated at 4.5:1 or more for the text levels used for reading, on panels and on paper colours.
 
 ## Two views: Spacious and Compact

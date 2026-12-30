@@ -52,7 +52,8 @@ object Notifications {
     )
   }
 
-  /** [news] is a list of `News` from `native/src/android.rs`. */
+  /** [news] is a list of `News` from `native/src/android.rs`. Window and background may report the same mail. */
+  @Synchronized
   fun show(context: Context, news: JSONArray) {
     // Whoever is looking at Parcel sees new mail in the list.
     if (MainActivity.visible || !manager(context).areNotificationsEnabled()) return

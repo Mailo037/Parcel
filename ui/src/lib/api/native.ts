@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { androidPhone } from "./android";
 import type { Bridge, Platform } from "./bridge";
 import type { Event } from "./types.gen";
 
@@ -26,5 +27,6 @@ export async function nativeBridge(): Promise<Bridge> {
             toggleMaximize: () => void frame.toggleMaximize(),
             close: () => void frame.close(),
           },
+    phone: platform === "android" ? androidPhone() : undefined,
   };
 }

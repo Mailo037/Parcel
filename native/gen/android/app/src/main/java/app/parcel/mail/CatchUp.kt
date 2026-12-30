@@ -33,7 +33,10 @@ class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, 
     if (MainActivity.visible) return Result.success()
     if (!VaultKey.unlock(applicationContext, window = false)) return later()
     val answer = Native.catchUp()
-    if (answer.isEmpty()) return later()
+    if (answer.isEmpty()) {
+      Log.w("Parcel", "the engine did not start in the background")
+      return later()
+    }
     val report = JSONObject(answer)
     val plan = report.getJSONObject("plan")
     Notifications.channels(applicationContext, plan.getJSONArray("mailboxes"))
@@ -112,7 +115,6 @@ class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, 
 /** A planned mail is due. */
 class Alarm : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    Log.i("Parcel", "woken for a planned mail")
     CatchUp.now(context)
   }
 }

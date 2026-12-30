@@ -150,7 +150,7 @@
   bottom: 0;
   width: 100%;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: var(--s6) var(--s4) var(--s4);
+  padding: var(--s6) var(--s4) calc(var(--s4) + var(--edge-bottom));
   transform: translateY(100%);
   opacity: 1;
 }

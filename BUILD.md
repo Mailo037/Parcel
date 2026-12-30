@@ -21,6 +21,17 @@ npm install
 
 The native app is built from `native`. The website is `npm run build` plus `cargo build --release -p parcel-server`.
 
+### The Android app
+
+Set `ANDROID_HOME` to the Android SDK and `NDK_HOME` to the NDK. Then `npm run tauri android dev` starts the app on a phone or an emulator, and this builds a version for testing:
+
+```
+rustup target add aarch64-linux-android x86_64-linux-android
+npm run tauri android build -- --debug --apk --target aarch64
+```
+
+The same app is ready for download on GitHub: Actions, Android, the latest run, `parcel-debug-apk`. How it works inside is in [docs/ANDROID.md](docs/ANDROID.md).
+
 ### Settings of the server
 
 | Variable      | Meaning                                                  | Default   |
@@ -33,14 +44,15 @@ The server only answers this computer until it has a login.
 
 ## Checks
 
-| Command                      | What it checks                                                            |
-| ---------------------------- | ------------------------------------------------------------------------- |
-| `npm run check`              | Types and Svelte warnings                                                 |
-| `npm run lint`               | Formatting, complete languages, design rules                              |
-| `npm test`                   | Tests of the interface                                                    |
-| `npm run shots`              | Takes pictures of the running demo in many sizes and looks, into `shots/` |
-| `cargo test`                 | Tests of the engine and the server. Also writes the TypeScript types      |
-| `cargo clippy --all-targets` | Rust warnings                                                             |
+| Command                      | What it checks                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `npm run check`              | Types and Svelte warnings                                                                    |
+| `npm run lint`               | Formatting, complete languages, design rules                                                 |
+| `npm test`                   | Tests of the interface                                                                       |
+| `npm run shots`              | Takes pictures of the running demo in many sizes and looks, into `shots/`                    |
+| `node scripts/phone.mjs`     | Tries the debug app on a connected phone or emulator, see [docs/ANDROID.md](docs/ANDROID.md) |
+| `cargo test`                 | Tests of the engine and the server. Also writes the TypeScript types                         |
+| `cargo clippy --all-targets` | Rust warnings                                                                                |
 
 `cargo test` leaves out `native`, because it needs the webview of the system. Use `cargo check -p parcel-app` for it.
 

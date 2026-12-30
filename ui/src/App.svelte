@@ -11,12 +11,16 @@
   import { sidebar } from "$lib/state/sidebar.svelte";
   import Desktop from "./shell/Desktop.svelte";
   import Overlays from "./shell/Overlays.svelte";
+  import { follow } from "./shell/device.svelte";
   import Phone from "./shell/Phone.svelte";
 
   onMount(() => {
     void mailboxes.start().catch((error: unknown) => notices.fail(error));
     for (const feature of features) void feature.start?.();
   });
+
+  const phone = host().phone;
+  if (phone) follow(phone);
 
   $effect(() => {
     document.documentElement.lang = language();

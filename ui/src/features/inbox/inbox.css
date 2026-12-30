@@ -430,7 +430,10 @@
   flex: none;
   display: flex;
   gap: var(--s2);
-  padding: var(--s3) var(--s4) var(--s4);
+  padding: var(--s3) var(--s4) max(var(--s4), calc(var(--edge-bottom) + var(--s2)));
+}
+.pread:not(:has(.pfoot)) .pletter {
+  padding-bottom: calc(var(--s4) + var(--edge-bottom));
 }
 .pread .pfoot {
   position: relative;
@@ -523,7 +526,7 @@
   margin-bottom: var(--s3);
 }
 [data-layout="phone"][data-density="compact"] .pfoot {
-  padding: var(--s2) var(--s4) var(--s3);
+  padding: var(--s2) var(--s4) max(var(--s3), calc(var(--edge-bottom) + var(--s1)));
 }
 [data-layout="phone"][data-density="compact"] .pfoot .btn {
   min-height: 48px;
