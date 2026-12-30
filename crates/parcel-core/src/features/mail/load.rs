@@ -22,8 +22,9 @@ const WHOLE: u32 = 1024 * 1024;
 const BIG_FILE: u32 = 128 * 1024;
 /// Texts above this size are read and not kept.
 const KEEP: usize = 4 * 1024 * 1024;
-/// How much is loaded at once. Between two pieces the connection can do something else.
-const PIECE: u32 = 512 * 1024;
+/// How much is loaded at once. Between two pieces the connection can do something else, and one piece has to
+/// arrive in less than a minute, also with 64 kbit/s.
+const PIECE: u32 = 256 * 1024;
 /// More than any provider accepts for one mail.
 const LIMIT: usize = 200 * 1024 * 1024;
 /// So much text is kept for each mailbox. The mails that were not opened for the longest time go first.
