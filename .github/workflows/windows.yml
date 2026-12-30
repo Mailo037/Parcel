@@ -10,6 +10,13 @@ on:
       sign:
         type: boolean
         default: false
+    secrets:
+      PARCEL_GOOGLE_CLIENT_SECRET:
+        required: false
+      WINDOWS_CERTIFICATE:
+        required: false
+      WINDOWS_CERTIFICATE_PASSWORD:
+        required: false
 
 permissions:
   contents: read
@@ -22,20 +29,27 @@ jobs:
   installer:
     runs-on: windows-latest
     env:
-      # Without them Parcel works too, but only with passwords.
-      PARCEL_GOOGLE_CLIENT_ID: ${{ vars.PARCEL_GOOGLE_CLIENT_ID }}
-      PARCEL_GOOGLE_CLIENT_SECRET: ${{ secrets.PARCEL_GOOGLE_CLIENT_SECRET }}
-      PARCEL_MICROSOFT_CLIENT_ID: ${{ vars.PARCEL_MICROSOFT_CLIENT_ID }}
+      CARGO_TERM_COLOR: always
+    # The signed build runs beside the certificate, so it uses nothing but the steps of GitHub and no cache.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: actions/cache@v6
+        if: ${{ !inputs.sign }}
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target/release
+          key: ${{ runner.os }}-app-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-app-
       - run: npm ci
-      - run: cargo test -p parcel-app
+      # In release mode, so that the installer below does not build every library again.
+      - run: cargo test --locked --release -p parcel-app
 
       - name: Get the certificate ready
         if: inputs.sign
@@ -59,12 +73,18 @@ jobs:
 
       - name: Build the installer
         if: ${{ !inputs.sign }}
-        run: npx tauri build --ci --bundles nsis
+        env: &names
+          # Without them Parcel works too, but only with passwords.
+          PARCEL_GOOGLE_CLIENT_ID: ${{ vars.PARCEL_GOOGLE_CLIENT_ID }}
+          PARCEL_GOOGLE_CLIENT_SECRET: ${{ secrets.PARCEL_GOOGLE_CLIENT_SECRET }}
+          PARCEL_MICROSOFT_CLIENT_ID: ${{ vars.PARCEL_MICROSOFT_CLIENT_ID }}
+        run: npx tauri build --ci --bundles nsis -- --locked
       - name: Build and sign the installer
         if: inputs.sign
         shell: pwsh
+        env: *names
         run: |
-          npx tauri build --ci --bundles nsis --config "$env:RUNNER_TEMP\sign.json"
+          npx tauri build --ci --bundles nsis --config "$env:RUNNER_TEMP\sign.json" -- --locked
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($file in Get-Item target\release\parcel.exe, target\release\bundle\nsis\*-setup.exe) {
             $signature = Get-AuthenticodeSignature $file
