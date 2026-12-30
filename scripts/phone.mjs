@@ -84,6 +84,7 @@ async function attach() {
 async function tap(selector) {
   const spot = await page(`(() => {
     const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => el.checkVisibility({ visibilityProperty: true }));
+    el?.scrollIntoView({ block: "center" });
     const box = el?.getBoundingClientRect();
     return box && [(box.x + box.width / 2) * devicePixelRatio, (box.y + box.height / 2) * devicePixelRatio];
   })()`);
