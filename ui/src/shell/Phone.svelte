@@ -2,6 +2,7 @@
   import { features, folder, pages } from "$features";
   import { box } from "$features/inbox/box.svelte";
   import PhoneList from "$features/inbox/PhoneList.svelte";
+  import PickBar from "$features/inbox/PickBar.svelte";
   import PhoneReader from "$features/inbox/PhoneReader.svelte";
   import Welcome from "$features/mailboxes/Welcome.svelte";
   import { t } from "$lib/i18n";
@@ -44,7 +45,8 @@
     </section>
   {/each}
 
-  <TabBar covered={box.reading} />
+  <TabBar covered={box.reading || box.picking} away={box.picking} />
+  <PickBar />
   <PhoneReader />
   <FolderSheet open={choosing} onclose={() => (choosing = false)} />
 </div>

@@ -12,6 +12,9 @@ const PAGE = 60;
 /** The engine gives at most this many rows at once. */
 const MOST = 200;
 
+type Mails = MailRow | readonly MailRow[];
+const many = (mails: Mails): readonly MailRow[] => ("id" in mails ? [mails] : mails);
+
 /** The list on screen, the mail that is open, and everything that can happen to a mail. */
 export class Box {
   rows = $state.raw<MailRow[]>([]);
@@ -27,6 +30,10 @@ export class Box {
   leaving = $state.raw<ReadonlySet<number>>(new Set());
   /** The row that a shortcut chose. The list scrolls there and gives it the keyboard. */
   pointed = $state<number | null>(null);
+  /** Several mails that the person chose on the phone, to do the same with all of them. */
+  picks = $state.raw<ReadonlySet<number>>(new Set());
+  readonly picked = $derived(this.rows.filter((row) => this.picks.has(row.id)));
+  readonly picking = $derived(this.picked.length > 0);
   /** Read while only unread mail is shown. It stays until the person goes elsewhere, so that no row moves under the pointer. */
   #read = new Set<number>();
   #turn = 0;
@@ -63,6 +70,7 @@ export class Box {
     const turn = ++this.#turn;
     this.ready = false;
     this.#read.clear();
+    this.pickNone();
     try {
       const page = await this.#fetch(turn, PAGE);
       if (!page) return;
@@ -130,6 +138,7 @@ export class Box {
       this.rows = this.#withStaying(page.mails);
       this.next = page.next;
       this.failed = false;
+      this.picks = new Set(this.picked.map((row) => row.id));
       await this.#follow();
     } catch {
       // The old rows are still good. The next event tries again.
@@ -216,6 +225,17 @@ export class Box {
     }
   }
 
+  /** Adds a mail to the chosen ones or takes it out again. */
+  pick(mail: MailRow): void {
+    const picks = new Set(this.picks);
+    if (!picks.delete(mail.id)) picks.add(mail.id);
+    this.picks = picks;
+  }
+
+  pickNone(): void {
+    this.picks = new Set();
+  }
+
   close(): void {
     this.#openTurn += 1;
     this.selected = null;
@@ -256,52 +276,88 @@ export class Box {
     }
   }
 
-  async move(mail: MailRow, to: FolderRole, text: string): Promise<void> {
-    await this.#leave(mail, () => moveMail([mail.id], to));
+  /** Mail that goes there disappears from this list. Starred mail keeps its star wherever it lies. */
+  leaves(to: FolderRole): boolean {
+    return this.view !== "starred" || to === "bin" || to === "spam";
+  }
+
+  async move(mails: Mails, to: FolderRole, text: string): Promise<void> {
+    const moved = many(mails).filter((mail) => mail.folder !== to);
+    const ids = moved.map((mail) => mail.id);
+    if (this.leaves(to)) await this.#leave(moved, () => moveMail(ids, to));
+    else {
+      await moveMail(ids, to);
+      this.#patch(ids, { folder: to });
+    }
     notices.say(text, () => {
-      void moveMail([mail.id], mail.folder)
+      const back = [...new Set(moved.map((mail) => mail.folder))].map((folder) =>
+        moveMail(
+          moved.filter((mail) => mail.folder === folder).map((mail) => mail.id),
+          folder,
+        ),
+      );
+      void Promise.all(back)
         .then(() => this.reload())
         // The person can be in another folder by now. The mail stays closed there.
-        .then(() => this.rows.some((row) => row.id === mail.id) && void this.show(mail, false))
+        .then(() => moved.length === 1 && this.rows.some((row) => row.id === ids[0]) && void this.show(moved[0]!, false))
         .catch((error: unknown) => notices.fail(error));
     });
   }
 
-  remove(mail: MailRow): void {
-    const subject = mail.subject || t("list.no_subject");
-    const forGood = mail.folder === "bin" || mail.folder === "spam";
+  /** In the bin and in the spam, deleting cannot be taken back. */
+  forGood(mails: readonly MailRow[]): boolean {
+    return mails.every((mail) => mail.folder === "bin" || mail.folder === "spam");
+  }
+
+  /** Asks, then deletes. */
+  remove(mails: Mails): void {
+    const all = many(mails);
+    const n = all.length;
+    const subject = all[0]?.subject || t("list.no_subject");
+    const forGood = this.forGood(all);
+    const title = forGood ? t("mail.erase_title") : t("mail.delete_title");
+    const text = forGood ? t("mail.erase_text", { subject }) : t("mail.delete_text", { subject });
     notices.ask({
-      title: forGood ? t("mail.erase_title") : t("mail.delete_title"),
-      text: forGood ? t("mail.erase_text", { subject }) : t("mail.delete_text", { subject }),
+      title: n === 1 ? title : forGood ? t("mail.erase_many", { n }) : t("mail.delete_many", { n }),
+      text: n === 1 ? text : forGood ? t("mail.erase_many_text") : t("mail.delete_many_text"),
       yes: t("common.delete"),
       act: () => {
-        if (!forGood) void this.move(mail, "bin", t("mail.moved_to_bin")).catch((error: unknown) => notices.fail(error));
-        else
-          void this.#leave(mail, () => eraseMail([mail.id]))
-            .then(() => notices.say(t("mail.erased")))
-            .catch((error: unknown) => notices.fail(error));
+        const work = forGood
+          ? this.#leave(all, () => eraseMail(all.map((mail) => mail.id))).then(() =>
+              notices.say(n === 1 ? t("mail.erased") : t("mail.erased_many", { n })),
+            )
+          : this.move(all, "bin", t("mail.moved_to_bin"));
+        void work.catch((error: unknown) => notices.fail(error));
       },
     });
   }
 
-  /** Folds the row away, then opens the next one on the desktop. */
-  async #leave(mail: MailRow, act: () => Promise<unknown>): Promise<void> {
-    const at = this.rows.findIndex((row) => row.id === mail.id);
-    const next = this.rows[at + 1] ?? this.rows[at - 1];
-    this.leaving = new Set([...this.leaving, mail.id]);
+  /** Deletes without a question when Undo can bring the mail back. */
+  async discard(mail: MailRow): Promise<void> {
+    if (this.forGood([mail])) this.remove(mail);
+    else await this.move(mail, "bin", t("mail.moved_to_bin")).catch((error: unknown) => notices.fail(error));
+  }
+
+  /** Folds the rows away, then opens the next one on the desktop. */
+  async #leave(mails: readonly MailRow[], act: () => Promise<unknown>): Promise<void> {
+    const ids = new Set(mails.map((mail) => mail.id));
+    const at = this.rows.findIndex((row) => ids.has(row.id));
+    const next = this.rows.slice(at + 1).find((row) => !ids.has(row.id)) ?? this.rows[at - 1];
+    this.leaving = new Set([...this.leaving, ...ids]);
     try {
       await Promise.all([act(), new Promise((done) => setTimeout(done, LEAVE))]);
-      const aimed = this.aimed?.id === mail.id;
-      this.#read.delete(mail.id);
-      this.rows = this.rows.filter((row) => row.id !== mail.id);
+      const aimed = this.aimed && ids.has(this.aimed.id);
+      for (const id of ids) this.#read.delete(id);
+      this.rows = this.rows.filter((row) => !ids.has(row.id));
       if (aimed && next) this.pointed = next.id;
-      if (this.selected === mail.id) {
+      if (this.selected !== null && ids.has(this.selected)) {
         if (screen.phone || !next) this.close();
         else void this.show(next, false);
       }
       void mailboxes.recount().catch(() => {});
     } finally {
-      this.leaving = new Set([...this.leaving].filter((id) => id !== mail.id));
+      this.leaving = new Set([...this.leaving].filter((id) => !ids.has(id)));
+      this.picks = new Set([...this.picks].filter((id) => !ids.has(id)));
     }
   }
 }

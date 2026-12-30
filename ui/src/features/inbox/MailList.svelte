@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import type { MailRow } from "$lib/api";
-  import { folder } from "$features";
+  import { features, folder } from "$features";
   import MailboxNote from "$features/mailboxes/MailboxNote.svelte";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
@@ -18,6 +18,7 @@
   import { mailMenu } from "./menu";
   import { grouped, rowLabel, rowName, rowTime } from "./rows";
 
+  const extras = features.flatMap((feature) => feature.RowExtra ?? []);
   const current = $derived(folder(place.folder));
   const account = $derived(place.account ? mailboxes.get(place.account) : undefined);
   const title = $derived(
@@ -93,6 +94,7 @@
               <div class="l2" dir="auto">{row.subject || t("list.no_subject")}</div>
               <div class="l3">
                 <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span><span dir="auto">{row.snippet}</span>
+                {#each extras as Extra, index (index)}<Extra mail={row} />{/each}
               </div>
             </div>
             {#if mailbox}<span class="st" title={mailbox.name}><Stamp stamp={mailbox.stamp} /></span>{/if}

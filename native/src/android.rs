@@ -131,12 +131,14 @@ struct Headline {
     subject: String,
     snippet: String,
     date: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<String>,
 }
 
 impl From<MailRow> for Headline {
     fn from(mail: MailRow) -> Self {
         let from = if mail.from.name.is_empty() { mail.from.address } else { mail.from.name };
-        Self { id: mail.id, from, subject: mail.subject, snippet: mail.snippet, date: mail.date }
+        Self { id: mail.id, from, subject: mail.subject, snippet: mail.snippet, date: mail.date, code: mail.code }
     }
 }
 

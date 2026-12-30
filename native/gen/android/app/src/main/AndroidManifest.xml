@@ -33,6 +33,7 @@
     </activity>
 
     <receiver android:name=".Alarm" android:exported="false" />
+    <receiver android:name=".CopyCode" android:exported="false" />
 
     <!-- The WebView needs it when a page asks for a photo from the camera. -->
     <provider

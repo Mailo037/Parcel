@@ -101,13 +101,19 @@ object Notifications {
       val id = mail.getLong("id")
       val subject = mail.getString("subject")
       val snippet = mail.getString("snippet")
+      val code = mail.optString("code")
       val notification = build {
         setContentTitle(mail.getString("from"))
-        setContentText(subject.ifBlank { snippet })
+        setContentText(listOf(code, subject.ifBlank { snippet }).filter { it.isNotBlank() }.joinToString(" · "))
         setStyle(NotificationCompat.BigTextStyle().bigText("$subject\n$snippet".trim()))
         setWhen(mail.getLong("date"))
         setShowWhen(true)
         setContentIntent(open(context, id))
+        if (code.isNotBlank()) {
+          addAction(0, word(context, "copyCode", "Copy {code}").replace("{code}", code), copy(context, id, code))
+          // Some phones would add the same button once more.
+          setAllowSystemGeneratedContextualActions(false)
+        }
       }
       manager.notify(MAIL + id, 0, notification)
     }
@@ -128,6 +134,25 @@ object Notifications {
 
   /** Parcel is open, so nothing has to point to new mail any more. */
   fun clear(context: Context) = manager(context).cancelAll()
+
+  /** The notification of this mail did its job. */
+  fun done(context: Context, mail: Long) {
+    val manager = manager(context)
+    val shown = manager.activeNotifications
+    val channel = shown.find { it.tag == MAIL + mail }?.notification?.channelId ?: return
+    manager.cancel(MAIL + mail, 0)
+    // Android keeps the head of the group, even with nothing left below it.
+    val others = shown.any { it.notification.channelId == channel && it.tag.orEmpty().startsWith(MAIL) && it.tag != MAIL + mail }
+    if (!others) manager.cancel(GROUP + channel, 0)
+  }
+
+  private fun copy(context: Context, mail: Long, code: String): PendingIntent {
+    val intent = Intent(context, CopyCode::class.java)
+      .setData(Uri.fromParts("parcel", "copy/$mail", null))
+      .putExtra(CopyCode.MAIL, mail)
+      .putExtra(CopyCode.CODE, code)
+    return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+  }
 
   private fun open(context: Context, mail: Long?): PendingIntent {
     val intent = Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra(STAMP, stamp(context))

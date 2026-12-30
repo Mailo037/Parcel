@@ -254,6 +254,27 @@
   transform: translateX(calc(24px * var(--dir)));
   transition: all 210ms var(--ease);
 }
+.prow[data-picked="true"] {
+  background: var(--raise);
+}
+/* A tap on the initials chooses the mail. A tick takes their place. */
+.facehit {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  border-radius: var(--radius);
+}
+.tick {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+.tick[data-on="true"] {
+  opacity: 1;
+}
 .prow .tx {
   line-height: 1.38;
 }
@@ -298,6 +319,29 @@
 .prow[data-un="true"] .l2 {
   color: var(--ink);
   font-weight: 600;
+}
+/* What can be done with several chosen mails, in the place of the tab bar. */
+.picks .dock {
+  align-items: center;
+  justify-content: space-between;
+}
+.picks .dock .pib {
+  flex: 0 0 auto;
+  min-width: 48px;
+  min-height: 52px;
+  color: var(--ink);
+}
+.picks .dock .pib:active {
+  background: var(--nav-on);
+}
+.picks .dock .pib.danger {
+  color: var(--danger);
+}
+.picks b {
+  flex: 1;
+  min-width: 48px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
 .pread {
   z-index: 10;

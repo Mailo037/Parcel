@@ -31,6 +31,7 @@ export function androidPhone(): Phone {
       listener(await run<Edges>("edges"));
     },
     bars: (look) => void run("bars", look).catch(failed),
+    copy: async (text, secret) => (await run<{ told: boolean }>("copy", { text, secret })).told,
     ready: () => void run("ready").catch(failed),
     words: (words) => void run("words", words).catch(failed),
     onTapped(listener) {

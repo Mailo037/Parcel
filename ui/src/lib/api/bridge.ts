@@ -49,10 +49,12 @@ export interface Phone {
   onEdges(listener: (edges: Edges) => void): Promise<void>;
   /** Dark or light symbols in the bars, and the theme for the next start. */
   bars(look: { darkTop: boolean; darkBottom: boolean; theme: "system" | "light" | "dark" }): void;
+  /** `secret` keeps the text out of the preview. Answers whether Android itself tells the person that something was copied. */
+  copy(text: string, secret: boolean): Promise<boolean>;
   /** The first picture is drawn. Until then Android shows the icon of Parcel. */
   ready(): void;
   /** Text for the moments when the interface is not there. */
-  words(words: Record<"newMail" | "lockedTitle" | "lockedText" | "tryAgain" | "startOver", string>): void;
+  words(words: Record<"newMail" | "copyCode" | "lockedTitle" | "lockedText" | "tryAgain" | "startOver", string>): void;
   /** Somebody tapped the notification of a mail, maybe before Parcel had even started. */
   onTapped(listener: (mail: number) => void): void;
   allowed(): Promise<Allowed>;

@@ -1,12 +1,9 @@
-import { tick } from "svelte";
 import { host, type Allowed } from "$lib/api";
 import { t } from "$lib/i18n";
 import { layers } from "$lib/state/layers.svelte";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
-import { place } from "$lib/state/place.svelte";
-import { getMail } from "$features/inbox/api";
-import { box } from "$features/inbox/box.svelte";
+import { openMail } from "$features/inbox/open";
 
 /** Android has asked its question on this phone. From then on it is only in the settings. */
 const ASKED = "parcel.asked_notifications";
@@ -19,7 +16,7 @@ class Access {
   start(): void {
     const phone = host().phone;
     if (!phone) return;
-    phone.onTapped((mail) => void this.#open(mail).catch((error: unknown) => notices.fail(error)));
+    phone.onTapped((mail) => void openMail(mail).catch((error: unknown) => notices.fail(error)));
     // The person may have been on a page of Android and changed something there.
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) void this.look();
@@ -29,6 +26,8 @@ class Access {
       $effect(() =>
         phone.words({
           newMail: t("phone.new_mail"),
+          // Android puts the code there itself, because the interface may not be there when it comes.
+          copyCode: t("code.copy_this", { code: "{code}" }),
           lockedTitle: t("phone.locked_title"),
           lockedText: t("phone.locked_text"),
           tryAgain: t("common.try_again"),
@@ -67,19 +66,6 @@ class Access {
 
   onTime(): void {
     host().phone?.openSettings("on_time");
-  }
-
-  async #open(id: number): Promise<void> {
-    const mail = await getMail(id);
-    for (let open = layers.count; open > 0; open -= 1) {
-      layers.closeTop();
-      await tick();
-    }
-    place.only(null);
-    place.go("inbox");
-    // The list loads at the same time and must not choose another one.
-    box.mail = mail;
-    await box.show(mail);
   }
 }
 

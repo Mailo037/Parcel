@@ -23,6 +23,10 @@ export interface Feature {
   extras?: Extra[];
   /** Entries for the menu of a mail. They come before the ones of the inbox. */
   mailMenu?: (mail: MailRow) => MenuItem[];
+  /** Something small to use right in the row of a mail, such as a code to copy. It takes the place of the first words. */
+  RowExtra?: Component<{ mail: MailRow }>;
+  /** Comes before the text of an open mail. */
+  MailTop?: Component<{ mail: MailRow }>;
   /** Big buttons below an open mail, such as "Reply". */
   MailFooter?: Component<{ mail: MailRow }>;
   /** Sits in the middle of the desktop title bar, such as the search field. */

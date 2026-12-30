@@ -9,6 +9,7 @@ import { emptyView, markMail, readAll } from "./api";
 import { box } from "./box.svelte";
 import InboxLoader from "./InboxLoader.svelte";
 import { archiveOrReturn } from "./menu";
+import SwipeSettings from "./SwipeSettings.svelte";
 import UnreadFilter from "./UnreadFilter.svelte";
 
 const allRead = (view: View, account: string | null): MenuItem => ({
@@ -66,6 +67,7 @@ export const inbox: Feature = {
   start: () => box.start(),
   Layers: InboxLoader,
   PhoneHead: UnreadFilter,
+  Settings: SwipeSettings,
   folders: [
     entry("inbox", 10, { icon: "inbox", tab: true, count: (account) => mailboxes.unread("inbox", account) }),
     entry("starred", 20, { icon: "star", tab: true }),
@@ -82,7 +84,7 @@ export const inbox: Feature = {
   keys: {
     j: () => box.step(1),
     k: () => box.step(-1),
-    e: () => aimed((mail) => archiveOrReturn(mail)),
+    e: () => aimed((mail) => void archiveOrReturn(mail)),
     s: () => aimed((mail) => void box.mark([mail], { starred: !mail.starred })),
     u: () => aimed((mail) => void box.mark([mail], { unread: !mail.unread })),
     Delete: () => aimed((mail) => box.remove(mail)),

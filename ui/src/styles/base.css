@@ -746,6 +746,69 @@ button.file:hover {
   font-weight: 600;
   line-height: 18px;
 }
+/* A row that a finger can pull aside, and what waits behind it. */
+.swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  touch-action: pan-y;
+}
+.slip {
+  position: relative;
+  border-radius: inherit;
+  transition: transform var(--slow) var(--ease);
+}
+.swipe[data-moving="true"] > .slip {
+  transition: none;
+}
+.swipe[data-gone="true"] > .slip {
+  transition-duration: var(--fast);
+}
+.swipe[data-away="true"] > .slip,
+.swipe[data-away="true"] > .slip > * {
+  background: var(--panel);
+}
+.swipe .hit:focus-visible {
+  outline-offset: -2px;
+}
+/* The sides are those of the finger, whatever the direction of the language. */
+.under {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  direction: ltr;
+  padding-inline: var(--s6);
+  border-radius: inherit;
+  background: var(--raise);
+  color: var(--ink2);
+  font-weight: 600;
+  visibility: hidden;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    visibility 0s var(--slow);
+}
+.under[data-side="left"] {
+  flex-direction: row-reverse;
+}
+.swipe[data-away="true"] > .under {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.under[data-on="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.under[data-on="true"][data-tone="danger"] {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+.under[data-on="true"][data-tone="calm"] {
+  background: var(--mark);
+  color: var(--accent-ink);
+}
 .pib {
   flex: none;
   width: 48px;

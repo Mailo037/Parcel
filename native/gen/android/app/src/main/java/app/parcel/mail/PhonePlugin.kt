@@ -107,6 +107,14 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
     invoke.resolve()
   }
 
+  /** Copies a text. Answers whether Android tells the person about it. */
+  @Command
+  fun copy(invoke: Invoke) {
+    val wanted = invoke.getArgs()
+    Clipboard.put(activity, wanted.getString("text"), wanted.getBoolean("secret"))
+    invoke.resolve(JSObject().put("told", Clipboard.told))
+  }
+
   /** The mail whose notification was tapped, only once. */
   @Command
   fun tapped(invoke: Invoke) {

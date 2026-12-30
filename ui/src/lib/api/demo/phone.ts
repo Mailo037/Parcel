@@ -10,6 +10,7 @@ export function demoPhone(): Phone {
       return Promise.resolve();
     },
     bars() {},
+    copy: (text) => navigator.clipboard.writeText(text).then(() => false),
     ready() {},
     words() {},
     onTapped() {},

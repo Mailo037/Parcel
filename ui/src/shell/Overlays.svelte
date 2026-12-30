@@ -53,14 +53,15 @@
     {#each group as item, line (line)}
       <button
         class="mi"
-        role="menuitem"
+        role={item.chosen === undefined ? "menuitem" : "menuitemradio"}
+        aria-checked={item.chosen}
         data-danger={item.danger}
         onclick={() => {
           menu.close();
           item.act();
         }}
       >
-        <Icon name={item.icon} /><span>{item.text}</span>
+        <Icon name={item.icon} /><span>{item.text}</span>{#if item.chosen}<Icon name="check" />{/if}
       </button>
     {/each}
   {/each}

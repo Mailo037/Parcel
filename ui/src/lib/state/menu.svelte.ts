@@ -5,6 +5,8 @@ export interface MenuItem {
   text: string;
   icon: IconName;
   danger?: boolean;
+  /** One of several, and this is the one right now. Items that say so become a choice. */
+  chosen?: boolean;
   act: () => void;
 }
 /** Items in groups. A small space separates the groups, dangerous things come last. */
