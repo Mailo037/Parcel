@@ -28,8 +28,16 @@
   "login.enter": "Inicia la sessió",
   "login.wrong_password": "Aquesta contrasenya no és correcta",
   "login.too_early": "Massa intents fallits",
-  "login.wait": { "one": "Torna-ho a provar d’aquí a {n} segon", "many": "Torna-ho a provar d’aquí a {n} de segons", "other": "Torna-ho a provar d’aquí a {n} segons" },
-  "login.wait_minutes": { "one": "Torna-ho a provar d’aquí a {n} minut", "many": "Torna-ho a provar d’aquí a {n} de minuts", "other": "Torna-ho a provar d’aquí a {n} minuts" },
+  "login.wait": {
+    "one": "Torna-ho a provar d’aquí a {n} segon",
+    "many": "Torna-ho a provar d’aquí a {n} de segons",
+    "other": "Torna-ho a provar d’aquí a {n} segons"
+  },
+  "login.wait_minutes": {
+    "one": "Torna-ho a provar d’aquí a {n} minut",
+    "many": "Torna-ho a provar d’aquí a {n} de minuts",
+    "other": "Torna-ho a provar d’aquí a {n} minuts"
+  },
   "login.setup_title": "Configura Parcel",
   "login.setup_text": "Escriu el codi que el servidor mostra a la consola i tria una contrasenya",
   "login.code": "Codi",
@@ -226,7 +234,11 @@
   "mailboxes.trouble_failed": "{name} no rep correus nous",
   "mailboxes.trouble_sign_in_short": "Cal iniciar la sessió",
   "mailboxes.trouble_failed_short": "No rep correus nous",
-  "mailboxes.trouble_many": { "one": "{n} bústia necessita la teva atenció", "many": "{n} de bústies necessiten la teva atenció", "other": "{n} bústies necessiten la teva atenció" },
+  "mailboxes.trouble_many": {
+    "one": "{n} bústia necessita la teva atenció",
+    "many": "{n} de bústies necessiten la teva atenció",
+    "other": "{n} bústies necessiten la teva atenció"
+  },
   "mailboxes.trying": "Parcel ho torna a provar amb {name}",
   "mailboxes.offline": "Sense connexió. Pot ser que aquests correus no estiguin al dia",
   "mailboxes.offline_one": "{name} no té connexió. Pot ser que els seus correus no estiguin al dia",

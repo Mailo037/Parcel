@@ -127,7 +127,7 @@
   "mailboxes.title": "Γραμματοκιβώτια",
   "mailboxes.all": "Όλα τα γραμματοκιβώτια",
   "mailboxes.all_short": "Όλα",
-  "mailboxes.add": "Προσθήκη γραμματοκιβωτίου",
+  "mailboxes.add": "Νέο γραμματοκιβώτιο",
   "mailboxes.none": "Καλώς ήρθατε στο Parcel",
   "mailboxes.connected": { "one": "{n} συνδεδεμένο", "other": "{n} συνδεδεμένα" },
   "mailboxes.show_only": "Εμφάνιση μόνο αυτού",
@@ -226,7 +226,10 @@
   "mailboxes.trouble_failed": "Το γραμματοκιβώτιο {name} δεν λαμβάνει νέα μηνύματα",
   "mailboxes.trouble_sign_in_short": "Χρειάζεται νέα σύνδεση",
   "mailboxes.trouble_failed_short": "Χωρίς νέα μηνύματα",
-  "mailboxes.trouble_many": { "one": "{n} γραμματοκιβώτιο χρειάζεται την προσοχή σας", "other": "{n} γραμματοκιβώτια χρειάζονται την προσοχή σας" },
+  "mailboxes.trouble_many": {
+    "one": "{n} γραμματοκιβώτιο χρειάζεται την προσοχή σας",
+    "other": "{n} γραμματοκιβώτια χρειάζονται την προσοχή σας"
+  },
   "mailboxes.trying": "Το Parcel δοκιμάζει ξανά το γραμματοκιβώτιο {name}",
   "mailboxes.offline": "Δεν υπάρχει σύνδεση. Τα μηνύματα μπορεί να μην είναι ενημερωμένα",
   "mailboxes.offline_one": "Το γραμματοκιβώτιο {name} δεν έχει σύνδεση. Τα μηνύματά του μπορεί να μην είναι ενημερωμένα",

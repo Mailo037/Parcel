@@ -6,7 +6,7 @@
 
 That is all. Parcel finds the file, shows the language under its own name in the settings and picks it when the system uses it. Right-to-left languages mirror the interface.
 
-English and German were checked by people who build Parcel. All other languages were translated and read again by a machine, so corrections by native speakers are very welcome: change the text in the file, nothing else is needed.
+English is the original. All other languages were translated and read a second time by a machine, so corrections by native speakers are very welcome: change the text in the file, nothing else is needed.
 
 Good to know:
 

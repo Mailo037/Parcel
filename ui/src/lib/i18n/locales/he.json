@@ -29,7 +29,11 @@
   "login.wrong_password": "הסיסמה שגויה",
   "login.too_early": "יותר מדי ניסיונות שגויים",
   "login.wait": { "one": "אפשר לנסות שוב בעוד שנייה", "two": "אפשר לנסות שוב בעוד שתי שניות", "other": "אפשר לנסות שוב בעוד {n} שניות" },
-  "login.wait_minutes": { "one": "אפשר לנסות שוב בעוד דקה", "two": "אפשר לנסות שוב בעוד שתי דקות", "other": "אפשר לנסות שוב בעוד {n} דקות" },
+  "login.wait_minutes": {
+    "one": "אפשר לנסות שוב בעוד דקה",
+    "two": "אפשר לנסות שוב בעוד שתי דקות",
+    "other": "אפשר לנסות שוב בעוד {n} דקות"
+  },
   "login.setup_title": "הגדרת Parcel",
   "login.setup_text": "הזינו את הקוד שהשרת מציג במסוף שלו ובחרו סיסמה",
   "login.code": "קוד",
@@ -226,7 +230,11 @@
   "mailboxes.trouble_failed": "לתיבה {name} לא מגיע דואר חדש",
   "mailboxes.trouble_sign_in_short": "נדרשת התחברות מחדש",
   "mailboxes.trouble_failed_short": "לא מגיע דואר חדש",
-  "mailboxes.trouble_many": { "one": "תיבה אחת דורשת את תשומת לבכם", "two": "שתי תיבות דורשות את תשומת לבכם", "other": "{n} תיבות דורשות את תשומת לבכם" },
+  "mailboxes.trouble_many": {
+    "one": "תיבה אחת דורשת את תשומת לבכם",
+    "two": "שתי תיבות דורשות את תשומת לבכם",
+    "other": "{n} תיבות דורשות את תשומת לבכם"
+  },
   "mailboxes.trying": "Parcel מנסה שוב את התיבה {name}",
   "mailboxes.offline": "אין חיבור. ייתכן שהדואר הזה לא עדכני",
   "mailboxes.offline_one": "אין חיבור לתיבה {name}. ייתכן שהדואר שלה לא עדכני",

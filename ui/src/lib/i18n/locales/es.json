@@ -28,8 +28,16 @@
   "login.enter": "Iniciar sesión",
   "login.wrong_password": "Esta contraseña no es correcta",
   "login.too_early": "Demasiados intentos fallidos",
-  "login.wait": { "one": "Vuelve a intentarlo en {n} segundo", "many": "Vuelve a intentarlo en {n} de segundos", "other": "Vuelve a intentarlo en {n} segundos" },
-  "login.wait_minutes": { "one": "Vuelve a intentarlo en {n} minuto", "many": "Vuelve a intentarlo en {n} de minutos", "other": "Vuelve a intentarlo en {n} minutos" },
+  "login.wait": {
+    "one": "Vuelve a intentarlo en {n} segundo",
+    "many": "Vuelve a intentarlo en {n} de segundos",
+    "other": "Vuelve a intentarlo en {n} segundos"
+  },
+  "login.wait_minutes": {
+    "one": "Vuelve a intentarlo en {n} minuto",
+    "many": "Vuelve a intentarlo en {n} de minutos",
+    "other": "Vuelve a intentarlo en {n} minutos"
+  },
   "login.setup_title": "Configura Parcel",
   "login.setup_text": "Escribe el código que el servidor muestra en su consola y elige una contraseña",
   "login.code": "Código",
@@ -226,7 +234,11 @@
   "mailboxes.trouble_failed": "{name} no recibe correo nuevo",
   "mailboxes.trouble_sign_in_short": "Hay que iniciar sesión",
   "mailboxes.trouble_failed_short": "No recibe correo nuevo",
-  "mailboxes.trouble_many": { "one": "{n} buzón necesita tu atención", "many": "{n} de buzones necesitan tu atención", "other": "{n} buzones necesitan tu atención" },
+  "mailboxes.trouble_many": {
+    "one": "{n} buzón necesita tu atención",
+    "many": "{n} de buzones necesitan tu atención",
+    "other": "{n} buzones necesitan tu atención"
+  },
   "mailboxes.trying": "Parcel vuelve a intentarlo con {name}",
   "mailboxes.offline": "Sin conexión. Puede que estos correos no estén al día",
   "mailboxes.offline_one": "{name} no tiene conexión. Puede que sus correos no estén al día",

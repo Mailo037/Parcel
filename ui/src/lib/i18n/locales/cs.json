@@ -28,8 +28,18 @@
   "login.enter": "Přihlásit se",
   "login.wrong_password": "Nesprávné heslo",
   "login.too_early": "Příliš mnoho chybných pokusů",
-  "login.wait": { "one": "Zkuste to znovu za {n} sekundu", "few": "Zkuste to znovu za {n} sekundy", "many": "Zkuste to znovu za {n} sekundy", "other": "Zkuste to znovu za {n} sekund" },
-  "login.wait_minutes": { "one": "Zkuste to znovu za {n} minutu", "few": "Zkuste to znovu za {n} minuty", "many": "Zkuste to znovu za {n} minuty", "other": "Zkuste to znovu za {n} minut" },
+  "login.wait": {
+    "one": "Zkuste to znovu za {n} sekundu",
+    "few": "Zkuste to znovu za {n} sekundy",
+    "many": "Zkuste to znovu za {n} sekundy",
+    "other": "Zkuste to znovu za {n} sekund"
+  },
+  "login.wait_minutes": {
+    "one": "Zkuste to znovu za {n} minutu",
+    "few": "Zkuste to znovu za {n} minuty",
+    "many": "Zkuste to znovu za {n} minuty",
+    "other": "Zkuste to znovu za {n} minut"
+  },
   "login.setup_title": "Nastavte Parcel",
   "login.setup_text": "Zadejte kód, který server zobrazuje v konzoli, a zvolte si heslo",
   "login.code": "Kód",
@@ -121,9 +131,19 @@
   "mail.look_dark": "Zobrazit tmavě",
   "mail.content": "Obsah zprávy",
   "files.save_name": "Uložit {name}",
-  "files.save_all": { "one": "Uložit {n} soubor", "few": "Uložit všechny {n} soubory", "many": "Uložit všech {n} souboru", "other": "Uložit všech {n} souborů" },
+  "files.save_all": {
+    "one": "Uložit {n} soubor",
+    "few": "Uložit všechny {n} soubory",
+    "many": "Uložit všech {n} souboru",
+    "other": "Uložit všech {n} souborů"
+  },
   "files.saved": "Uloženo: {name}",
-  "files.saved_all": { "one": "{n} soubor uložen", "few": "{n} soubory uloženy", "many": "{n} souboru uloženo", "other": "{n} souborů uloženo" },
+  "files.saved_all": {
+    "one": "{n} soubor uložen",
+    "few": "{n} soubory uloženy",
+    "many": "{n} souboru uloženo",
+    "other": "{n} souborů uloženo"
+  },
   "mailboxes.title": "Schránky",
   "mailboxes.all": "Všechny schránky",
   "mailboxes.all_short": "Vše",
@@ -226,7 +246,12 @@
   "mailboxes.trouble_failed": "Do schránky {name} nechodí nová pošta",
   "mailboxes.trouble_sign_in_short": "Chce nové přihlášení",
   "mailboxes.trouble_failed_short": "Nechodí nová pošta",
-  "mailboxes.trouble_many": { "one": "{n} schránka potřebuje pozornost", "few": "{n} schránky potřebují pozornost", "many": "{n} schránky potřebuje pozornost", "other": "{n} schránek potřebuje pozornost" },
+  "mailboxes.trouble_many": {
+    "one": "{n} schránka potřebuje pozornost",
+    "few": "{n} schránky potřebují pozornost",
+    "many": "{n} schránky potřebuje pozornost",
+    "other": "{n} schránek potřebuje pozornost"
+  },
   "mailboxes.trying": "Parcel znovu zkouší schránku {name}",
   "mailboxes.offline": "Bez připojení. Tyto zprávy nemusí být aktuální",
   "mailboxes.offline_one": "Schránka {name} nemá připojení. Její zprávy nemusí být aktuální",

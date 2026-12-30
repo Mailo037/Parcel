@@ -28,8 +28,16 @@
   "login.enter": "Entrar",
   "login.wrong_password": "Essa senha está errada",
   "login.too_early": "Muitas tentativas erradas",
-  "login.wait": { "one": "Tente de novo em {n} segundo", "many": "Tente de novo em {n} de segundos", "other": "Tente de novo em {n} segundos" },
-  "login.wait_minutes": { "one": "Tente de novo em {n} minuto", "many": "Tente de novo em {n} de minutos", "other": "Tente de novo em {n} minutos" },
+  "login.wait": {
+    "one": "Tente de novo em {n} segundo",
+    "many": "Tente de novo em {n} de segundos",
+    "other": "Tente de novo em {n} segundos"
+  },
+  "login.wait_minutes": {
+    "one": "Tente de novo em {n} minuto",
+    "many": "Tente de novo em {n} de minutos",
+    "other": "Tente de novo em {n} minutos"
+  },
   "login.setup_title": "Configurar o Parcel",
   "login.setup_text": "Digite o código que o servidor mostra no console e escolha uma senha",
   "login.code": "Código",
@@ -226,7 +234,11 @@
   "mailboxes.trouble_failed": "{name} não está recebendo e-mails novos",
   "mailboxes.trouble_sign_in_short": "Precisa de novo login",
   "mailboxes.trouble_failed_short": "Sem e-mails novos",
-  "mailboxes.trouble_many": { "one": "{n} caixa precisa da sua atenção", "many": "{n} de caixas precisam da sua atenção", "other": "{n} caixas precisam da sua atenção" },
+  "mailboxes.trouble_many": {
+    "one": "{n} caixa precisa da sua atenção",
+    "many": "{n} de caixas precisam da sua atenção",
+    "other": "{n} caixas precisam da sua atenção"
+  },
   "mailboxes.trying": "O Parcel está tentando de novo com {name}",
   "mailboxes.offline": "Sem conexão. Estes e-mails podem estar desatualizados",
   "mailboxes.offline_one": "{name} está sem conexão. Os e-mails podem estar desatualizados",

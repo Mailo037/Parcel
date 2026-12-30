@@ -28,8 +28,16 @@
   "login.enter": "Prijava",
   "login.wrong_password": "Zaporka nije točna",
   "login.too_early": "Previše pogrešnih pokušaja",
-  "login.wait": { "one": "Pokušajte ponovno za {n} sekundu", "few": "Pokušajte ponovno za {n} sekunde", "other": "Pokušajte ponovno za {n} sekundi" },
-  "login.wait_minutes": { "one": "Pokušajte ponovno za {n} minutu", "few": "Pokušajte ponovno za {n} minute", "other": "Pokušajte ponovno za {n} minuta" },
+  "login.wait": {
+    "one": "Pokušajte ponovno za {n} sekundu",
+    "few": "Pokušajte ponovno za {n} sekunde",
+    "other": "Pokušajte ponovno za {n} sekundi"
+  },
+  "login.wait_minutes": {
+    "one": "Pokušajte ponovno za {n} minutu",
+    "few": "Pokušajte ponovno za {n} minute",
+    "other": "Pokušajte ponovno za {n} minuta"
+  },
   "login.setup_title": "Postavite Parcel",
   "login.setup_text": "Unesite kôd koji poslužitelj prikazuje u konzoli i odaberite zaporku",
   "login.code": "Kôd",
@@ -226,7 +234,11 @@
   "mailboxes.trouble_failed": "Sandučić {name} ne prima novu poštu",
   "mailboxes.trouble_sign_in_short": "Traži novu prijavu",
   "mailboxes.trouble_failed_short": "Ne prima novu poštu",
-  "mailboxes.trouble_many": { "one": "{n} sandučić traži vašu pozornost", "few": "{n} sandučića traže vašu pozornost", "other": "{n} sandučića traži vašu pozornost" },
+  "mailboxes.trouble_many": {
+    "one": "{n} sandučić traži vašu pozornost",
+    "few": "{n} sandučića traže vašu pozornost",
+    "other": "{n} sandučića traži vašu pozornost"
+  },
   "mailboxes.trying": "Parcel ponovno pokušava sa sandučićem {name}",
   "mailboxes.offline": "Nema veze. Ova pošta možda nije ažurna",
   "mailboxes.offline_one": "Sandučić {name} nema vezu. Njegova pošta možda nije ažurna",

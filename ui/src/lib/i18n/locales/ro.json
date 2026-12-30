@@ -28,8 +28,16 @@
   "login.enter": "Conectează-te",
   "login.wrong_password": "Parola este greșită",
   "login.too_early": "Prea multe încercări greșite",
-  "login.wait": { "one": "Încearcă din nou peste {n} secundă", "few": "Încearcă din nou peste {n} secunde", "other": "Încearcă din nou peste {n} de secunde" },
-  "login.wait_minutes": { "one": "Încearcă din nou peste {n} minut", "few": "Încearcă din nou peste {n} minute", "other": "Încearcă din nou peste {n} de minute" },
+  "login.wait": {
+    "one": "Încearcă din nou peste {n} secundă",
+    "few": "Încearcă din nou peste {n} secunde",
+    "other": "Încearcă din nou peste {n} de secunde"
+  },
+  "login.wait_minutes": {
+    "one": "Încearcă din nou peste {n} minut",
+    "few": "Încearcă din nou peste {n} minute",
+    "other": "Încearcă din nou peste {n} de minute"
+  },
   "login.setup_title": "Configurează Parcel",
   "login.setup_text": "Introdu codul pe care serverul îl afișează în consolă și alege o parolă",
   "login.code": "Cod",
@@ -121,7 +129,11 @@
   "mail.look_dark": "Arată întunecat",
   "mail.content": "Conținutul e-mailului",
   "files.save_name": "Salvează {name}",
-  "files.save_all": { "one": "Salvează {n} fișier", "few": "Salvează toate cele {n} fișiere", "other": "Salvează toate cele {n} de fișiere" },
+  "files.save_all": {
+    "one": "Salvează {n} fișier",
+    "few": "Salvează toate cele {n} fișiere",
+    "other": "Salvează toate cele {n} de fișiere"
+  },
   "files.saved": "Fișier salvat: {name}",
   "files.saved_all": { "one": "{n} fișier salvat", "few": "{n} fișiere salvate", "other": "{n} de fișiere salvate" },
   "mailboxes.title": "Căsuțe poștale",
@@ -226,7 +238,11 @@
   "mailboxes.trouble_failed": "{name} nu primește e-mailuri noi",
   "mailboxes.trouble_sign_in_short": "Necesită reconectare",
   "mailboxes.trouble_failed_short": "Nu primește e-mailuri noi",
-  "mailboxes.trouble_many": { "one": "{n} căsuță are nevoie de atenția ta", "few": "{n} căsuțe au nevoie de atenția ta", "other": "{n} de căsuțe au nevoie de atenția ta" },
+  "mailboxes.trouble_many": {
+    "one": "{n} căsuță are nevoie de atenția ta",
+    "few": "{n} căsuțe au nevoie de atenția ta",
+    "other": "{n} de căsuțe au nevoie de atenția ta"
+  },
   "mailboxes.trying": "Parcel încearcă din nou cu {name}",
   "mailboxes.offline": "Fără conexiune. Aceste e-mailuri pot să nu fie la zi",
   "mailboxes.offline_one": "{name} nu are conexiune. E-mailurile pot să nu fie la zi",

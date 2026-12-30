@@ -95,7 +95,10 @@
   flex: 0 1 auto;
   margin: 0;
 }
+/* Every name gets the room it needs. Equal parts would cut the longest one. */
 .setrow .seg button {
+  flex: 1 1 auto;
+  white-space: nowrap;
   min-height: 40px;
   padding-inline: var(--s3) var(--s4);
 }
@@ -182,7 +185,6 @@
   text-overflow: ellipsis;
 }
 .pset .setrow .seg button {
-  flex: 1 1 auto;
   min-height: 48px;
   padding-inline: var(--s2);
 }

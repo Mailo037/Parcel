@@ -226,7 +226,11 @@
   "mailboxes.trouble_failed": "{name} non riceve nuove email",
   "mailboxes.trouble_sign_in_short": "Richiede un nuovo accesso",
   "mailboxes.trouble_failed_short": "Non riceve nuove email",
-  "mailboxes.trouble_many": { "one": "{n} casella richiede la tua attenzione", "many": "{n} di caselle richiedono la tua attenzione", "other": "{n} caselle richiedono la tua attenzione" },
+  "mailboxes.trouble_many": {
+    "one": "{n} casella richiede la tua attenzione",
+    "many": "{n} di caselle richiedono la tua attenzione",
+    "other": "{n} caselle richiedono la tua attenzione"
+  },
   "mailboxes.trying": "Parcel riprova con {name}",
   "mailboxes.offline": "Nessuna connessione. Queste email potrebbero non essere aggiornate",
   "mailboxes.offline_one": "{name} non ha connessione. Le sue email potrebbero non essere aggiornate",

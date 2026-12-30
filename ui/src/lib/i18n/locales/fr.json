@@ -29,7 +29,11 @@
   "login.wrong_password": "Ce mot de passe est incorrect",
   "login.too_early": "Trop d’essais incorrects",
   "login.wait": { "one": "Réessayez dans {n} seconde", "many": "Réessayez dans {n} de secondes", "other": "Réessayez dans {n} secondes" },
-  "login.wait_minutes": { "one": "Réessayez dans {n} minute", "many": "Réessayez dans {n} de minutes", "other": "Réessayez dans {n} minutes" },
+  "login.wait_minutes": {
+    "one": "Réessayez dans {n} minute",
+    "many": "Réessayez dans {n} de minutes",
+    "other": "Réessayez dans {n} minutes"
+  },
   "login.setup_title": "Configurer Parcel",
   "login.setup_text": "Saisissez le code que le serveur affiche dans sa console et choisissez un mot de passe",
   "login.code": "Code",
@@ -121,7 +125,11 @@
   "mail.look_dark": "Afficher en sombre",
   "mail.content": "Contenu de l’e-mail",
   "files.save_name": "Enregistrer {name}",
-  "files.save_all": { "one": "Enregistrer {n} fichier", "many": "Enregistrer les {n} de fichiers", "other": "Enregistrer les {n} fichiers" },
+  "files.save_all": {
+    "one": "Enregistrer {n} fichier",
+    "many": "Enregistrer les {n} de fichiers",
+    "other": "Enregistrer les {n} fichiers"
+  },
   "files.saved": "Fichier enregistré : {name}",
   "files.saved_all": { "one": "{n} fichier enregistré", "many": "{n} de fichiers enregistrés", "other": "{n} fichiers enregistrés" },
   "mailboxes.title": "Boîtes mail",
@@ -226,7 +234,11 @@
   "mailboxes.trouble_failed": "La boîte {name} ne reçoit plus de nouveaux e-mails",
   "mailboxes.trouble_sign_in_short": "Reconnexion requise",
   "mailboxes.trouble_failed_short": "Aucun nouvel e-mail reçu",
-  "mailboxes.trouble_many": { "one": "{n} boîte mail demande votre attention", "many": "{n} de boîtes mail demandent votre attention", "other": "{n} boîtes mail demandent votre attention" },
+  "mailboxes.trouble_many": {
+    "one": "{n} boîte mail demande votre attention",
+    "many": "{n} de boîtes mail demandent votre attention",
+    "other": "{n} boîtes mail demandent votre attention"
+  },
   "mailboxes.trying": "Parcel réessaie avec {name}",
   "mailboxes.offline": "Pas de connexion. Ces e-mails ne sont peut-être pas à jour",
   "mailboxes.offline_one": "La boîte {name} n’a pas de connexion. Ses e-mails ne sont peut-être pas à jour",

@@ -28,8 +28,18 @@
   "login.enter": "Zaloguj się",
   "login.wrong_password": "Błędne hasło",
   "login.too_early": "Zbyt wiele błędnych prób",
-  "login.wait": { "one": "Spróbuj ponownie za {n} sekundę", "few": "Spróbuj ponownie za {n} sekundy", "many": "Spróbuj ponownie za {n} sekund", "other": "Spróbuj ponownie za {n} sekundy" },
-  "login.wait_minutes": { "one": "Spróbuj ponownie za {n} minutę", "few": "Spróbuj ponownie za {n} minuty", "many": "Spróbuj ponownie za {n} minut", "other": "Spróbuj ponownie za {n} minuty" },
+  "login.wait": {
+    "one": "Spróbuj ponownie za {n} sekundę",
+    "few": "Spróbuj ponownie za {n} sekundy",
+    "many": "Spróbuj ponownie za {n} sekund",
+    "other": "Spróbuj ponownie za {n} sekundy"
+  },
+  "login.wait_minutes": {
+    "one": "Spróbuj ponownie za {n} minutę",
+    "few": "Spróbuj ponownie za {n} minuty",
+    "many": "Spróbuj ponownie za {n} minut",
+    "other": "Spróbuj ponownie za {n} minuty"
+  },
   "login.setup_title": "Skonfiguruj Parcel",
   "login.setup_text": "Wpisz kod, który serwer pokazuje w konsoli, i wybierz hasło",
   "login.code": "Kod",
@@ -84,7 +94,12 @@
   "list.to": "Do: {name}",
   "list.no_subject": "Brak tematu",
   "list.no_recipient": "Brak odbiorcy",
-  "list.unread": { "one": "{n} nieprzeczytana", "few": "{n} nieprzeczytane", "many": "{n} nieprzeczytanych", "other": "{n} nieprzeczytanej" },
+  "list.unread": {
+    "one": "{n} nieprzeczytana",
+    "few": "{n} nieprzeczytane",
+    "many": "{n} nieprzeczytanych",
+    "other": "{n} nieprzeczytanej"
+  },
   "list.mails": { "one": "{n} wiadomość", "few": "{n} wiadomości", "many": "{n} wiadomości", "other": "{n} wiadomości" },
   "list.in_mailbox": "{folder} w skrzynce {mailbox}",
   "list.mailbox_status": "{mailbox}, {status}",
@@ -121,9 +136,19 @@
   "mail.look_dark": "Pokaż na ciemnym tle",
   "mail.content": "Treść wiadomości",
   "files.save_name": "Zapisz {name}",
-  "files.save_all": { "one": "Zapisz {n} plik", "few": "Zapisz wszystkie {n} pliki", "many": "Zapisz wszystkie {n} plików", "other": "Zapisz wszystkie {n} pliku" },
+  "files.save_all": {
+    "one": "Zapisz {n} plik",
+    "few": "Zapisz wszystkie {n} pliki",
+    "many": "Zapisz wszystkie {n} plików",
+    "other": "Zapisz wszystkie {n} pliku"
+  },
   "files.saved": "Zapisano: {name}",
-  "files.saved_all": { "one": "Zapisano {n} plik", "few": "Zapisano {n} pliki", "many": "Zapisano {n} plików", "other": "Zapisano {n} pliku" },
+  "files.saved_all": {
+    "one": "Zapisano {n} plik",
+    "few": "Zapisano {n} pliki",
+    "many": "Zapisano {n} plików",
+    "other": "Zapisano {n} pliku"
+  },
   "mailboxes.title": "Skrzynki",
   "mailboxes.all": "Wszystkie skrzynki",
   "mailboxes.all_short": "Wszystkie",
@@ -226,7 +251,12 @@
   "mailboxes.trouble_failed": "Skrzynka {name} nie dostaje nowej poczty",
   "mailboxes.trouble_sign_in_short": "Wymaga logowania",
   "mailboxes.trouble_failed_short": "Nie dostaje poczty",
-  "mailboxes.trouble_many": { "one": "{n} skrzynka wymaga uwagi", "few": "{n} skrzynki wymagają uwagi", "many": "{n} skrzynek wymaga uwagi", "other": "{n} skrzynki wymaga uwagi" },
+  "mailboxes.trouble_many": {
+    "one": "{n} skrzynka wymaga uwagi",
+    "few": "{n} skrzynki wymagają uwagi",
+    "many": "{n} skrzynek wymaga uwagi",
+    "other": "{n} skrzynki wymaga uwagi"
+  },
   "mailboxes.trying": "Parcel ponawia próbę dla skrzynki {name}",
   "mailboxes.offline": "Brak połączenia. Te wiadomości mogą być nieaktualne",
   "mailboxes.offline_one": "Skrzynka {name} nie ma połączenia. Jej wiadomości mogą być nieaktualne",
