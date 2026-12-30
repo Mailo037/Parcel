@@ -185,6 +185,7 @@ process.on("exit", (code) => {
   for (const [at, name] of settings.entries())
     quiet(() => shell(before[at] === "null" ? `settings delete ${name}` : `settings put ${name} ${before[at]}`));
 });
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(130));
 
 // An emulator allows more than a phone that somebody uses.
 const rights = await until(async () => {
@@ -195,6 +196,8 @@ const rights = await until(async () => {
   return shell("id -u") === "0" && "root";
 }, 60);
 const root = rights === "root";
+// On GitHub nothing may be left out without a word.
+if (process.env.CI) check("the emulator gives root", root);
 /** Runs a command in the folder of Parcel. Only a debug version lets others in without root. */
 const inside = (command) => quiet(() => shell(root ? `cd /data/data/${APP} && ${command}` : `run-as ${APP} ${command}`));
 quiet(() => adb("uninstall", APP));
@@ -209,8 +212,14 @@ await calm();
 console.log(shell("dumpsys webviewupdate | grep 'Current WebView' || true"));
 console.log(start());
 await attach();
+// The words that this script looks for are English.
+if (!(await page("document.documentElement.lang")).startsWith("en")) {
+  await page(`localStorage.setItem("parcel.language", "en"); location.reload()`);
+  await sleep(3000);
+  await attach();
+}
 const now = await expect("starts with the phone layout", (now) => now.layout === "phone" && now.page === "Inbox");
-check("knows the bars", parseFloat(now.top) > 10 && parseFloat(now.bottom) > 5);
+await expect("knows the bars", (now) => parseFloat(now.top) > 10 && parseFloat(now.bottom) > 5);
 check("says when it is ready", Boolean(await until(() => log().includes("the interface is ready"))));
 check("the start screen went away", Boolean(await until(() => !shell("dumpsys window").includes("Splash Screen app.parcel.mail"))));
 picture("start");
@@ -315,6 +324,7 @@ if (root) {
 
 // With a real mailbox
 if (existsSync("/usr/sbin/dovecot")) await realMail();
+else if (process.env.CI) check("there is a mail server for the test", false);
 else console.log("skip real mail, this computer has no Dovecot");
 
 async function realMail() {
