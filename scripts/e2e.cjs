@@ -181,6 +181,25 @@ async function run() {
   console.log("ok  new mail shows up by itself");
   await picture("6-new-mail");
 
+  // A code is ready to be copied as soon as it is there: on a card, in the list and in its mail.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const pasted = () => page.evaluate(() => navigator.clipboard.readText());
+  const words = "Your code to sign in is 482913. It works for 10 minutes.";
+  mail.deliver("ana@x.example", plain("Slipway Tickets <no-reply@slipway.example>", "Your sign-in code", words, 0));
+  const card = page.locator(".codecard[data-open=true]");
+  await card.getByRole("button", { name: "Copy 4 8 2 9 1 3" }).waitFor({ timeout: 15_000 });
+  await pause(400);
+  await picture("7-code");
+  await card.getByRole("button", { name: "Copy 4 8 2 9 1 3" }).click();
+  await until("the copied code", async () => (await pasted()) === "482913");
+  await card.waitFor({ state: "hidden" });
+  await page.evaluate(() => navigator.clipboard.writeText(""));
+  await row("Your sign-in code").locator(".codechip").click();
+  await until("the code from the list", async () => (await pasted()) === "482913");
+  equal(await row("Your sign-in code").getAttribute("data-un"), "true", "copying a code does not open its mail");
+  await row("Your sign-in code").locator(".hit").click();
+  await page.locator(".codeblock").waitFor();
+
   // Another start of the server keeps the login, the mailboxes and the mail.
   const open = fs.statSync(`${work}/data/parcel.db`).size;
   await site.stop();
@@ -196,7 +215,7 @@ async function run() {
   }
   console.log("ok  no password lies in the data folder");
   const log = fs.readFileSync(`${work}/server.log`, "utf8");
-  for (const secret of [PASSWORD, "correct horse battery", "Liebe Leserin", "second key", "Boathouse"]) {
+  for (const secret of [PASSWORD, "correct horse battery", "Liebe Leserin", "second key", "Boathouse", "482913"]) {
     if (log.includes(secret)) throw new Error(`the log holds "${secret}"`);
   }
   console.log("ok  no password and no mail lies in the log, not even with every detail");
@@ -213,11 +232,11 @@ async function run() {
   await small.getByRole("button", { name: "Log in" }).click();
   await small.locator(".prow").first().waitFor();
   equal(await small.locator(".app").evaluate((app) => ((app.scrollTop = 99), app.scrollTop)), 0, "nothing moves the whole screen away");
-  await picture("7-phone", small);
+  await picture("8-phone", small);
   await small.locator(".prow").filter({ hasText: "Neue Bücher" }).click();
   await small.frameLocator(".mailframe").locator("h1, h2").first().waitFor();
   await pause(400);
-  await picture("8-phone-mail", small);
+  await picture("9-phone-mail", small);
   await small.goBack();
   await small.locator('.pread[data-open="false"]').waitFor({ state: "attached" });
   equal(await small.locator(".prow").first().isVisible(), true, "the back button of the phone leads from the mail to the list");
