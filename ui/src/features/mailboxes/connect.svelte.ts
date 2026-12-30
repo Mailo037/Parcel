@@ -73,8 +73,9 @@ export class Connect {
         this.step = "sign_in";
         this.#refuse(new CallError(event.error));
       }
+      if (event.kind === "accounts_changed" && this.#flow) void this.#look().catch(() => {});
     });
-    // The website can miss the event while its tab sleeps behind the sign-in page.
+    // The website can miss both while its tab sleeps behind the sign-in page.
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && this.#flow) void this.#look().catch(() => {});
     });

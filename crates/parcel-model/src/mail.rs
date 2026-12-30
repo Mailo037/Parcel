@@ -141,7 +141,8 @@ pub struct Mail {
 #[ts(export, export_to = "types.gen.ts")]
 pub struct MailBody {
     /// Cleaned HTML without scripts, forms and remote addresses. Pictures from the web carry their
-    /// address in `data-remote-src` and stay unloaded until the person asks for them.
+    /// address in `data-remote-src`, or `data-remote-background` behind a cell, and stay unloaded until
+    /// the person asks for them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub html: Option<String>,
