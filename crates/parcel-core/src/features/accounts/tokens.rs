@@ -71,11 +71,19 @@ pub(super) async fn ask(url: &str, form: &[(&str, &str)]) -> Result<Grant, Refus
         return Err(Refusal::Broken(ApiError::with(ErrorCode::Offline, format!("the token address answered {status}"))));
     }
     let body = lookup::text(answer, ANSWER_SIZE).await.unwrap_or_default();
+    // Whatever stands between here and the provider, a proxy for example, mostly answers with a page.
+    let page = |error: serde_json::Error| {
+        let code = if error.is_data() { ErrorCode::OauthFailed } else { ErrorCode::Offline };
+        Refusal::Broken(ApiError::with(code, format!("the token address answered {status} without a token")))
+    };
     if status.is_success() {
-        let odd = || Refusal::Broken(ApiError::with(ErrorCode::OauthFailed, "the token address gave no token"));
-        return serde_json::from_str(&body).map_err(|_| odd());
+        return serde_json::from_str(&body).map_err(page);
     }
-    Err(Refusal::No(serde_json::from_str(&body).map_or_else(|_| status.as_u16().to_string(), |no: No| plain(&no.error))))
+    let No { error } = serde_json::from_str(&body).map_err(page)?;
+    if BUSY.contains(&error.as_str()) {
+        return Err(Refusal::Broken(ApiError::with(ErrorCode::Offline, error)));
+    }
+    Err(Refusal::No(plain(&error)))
 }
 
 /// An error word from outside, as far as it can go into a log.
@@ -95,6 +103,9 @@ impl Company {
 
 /// Sending through Microsoft Graph instead of SMTP.
 pub(super) const GRAPH_SCOPE: &str = "https://graph.microsoft.com/Mail.Send";
+
+/// The provider is in trouble, and another try can work.
+const BUSY: [&str; 3] = ["temporarily_unavailable", "server_error", "internal_failure"];
 
 /// The refresh token is worth nothing any more. The last one is for one that came from another client ID.
 const OVER: [&str; 5] = ["invalid_grant", "interaction_required", "login_required", "consent_required", "unauthorized_client"];

@@ -22,6 +22,16 @@ fn shown(tx: &Transaction<'_>, id: MailId) -> Result<Option<(AccountId, FolderRo
         .map(|found| found.and_then(|(account, role)| Some((account, FolderRole::parse(&role)?))))
 }
 
+/// Whether none of these mails exists anymore. Then the person has to hear that nothing happened.
+pub fn all_gone(tx: &Transaction<'_>, ids: &[MailId]) -> Result<bool> {
+    for id in ids {
+        if shown(tx, *id)?.is_some() {
+            return Ok(false);
+        }
+    }
+    Ok(!ids.is_empty())
+}
+
 pub fn mark(tx: &Transaction<'_>, change: &MarkMail) -> Result<Touched> {
     let mut touched = Touched::new();
     for id in &change.ids {

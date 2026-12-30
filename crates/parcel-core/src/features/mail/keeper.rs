@@ -14,7 +14,8 @@ use tokio::time::timeout;
 use super::wire::Part;
 use super::{lists, mailbox, store};
 use crate::Context;
-use crate::features::accounts::{Access, Accounts};
+use crate::features::accounts::{Access, Accounts, Proof};
+use crate::net::imap::{self, Session};
 
 /// What the mail feature needs from whoever knows the mailboxes.
 #[async_trait]
@@ -24,6 +25,8 @@ pub trait Mailboxes: Send + Sync {
     /// Wakes up when `connected` has a new answer.
     fn watch(&self) -> watch::Receiver<u64>;
     async fn access(&self, id: &AccountId) -> ApiResult<Access>;
+    /// The server refused the token from `access`. The next one has to be a new one.
+    async fn forget_token(&self, id: &AccountId);
     async fn set_state(&self, id: &AccountId, state: AccountState) -> ApiResult<()>;
     async fn set_unread(&self, id: &AccountId, unread: u32) -> ApiResult<()>;
 }
@@ -38,6 +41,9 @@ impl Mailboxes for Accounts {
     }
     async fn access(&self, id: &AccountId) -> ApiResult<Access> {
         self.access(id).await
+    }
+    async fn forget_token(&self, id: &AccountId) {
+        self.forget_token(id).await;
     }
     async fn set_state(&self, id: &AccountId, state: AccountState) -> ApiResult<()> {
         self.set_state(id, state).await
@@ -61,7 +67,7 @@ pub struct Pace {
     pub longest_pause: Duration,
     /// A connection that lasted this long was a good one.
     pub steady: Duration,
-    /// The pause after the server refused a change twice.
+    /// The pause after the server refused a change twice, and the first one while it is in trouble.
     pub refusal: Duration,
     /// How long the provider gets to put a sent mail into its folder by itself.
     pub own_copy: Duration,
@@ -143,6 +149,22 @@ impl Shared {
         F: FnOnce(&Transaction<'_>) -> rusqlite::Result<T> + Send + 'static,
     {
         self.context.db.run(work).await
+    }
+
+    pub async fn sign_in(&self, account: &AccountId) -> ApiResult<(Access, Session)> {
+        let mut renewed = false;
+        loop {
+            let access = self.mailboxes.access(account).await?;
+            match imap::sign_in(&access.servers, &access.proof, access.trusted_certificate.as_deref()).await {
+                Ok(session) => return Ok((access, session)),
+                // Providers end a token before its time, for example after a new password.
+                Err(error) if error.code == ErrorCode::SignInFailed && matches!(access.proof, Proof::Token(_)) && !renewed => {
+                    self.mailboxes.forget_token(account).await;
+                    renewed = true;
+                }
+                Err(error) => return Err(error),
+            }
+        }
     }
 
     /// Hands something to the task of a mailbox. Answers false when there is none.
@@ -261,6 +283,7 @@ impl Shared {
                 Ok(known.into_iter().filter(|account| !accounts.contains(account)).collect::<Vec<_>>())
             })
             .await?;
+        let forgotten = !removed.is_empty();
         for account in removed {
             self.unread.lock().unwrap().remove(&account);
             let owner = account.clone();
@@ -272,6 +295,9 @@ impl Shared {
                 .await?
             {}
             self.context.emit(Event::MailChanged { account });
+        }
+        if forgotten {
+            self.context.db.empty_journal().await?;
         }
         Ok(())
     }
