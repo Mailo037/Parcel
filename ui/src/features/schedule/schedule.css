@@ -1,0 +1,361 @@
+/* The question: a small window on the desktop. */
+.when {
+  width: 548px;
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 244px 1fr;
+  gap: 0 var(--s4);
+  padding: var(--s3);
+}
+.when h2 {
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+.qk {
+  display: flex;
+  flex-direction: column;
+}
+.qk h2 {
+  padding: var(--s1) var(--s3) var(--s2);
+}
+.qk .mi {
+  min-height: 44px;
+  line-height: 1.3;
+}
+.qk time {
+  flex: none;
+  color: var(--ink3);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+.running {
+  color: var(--ink3);
+  font-size: var(--t-sm);
+  text-wrap: pretty;
+}
+.qk .running {
+  margin-top: auto;
+  padding: var(--s3) var(--s3) 0;
+}
+.when > .btn {
+  grid-column: 1 / -1;
+  justify-content: center;
+  margin-top: var(--s3);
+}
+[data-theme="dark"] .when .ib:hover,
+[data-theme="dark"] .when .day:hover:not(:disabled, [data-on="true"]) {
+  background: var(--raise2);
+}
+
+/* The month and the time below it, the same on every size. */
+.mon {
+  display: flex;
+  align-items: center;
+}
+.mon h2 {
+  flex: 1;
+  padding-inline-start: 10px;
+}
+.mon .ib[aria-disabled="true"] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.grid {
+  margin-top: var(--s1);
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.week > span {
+  height: 28px;
+  display: grid;
+  place-items: center;
+  font-size: var(--t-sm);
+  color: var(--ink3);
+}
+.day {
+  width: 100%;
+  height: 36px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--radius-sm);
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.day:hover:not(:disabled) {
+  background: var(--raise);
+}
+.day[data-dim="true"] {
+  color: var(--ink3);
+}
+.day[data-today="true"] {
+  font-weight: 700;
+  color: var(--accent);
+}
+.day[data-on="true"],
+.day[data-on="true"]:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.clk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.clk input {
+  width: 116px;
+  height: 40px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 18px;
+  background: rgba(var(--rgb), 0.06);
+  font-variant-numeric: tabular-nums;
+}
+.clk input:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+/* The question on the phone: tiles, with the calendar folded behind the last one. */
+[data-layout="phone"] .pplan {
+  display: flex;
+  flex-direction: column;
+  max-height: 94%;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: var(--s6) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom, 0px));
+  background: var(--soft);
+}
+.pplan header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+.pplan h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pplan header h2 {
+  line-height: 1.2;
+  transform: translateX(calc(-44px * var(--dir)));
+  transition: transform var(--slow) var(--ease);
+}
+.pplan[data-own="true"] header h2 {
+  transform: translateX(calc(-6px * var(--dir)));
+}
+.pplan header .ib {
+  margin-inline: -10px 10px;
+  color: var(--ink);
+}
+.fold {
+  flex: none;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 280ms var(--ease),
+    opacity var(--slow) var(--ease),
+    visibility 0s;
+}
+.fold > div {
+  overflow: hidden;
+}
+.pplan[data-own="false"] .calf,
+.pplan[data-own="true"] .tilesf {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 280ms var(--ease),
+    opacity 160ms var(--ease),
+    visibility 0s 280ms;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+  padding: var(--s3) 0 var(--s2);
+}
+.tiles button {
+  min-height: 66px;
+  padding: var(--s2) var(--s4);
+  background: var(--field);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.35;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.tiles button[data-span="true"] {
+  grid-column: 1 / -1;
+}
+.tiles b {
+  font-weight: 600;
+}
+.tiles button > span {
+  font-size: 15px;
+  color: var(--ink2);
+  transition: color var(--fast) var(--ease);
+  font-variant-numeric: tabular-nums;
+}
+.tiles button[data-on="true"],
+.tiles button[data-on="true"] > span {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.pplan .cal {
+  padding: var(--s1) 0 var(--s2);
+}
+.pplan .mon h2 {
+  font-size: 16px;
+}
+.pplan .day {
+  height: 42px;
+  border-radius: var(--radius);
+}
+.pplan .day:hover:not(:disabled, [data-on="true"]) {
+  background: var(--field);
+}
+.pplan .clk {
+  margin-top: var(--s3);
+}
+.pplan .clk input {
+  width: 128px;
+  height: 48px;
+  background: var(--field);
+}
+.pplan .tog {
+  flex: none;
+  min-height: 48px;
+  padding: 0;
+  font-size: 15px;
+  gap: var(--s3);
+}
+.pplan .running {
+  flex: none;
+  padding: var(--s2) 0;
+}
+.pplan > .btn {
+  flex: none;
+  justify-content: center;
+  min-height: 56px;
+  margin-top: var(--s2);
+  font-size: 16px;
+  text-align: center;
+  white-space: normal;
+}
+
+/* The folder. The rows and the reader are the ones of the inbox. */
+.fresh > * {
+  opacity: 0;
+}
+.rows > section {
+  transition: opacity 130ms var(--ease);
+}
+.outbox .row:not([data-leaving="true"]),
+.outbox .prow:not([data-leaving="true"]) {
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  transition:
+    background var(--fast) var(--ease),
+    height var(--slow) var(--ease),
+    padding var(--slow) var(--ease),
+    opacity var(--slow) var(--ease),
+    transform var(--slow) var(--ease);
+}
+.outbox .ico.state {
+  color: var(--ink3);
+}
+.outbox .ico.state .l {
+  fill: none;
+}
+.outbox .ico.state[data-failed="true"],
+.outbox .l3[data-failed="true"] {
+  color: var(--danger);
+}
+.planned-note {
+  display: flex;
+  gap: var(--s3);
+  margin-top: var(--s2);
+  padding: var(--s3) var(--s6);
+  background: var(--raise);
+  color: var(--ink2);
+  border-radius: var(--radius);
+}
+.planned-note p {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.planned-note[data-failed="true"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.planned-original {
+  margin-top: var(--s4);
+  padding: var(--s4) var(--s4) var(--s1);
+  background: var(--raise);
+  border-radius: var(--radius);
+  font-size: var(--t);
+}
+.planned-original .plain p {
+  color: var(--ink2);
+}
+.pletter .planned-note {
+  margin: 0 0 var(--s4);
+  padding: var(--s3) var(--s4);
+}
+.pread.outbox .scroll {
+  scrollbar-width: none;
+}
+.pread.outbox .pfoot {
+  flex-wrap: wrap;
+}
+.pletter .label p em + b {
+  display: inline-block;
+  margin-top: var(--s1);
+}
+
+[data-layout="phone"][data-density="compact"] .pplan {
+  padding: var(--s4) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+}
+[data-layout="phone"][data-density="compact"] .pplan header h2 {
+  font-size: 19px;
+}
+[data-layout="phone"][data-density="compact"] .tiles {
+  gap: 6px;
+  padding: var(--s2) 0 var(--s1);
+}
+[data-layout="phone"][data-density="compact"] .tiles button {
+  min-height: 54px;
+  padding: 6px var(--s3);
+}
+[data-layout="phone"][data-density="compact"] .tiles button > span {
+  font-size: 14px;
+}
+[data-layout="phone"][data-density="compact"] .pplan .day {
+  height: 38px;
+}
+[data-layout="phone"][data-density="compact"] .pplan > .btn {
+  min-height: 48px;
+  font-size: 15px;
+}
+[data-layout="phone"][data-density="compact"] .prow .l1 .tight {
+  display: block;
+}
+[data-layout="desktop"][data-density="compact"] .qk .mi {
+  min-height: 34px;
+}
+[data-layout="desktop"][data-density="compact"] .day {
+  height: 32px;
+}
+[data-layout="desktop"][data-density="compact"] .planned-note {
+  padding: var(--s2) var(--s4);
+}
