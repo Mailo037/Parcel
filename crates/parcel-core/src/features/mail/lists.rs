@@ -24,6 +24,7 @@ fn read_row(row: &Row<'_>) -> Result<MailRow> {
         starred: row.get(11)?,
         answered: row.get(12)?,
         has_files: row.get(13)?,
+        code: None,
     })
 }
 

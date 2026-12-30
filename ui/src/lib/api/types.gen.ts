@@ -157,7 +157,11 @@ snippet: string,
 /**
  * Milliseconds since 1970, UTC.
  */
-date: number, unread: boolean, starred: boolean, answered: boolean, has_files: boolean, };
+date: number, unread: boolean, starred: boolean, answered: boolean, has_files: boolean, 
+/**
+ * A code in the mail that somebody has to type in somewhere else, for example to sign in. Ready to be copied.
+ */
+code?: string, };
 
 export type MailBody = { 
 /**
@@ -201,7 +205,11 @@ snippet: string,
 /**
  * Milliseconds since 1970, UTC.
  */
-date: number, unread: boolean, starred: boolean, answered: boolean, has_files: boolean, };
+date: number, unread: boolean, starred: boolean, answered: boolean, has_files: boolean, 
+/**
+ * A code in the mail that somebody has to type in somewhere else, for example to sign in. Ready to be copied.
+ */
+code?: string, };
 
 /**
  * Parameters of `mail.mark`. Fields that are left out stay as they are.

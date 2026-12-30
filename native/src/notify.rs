@@ -158,6 +158,7 @@ mod tests {
             starred: false,
             answered: false,
             has_files: false,
+            code: None,
         }
     }
 
