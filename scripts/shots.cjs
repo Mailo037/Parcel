@@ -9,51 +9,183 @@ const { chromium } = global("playwright");
 
 const [folder = "shots", url = "http://127.0.0.1:5173/", filter = ""] = process.argv.slice(2);
 const desktop = { width: 1280, height: 800 };
+const narrow = { width: 800, height: 700 };
 const phone = { width: 390, height: 844 };
-const row = (n) => async (page) => {
-  await page.locator(".row, .prow").nth(n).click();
-  await page.waitForTimeout(500);
-};
+const small = { width: 330, height: 640 };
 
-/** name, size, language, theme, density, steps */
+// Steps find things by class, so that they work in every language.
+const click = (what) => (page) => page.locator(what).first().click();
+const fill = (label, text) => (page) => page.locator(".conn[data-open=true]").getByLabel(label, { exact: true }).fill(text);
+const wait = (ms) => (page) => page.waitForTimeout(ms);
+const row = (n) => (page) => page.locator(".row, .prow").nth(n).click();
+/** Opens the mail with these words in its subject. */
+const mail = (words) => (page) => page.locator(".row, .prow").filter({ hasText: words }).first().click();
+const inFrame = (what) => (page) => page.frameLocator(".mailframe").locator(what).first().click();
+const bottom = (what) => (page) => page.locator(what).evaluate((box) => (box.scrollTop = box.scrollHeight));
+
+const add = (page) => page.locator(".navs .nav").last().click();
+const tile = (n) => (page) => page.locator(".prov").nth(n).click();
+const send = click(".conn[data-open=true] .btn.main");
+const [GMAIL, OUTLOOK, , PROTON, GMX, OTHER] = [0, 1, 2, 3, 4, 5];
+const settings = click(".side > .nav");
+/** On the phone the mailboxes have a tab, and the settings stand below the folders. */
+const boxes = (page) => page.locator(".dock button").last().click();
+const phoneSettings = [click(".ptitle"), (page) => page.locator(".pfold .mi").last().click()];
+const signIn = (n, address, password) => [
+  add,
+  tile(n),
+  fill("Address", address),
+  fill(n === GMAIL ? "App password" : "Password", password),
+  send,
+  wait(900),
+];
+
+/** name, size, language, theme, density, steps, address of the demo */
 const shots = [
   ["desktop-light", desktop, "en", "light", "spacious"],
   ["desktop-dark", desktop, "en", "dark", "spacious"],
   ["desktop-compact", desktop, "en", "light", "compact"],
   ["desktop-german", desktop, "de", "light", "spacious"],
   ["desktop-arabic", desktop, "ar", "light", "spacious"],
-  ["desktop-narrow", { width: 800, height: 700 }, "en", "light", "spacious"],
+  ["desktop-narrow", narrow, "en", "light", "spacious"],
   ["phone-light", phone, "en", "light", "spacious"],
   ["phone-dark", phone, "en", "dark", "spacious"],
   ["phone-compact", phone, "en", "light", "compact"],
-  ["phone-reader", phone, "en", "light", "spacious", row(1)],
+  ["phone-reader", phone, "en", "light", "spacious", [row(1)]],
   ["phone-arabic", phone, "ar", "light", "spacious"],
-  ["phone-small", { width: 330, height: 640 }, "de", "light", "spacious"],
+  ["phone-small", small, "de", "light", "spacious"],
+
+  ["connect-start", desktop, "en", "light", "spacious", [add]],
+  ["connect-start-wrong", desktop, "en", "dark", "spacious", [add, fill("Address", "mara"), send]],
+  ["connect-gmail", desktop, "en", "light", "spacious", [add, tile(GMAIL)]],
+  ["connect-gmail-wrong", desktop, "en", "dark", "spacious", signIn(GMAIL, "mara@gmail.example", "wrong")],
+  ["connect-gmx", desktop, "en", "light", "spacious", [add, tile(GMX)]],
+  ["connect-gmx-app-password", desktop, "en", "light", "spacious", signIn(GMX, "mara@gmx.example", "apppass")],
+  ["connect-outlook", desktop, "en", "light", "spacious", [add, tile(OUTLOOK)]],
+  ["connect-outlook-waiting", desktop, "en", "dark", "spacious", [add, tile(OUTLOOK), send, wait(600)]],
+  ["connect-outlook-stuck", desktop, "en", "light", "spacious", [add, tile(OUTLOOK)], "?unregistered"],
+  ["connect-proton", desktop, "en", "light", "spacious", [add, tile(PROTON)], "?platform=windows"],
+  ["connect-proton-narrow", narrow, "en", "light", "spacious", [add, tile(PROTON), click(".conn .more")]],
+  ["connect-other", desktop, "en", "light", "spacious", [add, tile(OTHER)]],
+  ["connect-servers", desktop, "en", "light", "spacious", signIn(OTHER, "mara@noserver.example", "tea")],
+  ["connect-certificate", desktop, "en", "light", "spacious", signIn(OTHER, "mara@cert.example", "tea")],
+  ["connect-busy", desktop, "en", "light", "spacious", signIn(OTHER, "mara@slow.example", "tea")],
+  ["connect-done", desktop, "en", "light", "spacious", signIn(GMAIL, "mara@gmail.example", "tea")],
+  ["connect-done-dark", desktop, "en", "dark", "spacious", signIn(GMAIL, "mara@gmail.example", "tea")],
+
+  ["phone-mailboxes", phone, "en", "light", "spacious", [boxes]],
+  ["phone-mailboxes-trouble", phone, "en", "dark", "spacious", [boxes], "?trouble"],
+  ["phone-connect-gmail", phone, "en", "light", "spacious", [boxes, click(".pprovs button")]],
+  ["phone-connect-gmail-small", small, "en", "dark", "spacious", [boxes, click(".pprovs button")]],
+  [
+    "phone-connect-proton",
+    phone,
+    "en",
+    "light",
+    "spacious",
+    [boxes, (page) => page.locator(".pprovs button").nth(PROTON).click()],
+    "?platform=android",
+  ],
+  [
+    "phone-connect-servers",
+    small,
+    "en",
+    "light",
+    "spacious",
+    [boxes, (page) => page.locator(".pprovs button").nth(OTHER).click(), click(".conn .more")],
+  ],
+
+  ["edit", desktop, "en", "light", "spacious", [settings, click(".boxrow")]],
+  ["edit-trouble", desktop, "en", "dark", "spacious", [click(".boxnav .trouble")], "?trouble"],
+  ["sign-in-again", desktop, "en", "light", "spacious", [(page) => page.locator(".boxnav .trouble").nth(1).click()], "?trouble"],
+  ["phone-edit", phone, "en", "light", "spacious", [...phoneSettings, click(".boxrow")]],
+
+  ["settings", desktop, "en", "light", "spacious", [settings]],
+  ["settings-dark", desktop, "en", "dark", "spacious", [settings]],
+  ["settings-narrow", { width: 800, height: 560 }, "en", "light", "compact", [settings]],
+  ["settings-languages", desktop, "en", "light", "spacious", [settings, click(".setpart .btn")]],
+  ["phone-settings", phone, "en", "light", "spacious", phoneSettings],
+  ["phone-settings-dark", small, "en", "dark", "spacious", phoneSettings],
+  ["phone-languages", phone, "en", "light", "spacious", [...phoneSettings, click(".setpart .btn")]],
+
+  ["empty", desktop, "en", "light", "spacious", [], "?empty"],
+  ["empty-dark", narrow, "en", "dark", "spacious", [], "?empty"],
+  ["loading", desktop, "en", "light", "spacious", [], "?loading"],
+  ["offline", desktop, "en", "light", "spacious", [], "?offline"],
+  ["trouble", desktop, "en", "light", "spacious", [], "?trouble"],
+  ["trouble-dark", desktop, "en", "dark", "compact", [], "?trouble"],
+  ["phone-empty", phone, "en", "light", "spacious", [], "?empty"],
+  ["phone-empty-dark", small, "en", "dark", "spacious", [], "?empty"],
+  ["phone-loading", phone, "en", "light", "spacious", [], "?loading"],
+  ["phone-offline", phone, "en", "dark", "spacious", [], "?offline"],
+  ["phone-trouble", phone, "en", "light", "spacious", [], "?trouble"],
+
+  ["mail-pictures-off", desktop, "en", "light", "spacious", [mail("Six films for cold evenings")]],
+  ["mail-pictures-on", desktop, "en", "light", "spacious", [mail("Six films for cold evenings"), click(".pictures button"), wait(500)]],
+  ["mail-pictures-dark", desktop, "en", "dark", "spacious", [mail("Six films for cold evenings")]],
+  ["mail-own-dark", desktop, "en", "light", "spacious", [mail("The big kiln is free")]],
+  ["mail-own-dark-dark", desktop, "en", "dark", "compact", [mail("The big kiln is free")]],
+  ["mail-quote-html", desktop, "en", "light", "spacious", [mail("Who rows on Saturday")]],
+  ["mail-quote-html-open", desktop, "en", "dark", "spacious", [mail("Who rows on Saturday"), inFrame("summary"), wait(300)]],
+  ["mail-quote-plain", desktop, "en", "light", "spacious", [mail("Price for the oak table")]],
+  ["mail-quote-plain-open", desktop, "en", "dark", "spacious", [mail("Price for the oak table"), click(".fold"), wait(300)]],
+  ["mail-arabic", desktop, "en", "light", "spacious", [mail("بلاطات")]],
+  [
+    "phone-mail-pictures",
+    phone,
+    "en",
+    "light",
+    "spacious",
+    [mail("Six films for cold evenings"), wait(500), click(".pictures button"), wait(500)],
+  ],
+  ["phone-mail-end", phone, "en", "dark", "spacious", [mail("Six films for cold evenings"), wait(500), bottom(".pread .scroll")]],
+  ["phone-mail-own-dark", small, "en", "dark", "spacious", [mail("The big kiln is free"), wait(500)]],
+  ["phone-mail-quote", phone, "en", "light", "spacious", [mail("Who rows on Saturday"), wait(500), inFrame("summary"), wait(300)]],
+  ["phone-mail-arabic", phone, "en", "dark", "spacious", [mail("بلاطات"), wait(500)]],
 ];
+
+/** Stands in for the pictures of the sample newsletters, so that nothing is asked from the web. */
+const picture = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560"><rect width="1200" height="560" fill="#b7cbe8"/><circle cx="900" cy="170" r="80" fill="#fff"/><path d="M0 560 380 190l250 240 170-150 400 280z" fill="#4a6fae"/></svg>`;
 
 (async () => {
   fs.mkdirSync(folder, { recursive: true });
   const browser = await chromium.launch();
   const problems = [];
-  await Promise.all(
-    shots
-      .filter(([name]) => name.includes(filter))
-      .map(async ([name, viewport, language, theme, density, steps]) => {
-        const touch = viewport.width < 700;
-        const context = await browser.newContext({ viewport, locale: language, hasTouch: touch, reducedMotion: "reduce" });
-        const page = await context.newPage();
-        page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(`${name}: ${m.text()}`));
-        page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
-        await page.addInitScript((prefs) => localStorage.setItem("parcel.view", JSON.stringify(prefs)), { theme, density, language });
-        await page.goto(url);
-        await page.waitForTimeout(1200);
-        if (steps) await steps(page);
-        await page.screenshot({ path: `${folder}/${name}.png` });
-        const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-        if (wide > 0) problems.push(`${name}: page is ${wide}px wider than the window`);
-        await context.close();
-      }),
-  );
+  const left = shots.filter(([name]) => new RegExp(filter).test(name));
+  const worker = async () => {
+    for (let shot = left.shift(); shot; shot = left.shift()) {
+      const [name, viewport, language, theme, density, steps = [], look = ""] = shot;
+      const touch = viewport.width < 700;
+      const context = await browser.newContext({ viewport, locale: language, hasTouch: touch, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      page.setDefaultTimeout(5000);
+      page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(`${name}: ${m.text()}`));
+      page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
+      await context.route(/^https:\/\/pictures\./, (route) => route.fulfill({ contentType: "image/svg+xml", body: picture }));
+      await page.addInitScript(
+        (prefs) => {
+          if (top === self) localStorage.setItem("parcel.view", JSON.stringify(prefs));
+        },
+        { theme, density, language },
+      );
+      await page.goto(url + look);
+      await page.waitForTimeout(1200);
+      try {
+        for (const step of steps) {
+          await step(page);
+          await page.waitForTimeout(300);
+        }
+      } catch (e) {
+        problems.push(`${name}: ${e.message.split("\n")[0]}`);
+      }
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${folder}/${name}.png` });
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (wide > 0) problems.push(`${name}: page is ${wide}px wider than the window`);
+      await context.close();
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
   await browser.close();
   console.log(problems.length ? problems.join("\n") : "No problems.");
   process.exitCode = problems.length ? 1 : 0;

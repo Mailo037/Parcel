@@ -1,3 +1,4 @@
+import "./settings.css";
 import type { Feature } from "$lib/feature";
 import SettingsSheet from "./SettingsSheet.svelte";
 import { settingsSheet } from "./sheet.svelte";
