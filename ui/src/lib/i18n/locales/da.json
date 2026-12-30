@@ -17,6 +17,7 @@
   "common.password_hide": "Skjul adgangskode",
   "window.minimize": "Minimer",
   "window.maximize": "Maksimer",
+  "window.restore": "Gendan",
   "window.close": "Luk vinduet",
   "nav.folders": "Mapper og postkasser",
   "nav.choose_folder": "Vælg en mappe",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge svarer ikke. Start den først på denne computer",
   "error.already_connected": "Denne postkasse er allerede tilsluttet",
   "error.unsupported": "Det virker ikke på denne enhed",
-  "error.storage": "Parcel kunne ikke gemme det på din enhed",
+  "error.storage": "Parcel kunne ikke læse eller gemme sine data",
   "error.internal": "Noget gik galt i Parcel"
 }

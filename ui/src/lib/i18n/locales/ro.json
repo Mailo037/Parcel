@@ -17,6 +17,7 @@
   "common.password_hide": "Ascunde parola",
   "window.minimize": "Minimizează",
   "window.maximize": "Maximizează",
+  "window.restore": "Restaurează",
   "window.close": "Închide fereastra",
   "nav.folders": "Dosare și căsuțe poștale",
   "nav.choose_folder": "Alege un dosar",
@@ -277,6 +278,6 @@
   "error.bridge_not_running": "Proton Mail Bridge nu răspunde. Pornește-l mai întâi pe acest computer",
   "error.already_connected": "Această căsuță este deja conectată",
   "error.unsupported": "Asta nu funcționează pe acest dispozitiv",
-  "error.storage": "Parcel nu a putut salva asta pe dispozitivul tău",
+  "error.storage": "Parcel nu și-a putut citi sau salva datele",
   "error.internal": "Ceva nu a mers bine în Parcel"
 }

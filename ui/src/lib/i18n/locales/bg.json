@@ -17,6 +17,7 @@
   "common.password_hide": "Скриване на паролата",
   "window.minimize": "Намаляване",
   "window.maximize": "Увеличаване",
+  "window.restore": "Възстановяване",
   "window.close": "Затваряне на прозореца",
   "nav.folders": "Папки и пощенски кутии",
   "nav.choose_folder": "Изберете папка",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge не отговаря. Първо го стартирайте на този компютър",
   "error.already_connected": "Тази кутия вече е свързана",
   "error.unsupported": "Това не работи на това устройство",
-  "error.storage": "Parcel не можа да запази това на устройството ви",
+  "error.storage": "Parcel не можа да прочете или запази данните си",
   "error.internal": "Нещо се обърка в Parcel"
 }

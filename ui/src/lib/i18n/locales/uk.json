@@ -17,6 +17,7 @@
   "common.password_hide": "Сховати пароль",
   "window.minimize": "Згорнути",
   "window.maximize": "Розгорнути",
+  "window.restore": "Відновити",
   "window.close": "Закрити вікно",
   "nav.folders": "Папки та скриньки",
   "nav.choose_folder": "Вибрати папку",
@@ -286,6 +287,6 @@
   "error.bridge_not_running": "Proton Mail Bridge не відповідає. Спершу запустіть його на цьому комп’ютері",
   "error.already_connected": "Цю скриньку вже підключено",
   "error.unsupported": "Це не працює на цьому пристрої",
-  "error.storage": "Parcel не вдалося зберегти це на вашому пристрої",
+  "error.storage": "Parcel не вдалося прочитати або зберегти свої дані",
   "error.internal": "У Parcel щось пішло не так"
 }

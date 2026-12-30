@@ -4,12 +4,14 @@ on:
   pull_request:
   push:
     branches: [main]
+  # release.yml waits for this.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,15 +30,31 @@ jobs:
       - run: npm run build
 
   engine:
-    runs-on: ubuntu-latest
+    # The tests start Dovecot 2.3. Newer images have 2.4, which reads another configuration.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
+      - name: Install a mail server for the tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends dovecot-core dovecot-imapd
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       - name: The TypeScript types are up to date
         run: git diff --exit-code ui/src/lib/api/types.gen.ts
+
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install the webview
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
+      - run: cargo clippy -p parcel-app --all-targets -- -D warnings
+      - run: cargo test -p parcel-app

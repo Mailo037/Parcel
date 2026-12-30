@@ -17,6 +17,7 @@
   "common.password_hide": "पासवर्ड छिपाएं",
   "window.minimize": "छोटा करें",
   "window.maximize": "बड़ा करें",
+  "window.restore": "पहले जैसा करें",
   "window.close": "विंडो बंद करें",
   "nav.folders": "फ़ोल्डर और मेलबॉक्स",
   "nav.choose_folder": "फ़ोल्डर चुनें",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge जवाब नहीं दे रहा है। पहले इसे इस कंप्यूटर पर शुरू करें",
   "error.already_connected": "यह मेलबॉक्स पहले से जुड़ा है",
   "error.unsupported": "यह इस डिवाइस पर काम नहीं करता",
-  "error.storage": "Parcel इसे आपके डिवाइस पर सेव नहीं कर पाया",
+  "error.storage": "Parcel अपना डेटा पढ़ या सेव नहीं कर पाया",
   "error.internal": "Parcel में कुछ गड़बड़ हो गई"
 }

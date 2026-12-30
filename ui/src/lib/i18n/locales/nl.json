@@ -17,6 +17,7 @@
   "common.password_hide": "Wachtwoord verbergen",
   "window.minimize": "Minimaliseren",
   "window.maximize": "Maximaliseren",
+  "window.restore": "Herstellen",
   "window.close": "Venster sluiten",
   "nav.folders": "Mappen en mailboxen",
   "nav.choose_folder": "Kies een map",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge reageert niet. Start Bridge eerst op deze computer",
   "error.already_connected": "Deze mailbox is al gekoppeld",
   "error.unsupported": "Dit werkt niet op dit apparaat",
-  "error.storage": "Parcel kon dit niet op je apparaat opslaan",
+  "error.storage": "Parcel kon zijn gegevens niet lezen of opslaan",
   "error.internal": "Er ging iets mis in Parcel"
 }

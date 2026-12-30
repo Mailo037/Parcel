@@ -17,6 +17,7 @@
   "common.password_hide": "Sembunyikan sandi",
   "window.minimize": "Perkecil",
   "window.maximize": "Perbesar",
+  "window.restore": "Pulihkan",
   "window.close": "Tutup jendela",
   "nav.folders": "Folder dan kotak surat",
   "nav.choose_folder": "Pilih folder",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge tidak merespons. Jalankan dulu di komputer ini",
   "error.already_connected": "Kotak surat ini sudah terhubung",
   "error.unsupported": "Ini tidak bisa dilakukan di perangkat ini",
-  "error.storage": "Parcel tidak bisa menyimpannya di perangkat Anda",
+  "error.storage": "Parcel tidak bisa membaca atau menyimpan datanya",
   "error.internal": "Ada masalah di Parcel"
 }
