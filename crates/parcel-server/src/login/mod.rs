@@ -92,13 +92,14 @@ impl Login {
         self.new_code().await?.ok_or_else(|| ApiError::storage("the password was set again at the same moment"))
     }
 
-    pub async fn status(&self, session: Option<&str>) -> ApiResult<LoginStatus> {
-        Ok(if self.owner().await?.0.is_none() {
-            LoginStatus::Setup
-        } else if self.session(session).await?.is_some() {
-            LoginStatus::Open
-        } else {
-            LoginStatus::Closed
+    /// With whether the cookie of the session has to be sent again, as in [`Session::renewed`].
+    pub async fn status(&self, session: Option<&str>) -> ApiResult<(LoginStatus, bool)> {
+        if self.owner().await?.0.is_none() {
+            return Ok((LoginStatus::Setup, false));
+        }
+        Ok(match self.session(session).await? {
+            Some(session) => (LoginStatus::Open, session.renewed),
+            None => (LoginStatus::Closed, false),
         })
     }
 
@@ -353,7 +354,7 @@ mod tests {
         let login = Login::open(dir.path()).unwrap();
         let old = login.new_code().await.unwrap().unwrap();
         let code = login.new_code().await.unwrap().unwrap();
-        assert!(login.status(None).await.unwrap() == LoginStatus::Setup);
+        assert!(login.status(None).await.unwrap().0 == LoginStatus::Setup);
         assert!(login.setup(&stranger(), &code, "too short".into()).await.is_err());
         assert!(matches!(login.setup(&stranger(), &old, PASSWORD.into()).await.unwrap(), (LoginAnswer::Wrong { .. }, None)));
         assert!(login.enter(&stranger(), PASSWORD.into()).await.is_err(), "no password yet");
@@ -389,6 +390,8 @@ mod tests {
         seen(now() - SESSION_TIME + 60).await.unwrap();
         assert!(login.session(Some(&pass.session)).await.unwrap().unwrap().renewed);
         assert!(!login.session(Some(&pass.session)).await.unwrap().unwrap().renewed, "used a moment ago");
+        seen(now() - SESSION_TIME + 60).await.unwrap();
+        assert!(login.status(Some(&pass.session)).await.unwrap() == (LoginStatus::Open, true), "the cookie lasts longer too");
 
         seen(now() - SESSION_TIME).await.unwrap();
         assert!(!login.lasts(&session).await);
@@ -410,10 +413,10 @@ mod tests {
             LoginAnswer::Wrong { .. }
         ));
         assert!(login.change(&session, PASSWORD.into(), "short".into()).await.is_err());
-        assert!(login.status(Some(&there)).await.unwrap() == LoginStatus::Open);
+        assert!(login.status(Some(&there)).await.unwrap().0 == LoginStatus::Open);
         assert!(login.change(&session, PASSWORD.into(), "0123456789".into()).await.unwrap() == LoginAnswer::Done);
-        assert!(login.status(Some(&here)).await.unwrap() == LoginStatus::Open);
-        assert!(login.status(Some(&there)).await.unwrap() == LoginStatus::Closed);
+        assert!(login.status(Some(&here)).await.unwrap().0 == LoginStatus::Open);
+        assert!(login.status(Some(&there)).await.unwrap().0 == LoginStatus::Closed);
         assert!(matches!(login.enter(&stranger(), PASSWORD.into()).await.unwrap().0, LoginAnswer::Wrong { .. }));
         assert!(login.enter(&stranger(), "0123456789".into()).await.unwrap().0 == LoginAnswer::Done);
     }
@@ -440,7 +443,7 @@ mod tests {
         let (login, pass) = with_password(dir.path()).await;
         // The command runs as a program of its own beside the server.
         let code = Login::open(dir.path()).unwrap().reset().await.unwrap();
-        assert!(login.status(Some(&pass.session)).await.unwrap() == LoginStatus::Setup);
+        assert!(login.status(Some(&pass.session)).await.unwrap().0 == LoginStatus::Setup);
         assert!(login.session(Some(&pass.session)).await.unwrap().is_none());
         assert!(login.known(Some(&pass.known)).await.unwrap().is_none());
         assert!(login.setup(&stranger(), &code, "another password".into()).await.unwrap().0 == LoginAnswer::Done);

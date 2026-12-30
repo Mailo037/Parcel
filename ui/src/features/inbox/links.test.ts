@@ -33,6 +33,8 @@ describe("links in plain text", () => {
     const start = performance.now();
     linked("a".repeat(200_000) + "@");
     linked("a.".repeat(100_000));
+    linked("https://a" + ")".repeat(1_000_000));
+    linked("https://a" + "(".repeat(500_000) + ")".repeat(500_000) + ".");
     expect(performance.now() - start).toBeLessThan(1500);
   });
 });
