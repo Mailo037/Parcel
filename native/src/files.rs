@@ -9,8 +9,9 @@ const LONGEST: usize = 180;
 /// Endings that are longer than this are part of the name.
 const LONGEST_END: usize = 20;
 
-/// Writes the file and never over one that is there already.
+/// Writes the file and never over one that is there already. Makes the folder when it is missing.
 pub fn save(folder: &Path, wanted: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    std::fs::create_dir_all(folder)?;
     let (mut file, path) = create(folder, &clean(wanted))?;
     if let Err(error) = file.write_all(bytes) {
         drop(file);
@@ -146,7 +147,8 @@ mod tests {
             assert_eq!(name(save(dir.path(), "a.tar.gz", bytes.as_bytes()).unwrap()), saved);
             assert_eq!(std::fs::read_to_string(dir.path().join(saved)).unwrap(), bytes);
         }
-        assert!(save(&dir.path().join("missing"), "a", b"").is_err());
+        assert!(save(&dir.path().join("missing"), "a", b"").unwrap().exists());
+        assert!(save(&dir.path().join("a.tar.gz"), "a", b"").is_err());
     }
 
     #[cfg(windows)]

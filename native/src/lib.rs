@@ -36,7 +36,9 @@ async fn call(app: AppHandle, call: Call) -> ApiResult<serde_json::Value> {
 #[tauri::command]
 async fn save_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<()> {
     let file = engine(&app)?.file(mail, part).await?;
-    let folder = app.path().download_dir().map_err(ApiError::storage)?;
+    // A Linux system without named folders has none for downloads.
+    let folder = app.path().download_dir().or_else(|_| app.path().home_dir().map(|home| home.join("Downloads")));
+    let folder = folder.map_err(ApiError::storage)?;
     let saved = tauri::async_runtime::spawn_blocking(move || files::save(&folder, &file.name, &file.bytes)).await;
     saved.map_err(ApiError::internal)?.map(drop).map_err(ApiError::storage)
 }
