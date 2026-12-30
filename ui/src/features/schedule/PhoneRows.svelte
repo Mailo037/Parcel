@@ -1,0 +1,51 @@
+<script lang="ts">
+  import { t } from "$lib/i18n";
+  import { mailboxes } from "$lib/state/mailboxes.svelte";
+  import { holds } from "$lib/state/menu.svelte";
+  import { place } from "$lib/state/place.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import Initials from "$lib/ui/Initials.svelte";
+  import { fadeEdges } from "$lib/ui/scroll";
+  import { menuOf } from "./actions";
+  import { fresh } from "./fresh";
+  import { failed, names, rowLabel, rowNote, rowTime, troubled, type Entry } from "./groups";
+  import ListEnd from "./ListEnd.svelte";
+  import { outbox } from "./outbox.svelte";
+
+  function open(entry: Entry) {
+    void outbox.open(entry);
+    outbox.reading = true;
+  }
+</script>
+
+{#key `${place.account} ${outbox.ready}`}
+  <div class="scroll prows outbox" {@attach fadeEdges} {@attach fresh}>
+    {#each outbox.groups as group (group.label)}
+      <section>
+        <h2>{group.label}</h2>
+        {#each group.entries as entry (entry.key)}
+          {const mailbox = $derived(mailboxes.get(entry.mail.account))}
+          {const first = $derived(entry.mail.to[0])}
+          <article class="prow" data-key={entry.key} data-leaving={outbox.folded.has(entry.key)} {@attach holds(() => menuOf(entry))}>
+            <button class="hit" aria-label={rowLabel(entry, outbox.now)} onclick={() => open(entry)}></button>
+            <Initials name={first?.name || first?.address || ""} tone={mailbox?.stamp ?? "other"} />
+            <div class="tx">
+              <div class="l1">
+                <strong dir="auto">{t("list.to", { name: names(entry.mail.to) })}</strong>
+                <span class="ico state" data-show={troubled(entry)} data-failed={failed(entry)}><Icon name="alert" /></span>
+                <span class="ico clip" data-show={entry.kind === "planned" && entry.mail.has_files}><Icon name="clip" /></span>
+                <time class={{ tight: entry.kind === "unanswered" }}>{rowTime(entry, outbox.now)}</time>
+              </div>
+              <div class="l2"><span dir="auto">{entry.mail.subject || t("list.no_subject")}</span></div>
+              <div class="l3" data-failed={failed(entry)}>
+                <span dir="auto">{rowNote(entry, outbox.now)}</span>
+                {#if mailbox}<b class="tag paper" data-tone={mailbox.stamp}>{mailbox.name}</b>{/if}
+              </div>
+            </div>
+          </article>
+        {/each}
+      </section>
+    {/each}
+    <ListEnd />
+  </div>
+{/key}

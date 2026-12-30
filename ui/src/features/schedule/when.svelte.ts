@@ -1,3 +1,6 @@
+import { tick } from "svelte";
+import { Picker } from "./picker.svelte";
+
 /** The question when a mail should go out. */
 export interface WhenQuestion {
   /** `send` comes from the window where a mail is written, `move` from a mail that is planned already. */
@@ -13,17 +16,29 @@ export interface WhenQuestion {
 /** Asks for a time: a small window next to `anchor` on the desktop, a sheet from below on the phone. */
 class When {
   question = $state.raw<WhenQuestion | null>(null);
+  picker = $state.raw<Picker | null>(null);
   open = $state(false);
   anchor: HTMLElement | null = null;
 
   ask(anchor: HTMLElement | null, question: WhenQuestion): void {
     this.anchor = anchor;
     this.question = question;
+    this.picker = new Picker(question);
     this.open = true;
   }
 
   close(): void {
     this.open = false;
+    void tick().then(() => this.anchor?.focus({ preventScroll: true }));
+  }
+
+  /** Hands over the answer. A time that is over by now keeps the question open. */
+  choose(at: number | null): void {
+    if (!this.picker || !this.question) return;
+    this.picker.late = at !== null && at <= Date.now();
+    if (this.picker.late) return;
+    this.close();
+    this.question.answer(at, this.picker.remind);
   }
 }
 
