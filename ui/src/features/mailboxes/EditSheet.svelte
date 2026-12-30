@@ -10,7 +10,7 @@
   import { confirmRemove, signIn } from ".";
   import { failText } from "./connect.svelte";
   import MailboxCard from "./MailboxCard.svelte";
-  import { edit } from "./sheets.svelte";
+  import { edit } from "./editing.svelte";
   import StampPicker from "./StampPicker.svelte";
 
   const { account } = $derived(edit);
