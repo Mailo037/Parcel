@@ -15,6 +15,7 @@
   "common.undo": "Undo",
   "window.minimize": "Minimize",
   "window.maximize": "Maximize",
+  "window.restore": "Restore",
   "window.close": "Close window",
   "nav.folders": "Folders and mailboxes",
   "nav.choose_folder": "Choose a folder",

@@ -1,0 +1,79 @@
+name: Windows
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # release.yml builds the signed installer with this.
+  workflow_call:
+    inputs:
+      sign:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !inputs.sign }}
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    env:
+      # Without them Parcel works too, but only with passwords.
+      PARCEL_GOOGLE_CLIENT_ID: ${{ vars.PARCEL_GOOGLE_CLIENT_ID }}
+      PARCEL_GOOGLE_CLIENT_SECRET: ${{ secrets.PARCEL_GOOGLE_CLIENT_SECRET }}
+      PARCEL_MICROSOFT_CLIENT_ID: ${{ vars.PARCEL_MICROSOFT_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - run: cargo test -p parcel-app
+
+      - name: Get the certificate ready
+        if: inputs.sign
+        shell: pwsh
+        env:
+          CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:CERTIFICATE -or -not $env:PASSWORD) {
+            throw "The secrets WINDOWS_CERTIFICATE and WINDOWS_CERTIFICATE_PASSWORD are missing. BUILD.md says how to add them."
+          }
+          $file = "$env:RUNNER_TEMP\parcel.pfx"
+          [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String($env:CERTIFICATE))
+          $password = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
+          $thumbprint = (Import-PfxCertificate -FilePath $file -CertStoreLocation Cert:\CurrentUser\My -Password $password).Thumbprint
+          Remove-Item $file
+          # Tauri then signs the app, its uninstaller and the installer.
+          $windows = @{ certificateThumbprint = $thumbprint; digestAlgorithm = "sha256"; timestampUrl = "http://timestamp.digicert.com" }
+          @{ bundle = @{ windows = $windows } } | ConvertTo-Json -Depth 4 | Set-Content "$env:RUNNER_TEMP\sign.json"
+          "THUMBPRINT=$thumbprint" >> $env:GITHUB_ENV
+
+      - name: Build the installer
+        if: ${{ !inputs.sign }}
+        run: npx tauri build --ci --bundles nsis
+      - name: Build and sign the installer
+        if: inputs.sign
+        shell: pwsh
+        run: |
+          npx tauri build --ci --bundles nsis --config "$env:RUNNER_TEMP\sign.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($file in Get-Item target\release\parcel.exe, target\release\bundle\nsis\*-setup.exe) {
+            $signature = Get-AuthenticodeSignature $file
+            "$($file.Name): $($signature.Status)"
+            if ($signature.SignerCertificate.Thumbprint -ne $env:THUMBPRINT) { throw "$($file.Name) is not signed" }
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.sign && 'release-windows' || 'windows-installer' }}
+          path: target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
