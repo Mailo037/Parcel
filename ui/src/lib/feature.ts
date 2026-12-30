@@ -29,6 +29,8 @@ export interface Feature {
   PhoneHead?: Component;
   /** Sheets, menus and pages that lie on top. Always mounted, they open and close themselves. */
   Layers?: Component;
+  /** Rows of this feature in the settings. */
+  Settings?: Component;
   /** Shortcuts of the desktop. They are off while somebody types or a sheet is open. */
   keys?: Record<string, () => void>;
 }

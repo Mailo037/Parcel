@@ -44,6 +44,17 @@ pub trait Feature: Send + Sync {
 
     async fn stop(&self) {}
 
+    /// Does what waited while Parcel was closed, and returns when it is finished. A phone calls this
+    /// from time to time when nobody has Parcel open.
+    async fn catch_up(&self) -> ApiResult<()> {
+        Ok(())
+    }
+
+    /// When this feature next has something to do even if Parcel is closed, in milliseconds since 1970.
+    async fn wake_at(&self) -> ApiResult<Option<i64>> {
+        Ok(None)
+    }
+
     /// The content of a file in a mail, if this feature owns the mail.
     async fn file(&self, _mail: i64, _part: u32) -> ApiResult<Option<FileContent>> {
         Ok(None)

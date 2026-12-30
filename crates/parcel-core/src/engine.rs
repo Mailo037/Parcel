@@ -139,6 +139,26 @@ impl Engine {
         self.context.events()
     }
 
+    /// Does what waited while Parcel was closed: looks for new mail, sends what is due.
+    /// Every feature gets its turn, also when another one fails. The first error is returned.
+    pub async fn catch_up(&self) -> ApiResult<()> {
+        let mut result = Ok(());
+        for feature in self.features.iter() {
+            result = result.and(feature.catch_up().await);
+        }
+        result
+    }
+
+    /// When the engine next has to run even if Parcel is closed, in milliseconds since 1970.
+    pub async fn wake_at(&self) -> ApiResult<Option<i64>> {
+        let mut next: Option<i64> = None;
+        for feature in self.features.iter() {
+            let time = feature.wake_at().await?;
+            next = [next, time].into_iter().flatten().min();
+        }
+        Ok(next)
+    }
+
     /// Stops the background work and closes connections. Call it before the process ends.
     pub async fn stop(&self) {
         for feature in self.features.iter() {
