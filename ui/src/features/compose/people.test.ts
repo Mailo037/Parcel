@@ -29,7 +29,7 @@ describe("reading people", () => {
     ["a@x.example b@x.example", [person("a@x.example"), person("b@x.example")]],
     ["a@x.example، b@x.example；c@x.example、d@x.example", ["a", "b", "c", "d"].map((name) => person(`${name}@x.example`))],
     ["Jonas@Example.com, jonas@example.com, JONAS@EXAMPLE.COM", [person("Jonas@Example.com")]],
-    ["jörg@müller.example", [person("jörg@müller.example")]],
+    ["joerg@müller.example", [person("joerg@müller.example")]],
     // What cannot be understood stays as it is, so that the person sees it.
     ["Jonas", [person("Jonas")]],
     ["jonas weber@example.com", [person("jonas weber@example.com")]],
@@ -64,8 +64,8 @@ describe("addresses", () => {
     "a@b.example",
     "Jonas.Weber+list@mail.example.com",
     "o'brien@x.example",
-    "jörg@müller.example",
-    "用户@例子.世界",
+    "joerg@müller.example",
+    "info@例子.世界",
     "a@xn--mller-kva.example",
   ])("%s can be right", (text) => expect(isAddress(text)).toBe(true));
   it.each([
@@ -82,6 +82,7 @@ describe("addresses", () => {
     "jonas weber@x.example",
     "jonas@x .example",
     "jonas@-x.example",
+    "zoë@x.example",
     "a,b@x.example",
     "jonas@x_y.example",
   ])("%j cannot", (text) => expect(isAddress(text)).toBe(false));

@@ -6,9 +6,10 @@ const PIECE = /(?:"(?:\\.|[^"\\])*"|<[^<>]*>|[^,;\n\r\t،؛，；、])+/g;
 const LAST_NAME_FIRST = /(^|[;\n\r])\s*([^,;<>@"\n\r]+,[^,;<>@"\n\r]+)(?=<[^<>]+>)/g;
 
 const LABEL = "[\\p{L}\\p{N}\\p{M}](?:[\\p{L}\\p{N}\\p{M}-]*[\\p{L}\\p{N}\\p{M}])?";
-const ADDRESS = new RegExp(`^[^\\s@<>()\\[\\]:;,"\\\\]+@(?:${LABEL}\\.)+(?=..)${LABEL}$`, "u");
+/** Before the @, hardly any provider takes letters like é. After it they are fine. */
+const ADDRESS = new RegExp(`^(?=[!-~]{1,64}@)[^\\s@<>()\\[\\]:;,"\\\\]+@(?:${LABEL}\\.)+(?=..)${LABEL}$`, "u");
 
-/** Only finds what cannot be right. Whether the mailbox exists is up to its provider. */
+/** Only finds what cannot be right, with the same rules as the engine. Whether the mailbox exists is up to its provider. */
 export const isAddress = (text: string): boolean => ADDRESS.test(text);
 
 const sameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
