@@ -268,7 +268,8 @@ date: number, unread: boolean, starred: boolean, answered: boolean, has_files: b
 export type MailBody = { 
 /**
  * Cleaned HTML without scripts, forms and remote addresses. Pictures from the web carry their
- * address in `data-remote-src` and stay unloaded until the person asks for them.
+ * address in `data-remote-src`, or `data-remote-background` behind a cell, and stay unloaded until
+ * the person asks for them.
  */
 html?: string, 
 /**
