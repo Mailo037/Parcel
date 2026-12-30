@@ -1,0 +1,192 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CallError, use, type Account, type Event, type ListMail, type Mail, type MailPage, type MailRow } from "$lib/api";
+import { mailboxes } from "$lib/state/mailboxes.svelte";
+import { notices } from "$lib/state/notices.svelte";
+import { place } from "$lib/state/place.svelte";
+import { screen } from "$lib/state/screen.svelte";
+
+vi.hoisted(() => {
+  window.matchMedia ??= (() => ({ matches: false, addEventListener: () => {} })) as unknown as typeof window.matchMedia;
+});
+const { Box, box: shared } = await import("./box.svelte");
+const { archiveOrReturn } = await import("./menu");
+
+/** A small engine: mail 1 is the oldest. */
+let mails: MailRow[];
+let gone: Set<number>;
+let broken: boolean;
+let wait: Promise<void> | undefined;
+let lists: ListMail[];
+let listeners: ((event: Event) => void)[];
+let box: InstanceType<typeof Box>;
+
+const mail = (id: number, more: Partial<MailRow> = {}): MailRow => ({
+  id,
+  account: "studio",
+  folder: "inbox",
+  from: { name: "Ana", address: "ana@x.example" },
+  to: [],
+  subject: `Mail ${id}`,
+  snippet: "",
+  date: id * 1000,
+  unread: true,
+  starred: false,
+  answered: false,
+  outgoing: false,
+  has_files: false,
+  ...more,
+});
+
+function list({ view, unread_only, cursor, limit = 60 }: ListMail): MailPage {
+  const all = mails
+    .filter((row) => row.folder === view && (!unread_only || row.unread) && !gone.has(row.id))
+    .sort((a, b) => b.id - a.id)
+    .filter((row) => !cursor || row.id < Number(cursor));
+  const page = all.slice(0, Math.min(200, limit));
+  return { mails: page, next: all.length > page.length ? String(page.at(-1)!.id) : undefined };
+}
+
+const answers: Record<string, (params: never) => unknown> = {
+  "mail.list": (params: ListMail) => {
+    lists.push(params);
+    return list(params);
+  },
+  "mail.get": ({ id }: { id: number }): Mail => {
+    const row = mails.find((one) => one.id === id);
+    if (!row || gone.has(id)) throw new CallError({ code: "not_found" });
+    return { ...row, cc: [], bcc: [], reply_to: [], body: { html: null, text: "" }, files: [] } as unknown as Mail;
+  },
+  "mail.mark": ({ ids, unread }: { ids: number[]; unread?: boolean }) => {
+    mails = mails.map((row) => (ids.includes(row.id) ? { ...row, unread: unread ?? row.unread } : row));
+    return null;
+  },
+  "mail.counts": () => [],
+};
+
+beforeEach(async () => {
+  mails = Array.from({ length: 700 }, (_, index) => mail(index + 1));
+  [gone, broken, wait, lists, listeners] = [new Set(), false, undefined, [], []];
+  use({
+    platform: "web",
+    call: async (method, params) => {
+      await wait;
+      if (broken) throw new CallError({ code: "offline" });
+      return answers[method]!(params as never);
+    },
+    listen: (listener) => {
+      listeners.push(listener);
+      return () => {};
+    },
+    openLink: async () => {},
+    saveFile: async () => {},
+  });
+  mailboxes.all = [{ id: "studio" } as Account];
+  place.go("inbox");
+  screen.width = 1280;
+  box = new Box();
+  box.start();
+  await box.load();
+});
+afterEach(() => vi.useRealTimers());
+
+const ids = () => box.rows.map((row) => row.id);
+
+it("keeps a long list as long as it was", async () => {
+  for (let count = 0; count < 8; count += 1) await box.more();
+  expect(box.rows).toHaveLength(540);
+  mails.push(mail(701));
+  lists = [];
+  await box.reload();
+  expect(lists.map(({ limit }) => limit)).toEqual([200, 200, 140]);
+  expect(ids()[0]).toBe(701);
+  expect(box.rows).toHaveLength(540);
+  await box.more();
+  expect(ids()).toEqual(Array.from({ length: 600 }, (_, index) => 701 - index));
+});
+
+it("never shows the mail of one folder under the name of another", async () => {
+  expect(box.mail?.id).toBe(700);
+  broken = true;
+  place.go("archive");
+  await box.load();
+  expect(box.rows).toEqual([]);
+  expect(box.mail).toBeNull();
+  expect(box.failed).toBe(true);
+});
+
+it("closes an open mail that is gone, and follows one that moved", async () => {
+  await box.show(box.rows[3]!);
+  expect(box.mail?.id).toBe(697);
+  mails = mails.map((row) => (row.id === 697 ? { ...row, folder: "archive" } : row));
+  await box.reload();
+  expect(box.mail).toMatchObject({ id: 697, folder: "archive" });
+
+  gone.add(697);
+  await box.reload();
+  await vi.waitFor(() => expect(box.mail?.id).toBe(700));
+
+  screen.width = 400;
+  await box.show(box.rows[0]!);
+  expect(box.reading).toBe(true);
+  gone.add(700);
+  await box.reload();
+  expect(box.mail).toBeNull();
+  expect(box.reading).toBe(false);
+});
+
+it("leaves a mail in the unread list after reading it, until the person goes elsewhere", async () => {
+  box.unreadOnly = true;
+  await box.load();
+  await box.show(box.rows[1]!);
+  await box.show(box.rows[4]!);
+  mails.push(mail(701));
+  await box.reload();
+  expect(ids().slice(0, 7)).toEqual([701, 700, 699, 698, 697, 696, 695]);
+  expect(box.rows.filter((row) => !row.unread).map((row) => row.id)).toEqual([699, 696]);
+  await box.load();
+  expect(ids().slice(0, 5)).toEqual([701, 700, 698, 697, 695]);
+});
+
+it("keeps up when more changes than a slow line can answer", async () => {
+  vi.useFakeTimers();
+  lists = [];
+  for (let id = 701; id <= 720; id += 1) {
+    mails.push(mail(id));
+    wait = new Promise((done) => setTimeout(done, 700));
+    for (const listener of listeners) listener({ kind: "mail_changed", account: "studio" });
+    await vi.advanceTimersByTimeAsync(100);
+  }
+  expect(ids()[0]).toBeGreaterThan(700);
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(ids()[0]).toBe(720);
+  expect(lists.length).toBeLessThan(8);
+});
+
+it("says what went wrong only once", async () => {
+  const say = vi.spyOn(notices, "fail");
+  broken = true;
+  await box.reload();
+  expect(say).not.toHaveBeenCalled();
+  expect(box.rows).toHaveLength(60);
+});
+
+it("leaves everything alone while a feature shows a list of its own", async () => {
+  await box.load();
+  await vi.waitFor(() => expect(box.mail?.id).toBe(700));
+  lists.length = 0;
+  place.folder = "scheduled";
+  // The mail that was open is out of sight. A key must not archive or answer it.
+  expect(box.aimed).toBeNull();
+  box.step(1);
+  await box.reload();
+  expect([lists, box.selected]).toEqual([[], 700]);
+});
+
+it("archives received mail and leaves a draft and a sent mail where they are", () => {
+  const move = vi.spyOn(shared, "move").mockResolvedValue();
+  for (const folder of ["drafts", "sent", "inbox", "archive"] as const) archiveOrReturn(mail(1, { folder }));
+  expect(move.mock.calls.map(([{ folder }, to]) => [folder, to])).toEqual([
+    ["inbox", "archive"],
+    ["archive", "inbox"],
+  ]);
+});

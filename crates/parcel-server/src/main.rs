@@ -49,9 +49,7 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<(), String> {
     let settings = Settings::from_env()?;
-    tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
-        .init();
+    tracing_subscriber::fmt().with_env_filter(parcel_core::log_rules(std::env::var("RUST_LOG").ok().as_deref())).init();
     for name in Settings::unknown_names() {
         tracing::warn!("{name} is not a setting of Parcel");
     }

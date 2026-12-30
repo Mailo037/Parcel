@@ -232,12 +232,19 @@ impl Accounts {
     async fn discover(&self, params: DiscoverAccount) -> ApiResult<Discovery> {
         let address = Address::parse(&params.address)?;
         let found = discover::discover(&self.world.table, &self.world.lookup, &address, discover::LIMIT).await;
-        let (provider, servers, sign_in) = match found {
-            Some(Found::Known(entry)) => (entry.id.clone(), entry.servers(&address), self.ways(&entry)),
-            Some(Found::Servers(servers)) => (OTHER.into(), Some(servers), vec![SignInKind::Password]),
-            None => (OTHER.into(), None, vec![SignInKind::Password]),
-        };
-        Ok(Discovery { provider, servers, sign_in })
+        let password = vec![SignInKind::Password];
+        Ok(match found {
+            Some(Found::Known(entry)) => Discovery {
+                provider: entry.id.clone(),
+                servers: entry.servers(&address),
+                unsure: false,
+                sign_in: self.ways(&entry),
+            },
+            Some(Found::Servers { servers, unsure }) => {
+                Discovery { provider: OTHER.into(), servers: Some(servers), unsure, sign_in: password }
+            }
+            None => Discovery { provider: OTHER.into(), servers: None, unsure: false, sign_in: password },
+        })
     }
 
     async fn update(&self, mut change: UpdateAccount) -> ApiResult<Account> {

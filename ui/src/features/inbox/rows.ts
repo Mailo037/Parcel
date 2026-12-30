@@ -30,6 +30,19 @@ export function rowName(row: MailRow): string {
   return names ? t("list.to", { name: names }) : t("list.no_recipient");
 }
 
+/** Everything a row shows with colours, signs and places, for people who do not see it. */
+export const rowLabel = (row: MailRow): string =>
+  [
+    row.unread && t("list.is_unread"),
+    rowName(row),
+    row.subject || t("list.no_subject"),
+    rowTime(row),
+    row.starred && t("folder.starred"),
+    row.has_files && t("list.has_files"),
+  ]
+    .filter(Boolean)
+    .join(", ");
+
 /** The name behind the initials, without "To". */
 export const faceName = (row: MailRow): string => {
   const person = row.outgoing ? row.to[0] : row.from;

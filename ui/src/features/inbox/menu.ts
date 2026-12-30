@@ -10,14 +10,15 @@ import { hasOwnColours, paperFor } from "./mailDoc";
 
 const safely = (work: Promise<unknown>) => void work.catch((error: unknown) => notices.fail(error));
 
-/** Out of the inbox goes to the archive, everything else goes back to the inbox. */
+/** Mail that the person wrote stays where it is. Only received mail can be archived or be spam. */
+const received = (mail: MailRow) => mail.folder !== "drafts" && mail.folder !== "sent";
+
+/** Out of the inbox goes to the archive, everything else that was received goes back to the inbox. */
 export function archiveOrReturn(mail: MailRow): void {
+  if (!received(mail)) return;
   if (mail.folder === "inbox") safely(box.move(mail, "archive", t("mail.archived")));
   else safely(box.move(mail, "inbox", t("mail.moved_to_inbox")));
 }
-
-/** Mail that the person wrote stays where it is. Only received mail can be archived or be spam. */
-const received = (mail: MailRow) => mail.folder !== "drafts" && mail.folder !== "sent";
 
 /** In the dark theme a designed mail stays on light paper, and every mail can be turned around. */
 function turnAround(mail: MailRow | Mail): MenuItem[] {

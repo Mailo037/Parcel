@@ -101,7 +101,7 @@ To go back to a backup, on this server or a new one, put `.env` into `deploy` ag
 ```
 docker compose build
 docker compose stop parcel
-docker compose run --rm --no-deps -T parcel tar -C /data -xz < parcel-backup.tar.gz
+docker compose run --rm --no-deps -T parcel sh -c 'rm -f /data/*.db-wal /data/*.db-shm && tar -C /data -xz' < parcel-backup.tar.gz
 docker compose up -d
 ```
 
@@ -135,7 +135,7 @@ Proton Mail needs [Proton Mail Bridge](https://proton.me/mail/bridge) and a paid
    COMPOSE_FILE=compose.yaml:compose.proton.yaml
    ```
 
-   Then run `docker compose up -d` again.
+   Then run `docker compose up -d` again. With [your own proxy](#your-own-proxy), the line is `COMPOSE_FILE=compose.yaml:compose.proton.yaml:compose.override.yaml`.
 
 5. Add the mailbox in Parcel with the user name and the password from `info`.
 
@@ -203,9 +203,11 @@ services:
   parcel:
     ports:
       - "127.0.0.1:4600:4600"
+  caddy:
+    profiles: [never]
 ```
 
-Start it with `docker compose up -d --build parcel`. Then send the visitors there. For Caddy:
+Start it with `docker compose up -d --build`. Then send the visitors there. For Caddy:
 
 ```
 mail.example.com {

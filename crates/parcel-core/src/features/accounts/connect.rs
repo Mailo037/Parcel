@@ -129,6 +129,10 @@ impl Accounts {
     pub(super) async fn open(&self, attempt: Attempt<'_>, proof: &Proof) -> ApiResult<(ServerSettings, Option<String>)> {
         let Attempt { entry, mut servers, names, smtp_user, mut certificate } = attempt;
         let bridge = entry.is_some_and(Entry::is_bridge) && tls::is_this_computer(&servers.imap.host);
+        // The certificates of a known provider are in order. Another one is somebody in between, whatever the person says.
+        if !bridge && entry.and_then(|entry| entry.imap.as_ref()).is_some_and(|imap| *imap == servers.imap) {
+            certificate = None;
+        }
         let mut refused = None;
         for name in names {
             servers.user_name = name;

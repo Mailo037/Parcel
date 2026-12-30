@@ -91,6 +91,8 @@
   "list.show_all": "Show all mail",
   "list.earlier": "Earlier",
   "list.to": "To {name}",
+  "list.is_unread": "Unread",
+  "list.has_files": "With files",
   "list.no_subject": "No subject",
   "list.no_recipient": "No recipient",
   "list.unread": {
@@ -185,6 +187,7 @@
   "mailboxes.use_app_password": "Use an app password instead",
   "mailboxes.use_oauth": "Sign in with {provider} instead",
   "mailboxes.use_bridge": "Use Proton Mail Bridge instead",
+  "mailboxes.check_server": "{server} is not part of {domain}. Connect only if this server belongs to your provider",
   "mailboxes.switched": "This address belongs to {provider}, so the steps are different",
   "mailboxes.help": "Help from {provider}",
   "mailboxes.app_password_text": "{provider} gives every app its own password. Your normal one stays with you.",
@@ -300,8 +303,8 @@
   "compose.file_failed": "Not attached",
   "compose.file_missing": "A file is not attached yet. Try it again or remove it",
   "compose.too_large": {
-    "one": "{n} file does not fit. All files of a mail together can have {size}",
-    "other": "{n} files do not fit. All files of a mail together can have {size}"
+    "one": "{n} file does not fit. The files of one mail can have up to {size} together",
+    "other": "{n} files do not fit. The files of one mail can have up to {size} together"
   },
   "compose.remind": {
     "one": "Remind me if nobody replies in {n} day",
@@ -362,7 +365,7 @@
   "schedule.write_again": "Write again",
   "schedule.remind_tomorrow": "Remind me tomorrow",
   "schedule.reminds": "Parcel reminds you {when}",
-  "schedule.stop_waiting": "Done waiting",
+  "schedule.stop_waiting": "Stop waiting",
   "schedule.stopped_waiting": "Not waiting for a reply any more",
   "when.today": "Today, {time}",
   "when.today_in_text": "today, {time}",
@@ -397,7 +400,7 @@
   "when.schedule_for": "Schedule for {when}",
   "when.choose": "Choose {when}",
   "when.move_to": "Move to {when}",
-  "when.over": "Pick a time that is still ahead",
+  "when.over": "Pick a time in the future",
   "when.running": "Parcel must be running at that time. Otherwise it leaves when you open Parcel again.",
   "when.remind": "Remind me if nobody replies",
   "settings.title": "Settings",
@@ -441,6 +444,6 @@
   "error.too_large": "This is too large for your provider. Take a file out or send a link instead",
   "error.provider_busy": "Your provider takes no mail right now. Parcel tries again later",
   "error.send_refused": "Your provider refused this mail",
-  "error.send_unclear": "The connection broke at the last moment. Look into your sent mail before you send it again",
+  "error.send_unclear": "The connection broke at the last moment, so the mail may be on its way already. Look into your sent mail before you send it again",
   "error.already_sent": "It is too late, this mail is on its way"
 }

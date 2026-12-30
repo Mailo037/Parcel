@@ -10,18 +10,22 @@ const FIND =
 /** These turn the reading direction around, so that a link could look like another one. */
 const TURNS = /[\u202a-\u202e\u2066-\u2069]/;
 const PAIRS: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+const MARK = /[.,;:!?'*_~»”’…。，、）]/u;
 
 /** Marks at the end belong to the sentence. A closing bracket stays when it was opened inside the address. */
 function trimmed(address: string): string {
-  let text = address;
-  for (;;) {
-    const last = text.at(-1);
-    if (last === undefined) return text;
+  // Counted once, because a line can hold very many of them.
+  const count = new Map<string, number>();
+  for (const letter of address) if (/[()[\]{}]/.test(letter)) count.set(letter, (count.get(letter) ?? 0) + 1);
+  const many = (letter: string) => count.get(letter) ?? 0;
+  let end = address.length;
+  for (; end > 0; end -= 1) {
+    const last = address[end - 1]!;
     const open = PAIRS[last];
-    const loose = open ? text.split(last).length > text.split(open).length : /[.,;:!?'*_~»”’…。，、）]/u.test(last);
-    if (!loose) return text;
-    text = text.slice(0, -1);
+    if (!(open ? many(last) > many(open) : MARK.test(last))) break;
+    if (open) count.set(last, many(last) - 1);
   }
+  return address.slice(0, end);
 }
 
 /** Cuts a text into plain words and addresses that can be opened. */

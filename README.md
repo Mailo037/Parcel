@@ -7,10 +7,10 @@ All your mailboxes in one calm place.
 - **Write from every address.** Pick the mailbox that a mail leaves from, and see it by its stamp and colour. Answer, forward, attach files, and go on with a draft later.
 - **Send it later.** Plan a mail for tomorrow morning or any other time, and change your mind until it leaves. Every mail waits a few seconds, so "Undo" really undoes it. Parcel can remind you when nobody replies.
 - **Tidy up in one place.** Read, star, archive and delete, and it happens at your provider too.
-- **Private.** Parcel talks directly to your mail providers. Passwords stay in the credential store of your device. Pictures from the web, which can tell a sender that you read the mail, load only when you ask for them.
+- **Private.** Parcel talks directly to your mail providers. Passwords are stored encrypted, on your device or on your own server. Pictures from the web, which can tell a sender that you read the mail, load only when you ask for them.
 - **Your way.** Light or dark, spacious or compact, in many languages.
 
-Parcel runs on Windows, on Android and as a website on your own server.
+Parcel runs on Windows and as a website on your own server. The app for Android follows.
 
 Parcel is being built right now. [CHANGELOG.md](CHANGELOG.md) shows what works already.
 

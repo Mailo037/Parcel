@@ -105,7 +105,12 @@ provider: string,
 /**
  * Missing when nothing was found. Then the person has to enter the servers.
  */
-servers?: ServerSettings, sign_in: Array<SignInKind>, };
+servers?: ServerSettings, 
+/**
+ * Somebody in the network could have made the servers up. The person has to see them before the
+ * password goes there.
+ */
+unsure?: boolean, sign_in: Array<SignInKind>, };
 
 /**
  * Parameters of `schedule.dismiss`: the person does not wait for this answer any more.

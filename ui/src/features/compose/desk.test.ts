@@ -506,7 +506,7 @@ describe("files", () => {
     const big = Object.defineProperty(file("big.zip", 1), "size", { value: FILES_LIMIT - 5 });
     files().add([big, file("over.txt", 6), file("fits.txt", 5)]);
     expect(files().list.map(({ name }) => name)).toEqual(["big.zip", "fits.txt"]);
-    expect(notices.toast.text).toBe("1 file does not fit. All files of a mail together can have 25 MB");
+    expect(notices.toast.text).toBe("1 file does not fit. The files of one mail can have up to 25 MB together");
     await files().remove(files().list[0]!);
     await files().settled();
   });

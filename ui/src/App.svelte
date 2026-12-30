@@ -10,6 +10,7 @@
   import { prefs } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import { sidebar } from "$lib/state/sidebar.svelte";
+  import { followHistory } from "./shell/back.svelte";
   import Desktop from "./shell/Desktop.svelte";
   import Overlays from "./shell/Overlays.svelte";
   import Phone from "./shell/Phone.svelte";
@@ -26,6 +27,8 @@
     void mailboxes.start().catch((error: unknown) => notices.fail(error));
     for (const feature of features) void feature.start?.();
   }
+
+  if (host().platform === "web") followHistory();
 
   $effect(() => {
     document.documentElement.lang = language();

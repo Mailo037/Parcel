@@ -31,7 +31,11 @@ pub(super) trait Lookup: Send + Sync {
 
 pub(super) enum Found {
     Known(Entry),
-    Servers(ServerSettings),
+    Servers {
+        servers: ServerSettings,
+        /// They come from an answer without a signature and lead away from the domain of the address.
+        unsure: bool,
+    },
 }
 
 type Way = Pin<Box<dyn Future<Output = Option<Found>> + Send>>;
@@ -56,13 +60,13 @@ pub(super) async fn discover(table: &Table, lookup: &Arc<dyn Lookup>, address: &
         ways.push_back(Box::pin(async move {
             let servers = autoconfig::servers(&lookup.file(&url).await?, &address)?;
             let known = table.by_imap_host(&servers.imap.host, kind).cloned();
-            Some(known.map_or(Found::Servers(servers), Found::Known))
+            Some(known.map_or(Found::Servers { servers, unsure: false }, Found::Known))
         }));
     }
     let (by_mx, by_srv) = (lookup.clone(), lookup.clone());
     let (table, domain, address) = (table.clone(), domain.clone(), address.clone());
     ways.push_back(Box::pin(async move { table.by_mx(&by_mx.mx(&domain).await?).cloned().map(Found::Known) }));
-    ways.push_back(Box::pin(async move { services(&*by_srv, &address).await.map(Found::Servers) }));
+    ways.push_back(Box::pin(async move { services(&*by_srv, &address).await }));
 
     let first = async {
         while let Some(found) = ways.next().await {
@@ -76,7 +80,7 @@ pub(super) async fn discover(table: &Table, lookup: &Arc<dyn Lookup>, address: &
 }
 
 /// Service records (RFC 6186 and RFC 8314). They say nothing about the user name.
-async fn services(lookup: &dyn Lookup, address: &Address) -> Option<ServerSettings> {
+async fn services(lookup: &dyn Lookup, address: &Address) -> Option<Found> {
     let domain = &address.domain;
     let (imaps, imap, submissions, submission) = tokio::join!(
         lookup.srv("_imaps", domain),
@@ -89,12 +93,11 @@ async fn services(lookup: &dyn Lookup, address: &Address) -> Option<ServerSettin
         let ((host, port), security) = tls.or_else(|| starttls.map(|place| (place, Security::Starttls)))?;
         Some(Endpoint { host: host_name(&host)?, port, security })
     };
-    Some(ServerSettings {
-        imap: server(imaps, imap)?,
-        smtp: server(submissions, submission)?,
-        user_name: address.full(),
-        smtp_user_name: None,
-    })
+    let (imap, smtp) = (server(imaps, imap)?, server(submissions, submission)?);
+    let own = |host: &str| host.strip_suffix(domain.as_str()).is_some_and(|rest| rest.is_empty() || rest.ends_with('.'));
+    let unsure = !own(&imap.host) || !own(&smtp.host);
+    let servers = ServerSettings { imap, smtp, user_name: address.full(), smtp_user_name: None };
+    Some(Found::Servers { servers, unsure })
 }
 
 #[cfg(test)]
@@ -153,7 +156,9 @@ mod tests {
         let found = discover(&Table::load(), &lookup, &Address::parse(address).unwrap(), Duration::from_millis(200)).await;
         let found = found.map(|found| match found {
             Found::Known(entry) => entry.id,
-            Found::Servers(servers) => format!("{}:{}", servers.imap.host, servers.imap.port),
+            Found::Servers { servers, unsure } => {
+                format!("{}:{}{}", servers.imap.host, servers.imap.port, if unsure { "?" } else { "" })
+            }
         });
         (found, std::mem::take(&mut *fake.asked.lock().unwrap()))
     }
@@ -193,6 +198,14 @@ mod tests {
         assert_eq!(found.as_deref(), Some("imap.x.example:143"));
         let fake = Fake { srv, mx: Some("mx.migadu.com".into()), ..Fake::default() };
         assert_eq!(find(fake, "ana@x.example").await.0.as_deref(), Some("migadu"));
+
+        for (imap, smtp) in
+            [("mail.y.example", "smtp.x.example"), ("imap.x.example", "x.y.example"), ("imap.evilx.example", "x.example")]
+        {
+            let srv = HashMap::from([("_imaps".into(), place(imap, 993)), ("_submissions".into(), place(smtp, 465))]);
+            let found = find(Fake { srv, ..Fake::default() }, "ana@x.example").await.0.unwrap();
+            assert_eq!(found, format!("{imap}:993?"), "anybody in the network can say that");
+        }
 
         let inside = HashMap::from([("_imaps".into(), place("10.0.0.1", 993)), ("_submissions".into(), place("x.example", 465))]);
         assert_eq!(find(Fake { srv: inside, ..Fake::default() }, "ana@x.example").await.0, None);

@@ -76,9 +76,7 @@ fn forward_events(app: AppHandle, engine: &Engine) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
-        .init();
+    tracing_subscriber::fmt().with_env_filter(parcel_core::log_rules(std::env::var("RUST_LOG").ok().as_deref())).init();
 
     let builder = tauri::Builder::default();
     #[cfg(desktop)]

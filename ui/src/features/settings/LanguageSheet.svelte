@@ -58,7 +58,10 @@
           enterkeyhint="search"
           data-autofocus={!screen.phone || undefined}
           onkeydown={(event) => {
-            if (event.key === "Enter" && found[0]) choose(found[0].code);
+            if (event.key !== "Enter" || !found[0]) return;
+            // Otherwise the key also presses the button that opened this list and gets the keyboard back now.
+            event.preventDefault();
+            choose(found[0].code);
           }}
         />
       </label>

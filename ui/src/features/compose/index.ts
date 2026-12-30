@@ -36,7 +36,8 @@ function mailMenu(mail: MailRow): MenuItem[] {
 }
 
 function answer(how: "reply" | "reply_all" | "forward"): void {
-  if (box.mail && !isDraft(box.mail)) write({ answer: { mail: box.mail.id, how } });
+  const mail = box.aimed;
+  if (mail && !isDraft(mail)) write({ answer: { mail: mail.id, how } });
 }
 
 export const compose: Feature = {
