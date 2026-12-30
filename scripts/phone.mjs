@@ -29,6 +29,14 @@ function check(what, right, seen) {
   if (right) return;
   problems.push(what);
   console.log(quiet(() => shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")));
+  // What Android did with the window and the notifications of Parcel, and when.
+  const events = quiet(() => adb("logcat", "-b", "events", "-d")).split("\n");
+  console.log(
+    events
+      .filter((line) => /(wm_|notification_)\w+ *:.*app\.parcel/.test(line))
+      .slice(-15)
+      .join("\n"),
+  );
 }
 
 /** Asks until the answer is good or the time is over. Returns the last answer. */

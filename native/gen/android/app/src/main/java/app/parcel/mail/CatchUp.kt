@@ -30,7 +30,7 @@ import org.json.JSONObject
 class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
   override fun doWork(): Result {
     // An open Parcel does all of this itself, and a mail that can still be undone must not go out early.
-    if (MainActivity.visible) return Result.success()
+    if (MainActivity.open) return Result.success()
     if (!VaultKey.unlock(applicationContext, window = false)) return later()
     val answer = Native.catchUp()
     if (answer.isEmpty()) {
