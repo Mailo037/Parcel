@@ -101,6 +101,16 @@ describe("reply to all", () => {
     expect(reachesMore(mail({ reply_to: [person("list@x.example")], to: [person("list@x.example")] }), own)).toBe(false);
   });
 
+  it("knows the other spellings of the own address", () => {
+    const own = ["ana.bell@gmail.com", "me@x.example"];
+    expect(reachesMore(mail({ to: [person("AnaBell@googlemail.com"), person("me+club@x.example")] }), own)).toBe(false);
+    expect(reachesMore(mail({ to: [person("m.e@x.example")] }), own)).toBe(true);
+  });
+
+  it("does not count a reply address that is only a name", () => {
+    expect(reachesMore(mail({ reply_to: [person("Support")], to: [jonas] }), own)).toBe(false);
+  });
+
   it("knows that an answer to own mail goes to its recipients", () => {
     const sent = { from: person("me@x.example"), to: [jonas, person("ana@x.example")], outgoing: true };
     expect(reachesMore(mail(sent), own)).toBe(false);

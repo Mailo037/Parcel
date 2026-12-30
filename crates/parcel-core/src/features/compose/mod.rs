@@ -130,7 +130,7 @@ impl Compose {
             }
             thread.original = Some(Original {
                 mail: how.mail,
-                html: mail.body.html.as_deref().and_then(message::for_sending),
+                html: mail.body.html.as_deref().and_then(|html| message::for_sending(html, how.how)),
                 shown: OriginalMail {
                     how: how.how,
                     from: mail.row.from,
@@ -305,7 +305,12 @@ impl Compose {
 
     async fn outgoing(&self, row: Row, date: i64, draft: bool) -> ApiResult<Outgoing> {
         let account = self.account(&row.content.account).await?;
-        let from = address::clean(&account.address).ok_or(ErrorCode::SenderRefused)?;
+        let from = match address::clean(&account.address) {
+            Some(from) => from,
+            // Such a mailbox cannot send, but nothing that somebody wrote gets lost.
+            None if draft => account.address,
+            None => return Err(ErrorCode::SenderRefused.into()),
+        };
         let message_id = message_id(&row.token, &from, draft);
         let files: Vec<_> = row.files.into_iter().filter(|file| file.is_complete()).collect();
         let files = self.context.db.run(move |tx| store::contents(tx, &files)).await?;
@@ -470,7 +475,7 @@ impl Compose {
         }
         match result {
             Err(refusal) if refusal.error.code == ErrorCode::SendingDisabled => {
-                let Ok(Some(token)) = self.desk.graph_token(&account).await else { return Err(refusal) };
+                let token = self.desk.graph_token(&account).await.map_err(refused)?.ok_or(refusal)?;
                 let raw = message::build(&mail, Bcc::Shown).map_err(refused)?;
                 Ok((graph::hand_over(&token, &raw)?, true))
             }

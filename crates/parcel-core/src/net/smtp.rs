@@ -446,6 +446,10 @@ fn meaning(stage: Stage, answer: &Answer) -> ErrorCode {
     let words = answer.lines.join(" ").to_lowercase();
     let has = |parts: &[&str]| parts.iter().any(|part| words.contains(part));
 
+    // Comes as "try again later" too, but the next time there are just as many.
+    if matches!(status, "4.5.3" | "5.5.3") {
+        return ErrorCode::TooManyRecipients;
+    }
     if code / 100 == 4 {
         return ErrorCode::ProviderBusy;
     }
@@ -988,6 +992,9 @@ mod tests {
             (Recipient, "553 Relaying disallowed as a@x.example", SenderRefused),
             (Recipient, "550 5.1.1 The email account that you tried to reach does not exist.", RecipientRefused),
             (Recipient, "550 #5.1.0 Address rejected.", RecipientRefused),
+            (Recipient, "452 4.5.3 Your message has too many recipients.", TooManyRecipients),
+            (Recipient, "452 Too many recipients received this hour", ProviderBusy),
+            (Recipient, "550 5.5.3 Too many recipients", TooManyRecipients),
             (Recipient, "552 5.2.2 <b@y.example> Quota exceeded (mailbox for user is full)", RecipientRefused),
             (Recipient, "452 4.2.2 The recipient's inbox is out of storage space.", ProviderBusy),
             (Recipient, "450 4.2.0 Greylisted, please try again later", ProviderBusy),

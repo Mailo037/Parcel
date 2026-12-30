@@ -29,12 +29,27 @@ pub fn clean_all(people: &[Person]) -> ApiResult<Vec<Person>> {
     Ok(clean_people)
 }
 
+/// Whether both reach the same mailbox. Gmail ignores dots and has two domains, and many providers ignore
+/// everything after a plus.
+fn same_mailbox(a: &str, b: &str) -> bool {
+    let plain = |address: &str| {
+        let address = address.trim().to_lowercase();
+        let Some((user, domain)) = address.rsplit_once('@') else { return address };
+        let user = user.split_once('+').map_or(user, |(user, _)| user);
+        match domain {
+            "gmail.com" | "googlemail.com" => format!("{}@gmail.com", user.replace('.', "")),
+            _ => format!("{user}@{domain}"),
+        }
+    };
+    plain(a) == plain(b)
+}
+
 /// To and Cc of an answer. `own` are the addresses of the connected mailboxes, they do not write to themselves.
 pub fn answer(mail: &Mail, how: Answer, own: &[String]) -> (Vec<Person>, Vec<Person>) {
-    let mine = |person: &Person| own.iter().any(|address| address.eq_ignore_ascii_case(&person.address));
+    let mine = |person: &Person| own.iter().any(|address| same_mailbox(address, &person.address));
     let writer = if mail.row.outgoing {
         mail.row.to.clone()
-    } else if !mail.reply_to.is_empty() {
+    } else if mail.reply_to.iter().any(|person| clean(&person.address).is_some()) {
         mail.reply_to.clone()
     } else {
         vec![mail.row.from.clone()]
@@ -146,10 +161,21 @@ mod tests {
         mail.reply_to = vec![person("list@y.example")];
         assert_eq!(addresses(&answer(&mail, Answer::Reply, &own).0), ["list@y.example"]);
 
+        // Some shops write only a name there.
+        mail.reply_to = vec![person(""), person("Support")];
+        assert_eq!(addresses(&answer(&mail, Answer::Reply, &own).0), ["ann@y.example"]);
+
         mail.row.outgoing = true;
         mail.row.to = vec![person("bob@y.example")];
         assert_eq!(addresses(&answer(&mail, Answer::Reply, &own).0), ["bob@y.example"], "a follow-up goes to the same people");
         assert_eq!(answer(&mail, Answer::Forward, &own), (vec![], vec![]));
+    }
+
+    #[test]
+    fn nobody_answers_to_their_own_mailbox_in_another_spelling() {
+        let own = ["ana.bell@gmail.com".to_owned(), "me@x.example".to_owned()];
+        let mail = mail("ann@y.example", &["AnaBell@googlemail.com", "me+club@x.example"], &["m.e@x.example"]);
+        assert_eq!(addresses(&answer(&mail, Answer::ReplyAll, &own).1), ["m.e@x.example"]);
     }
 
     #[test]

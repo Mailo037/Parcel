@@ -1,11 +1,19 @@
 //! From what the person wrote to a message that every mail program can read. No network, no database.
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use lol_html::html_content::ContentType;
 use lol_html::{RewriteStrSettings, element, rewrite_str};
 use mail_builder::MessageBuilder;
 use mail_builder::headers::address::Address;
 use mail_builder::headers::message_id::MessageId;
+use mail_builder::mime::MimePart;
 use parcel_model::{Answer, ApiError, ApiResult, Person};
+
+use super::address::clean;
+
+/// The IDs of strangers go into the headers of an answer, where a line may have 998 characters.
+const LONGEST_ID: usize = 900;
 
 /// A finished mail. All addresses are clean.
 #[derive(Debug, Clone, Default)]
@@ -65,18 +73,37 @@ pub fn build(mail: &Outgoing, bcc: Bcc) -> ApiResult<Vec<u8>> {
     if !mail.bcc.is_empty() && bcc == Bcc::Shown {
         message = message.bcc(addresses(&mail.bcc));
     }
-    if let Some(id) = &mail.in_reply_to {
+    if let Some(id) = mail.in_reply_to.as_ref().filter(|id| is_id(id)) {
         message = message.in_reply_to(id.as_str());
     }
-    if !mail.references.is_empty() {
-        message = message.references(MessageId::new_list(mail.references.iter().map(String::as_str)));
+    let references: Vec<_> = mail.references.iter().filter(|id| is_id(id)).map(String::as_str).collect();
+    if !references.is_empty() {
+        message = message.references(MessageId::new_list(references.into_iter()));
     }
-    message = message.text_body(plain(mail)).html_body(html(mail));
-    for file in &mail.files {
+    message.body(body(mail)).write_to_vec().map_err(ApiError::internal)
+}
+
+/// Text and HTML, the pictures that the HTML shows, and then the files.
+fn body(mail: &Outgoing) -> MimePart<'_> {
+    let (html, pictures) = take_pictures(html(mail), &mail.message_id);
+    let mut page = MimePart::new("text/html", html);
+    if !pictures.is_empty() {
+        let pictures = pictures.into_iter().map(|picture| MimePart::new(picture.mime, picture.bytes).inline().cid(picture.id));
+        page = MimePart::new("multipart/related", std::iter::once(page).chain(pictures).collect::<Vec<_>>());
+    }
+    let body = MimePart::new("multipart/alternative", vec![MimePart::new("text/plain", plain(mail)), page]);
+    if mail.files.is_empty() {
+        return body;
+    }
+    let files = mail.files.iter().map(|file| {
         let mime = if is_mime(&file.mime) { file.mime.as_str() } else { "application/octet-stream" };
-        message = message.attachment(mime, one_line(&file.name), file.bytes.as_slice());
-    }
-    message.write_to_vec().map_err(ApiError::internal)
+        MimePart::new(mime, file.bytes.as_slice()).attachment(one_line(&file.name))
+    });
+    MimePart::new("multipart/mixed", std::iter::once(body).chain(files).collect::<Vec<_>>())
+}
+
+fn is_id(id: &str) -> bool {
+    (1..=LONGEST_ID).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_graphic() && byte != b'<' && byte != b'>')
 }
 
 fn address(person: &Person) -> Address<'_> {
@@ -150,8 +177,16 @@ fn lines(text: &str) -> String {
             for span in linkify::LinkFinder::new().spans(line) {
                 let shown = escape(span.as_str());
                 match span.kind() {
-                    Some(linkify::LinkKind::Url) => html.push_str(&format!("<a href=\"{shown}\">{shown}</a>")),
-                    Some(linkify::LinkKind::Email) => html.push_str(&format!("<a href=\"mailto:{shown}\">{shown}</a>")),
+                    // The text may come from a stranger, and other links can open files and programs.
+                    Some(linkify::LinkKind::Url) if is_web(span.as_str()) => {
+                        html.push_str(&format!("<a href=\"{shown}\">{shown}</a>"))
+                    }
+                    // These signs would add a subject or more recipients to the link.
+                    Some(linkify::LinkKind::Email)
+                        if clean(span.as_str()).is_some() && !span.as_str().contains(['?', '&', '%', '#']) =>
+                    {
+                        html.push_str(&format!("<a href=\"mailto:{shown}\">{shown}</a>"));
+                    }
                     // Several spaces in a row would melt into one.
                     _ => html.push_str(&shown.replace("  ", "&nbsp; ")),
                 }
@@ -166,10 +201,15 @@ fn escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
+fn is_web(url: &str) -> bool {
+    let starts_with = |start: &str| url.get(..start.len()).is_some_and(|text| text.eq_ignore_ascii_case(start));
+    starts_with("https://") || starts_with("http://")
+}
+
 /// The reader shows pictures from the web only after a click and keeps their address aside. Whoever gets
-/// the mail decides that alone, so the address goes back. Pictures inside the HTML stay out: most
-/// providers cut them, and then a mail is only large.
-pub fn for_sending(html: &str) -> Option<String> {
+/// the mail decides that alone, so the address goes back. Pictures inside the HTML travel with a forwarded
+/// mail only: whoever gets an answer has them already.
+pub fn for_sending(html: &str, how: Answer) -> Option<String> {
     let settings = RewriteStrSettings::new()
         .append_element_content_handler(element!("[data-remote-src]", |el| {
             if let Some(address) = el.get_attribute("data-remote-src") {
@@ -178,13 +218,53 @@ pub fn for_sending(html: &str) -> Option<String> {
             }
             Ok(())
         }))
+        .append_element_content_handler(element!("[data-remote-background]", |el| {
+            // The address holds nothing that could end the `url()`, the reader made sure of that.
+            if let Some(address) = el.get_attribute("data-remote-background") {
+                let style = el.get_attribute("style").unwrap_or_default();
+                let style = style.trim_end().trim_end_matches(';');
+                let end = if style.is_empty() { "" } else { ";" };
+                el.set_attribute("style", &format!("{style}{end}background-image:url('{address}')"))?;
+                el.remove_attribute("data-remote-background");
+            }
+            Ok(())
+        }))
         .append_element_content_handler(element!("img[src^='data:']", |el| {
-            let words = el.get_attribute("alt").unwrap_or_default();
-            // The words come out of the source and are written there as they were.
-            el.replace(&words, ContentType::Html);
+            if how != Answer::Forward {
+                let words = el.get_attribute("alt").unwrap_or_default();
+                // The words come out of the source and are written there as they were.
+                el.replace(&words, ContentType::Html);
+            }
             Ok(())
         }));
     rewrite_str(html, settings).ok()
+}
+
+struct Picture {
+    id: String,
+    mime: String,
+    bytes: Vec<u8>,
+}
+
+/// Most mail programs do not show pictures that are written inside the HTML. As parts of their own they do.
+fn take_pictures(html: String, message_id: &str) -> (String, Vec<Picture>) {
+    let mut pictures = vec![];
+    let settings = RewriteStrSettings::new().append_element_content_handler(element!("img[src^='data:']", |el| {
+        let source = el.get_attribute("src").unwrap_or_default();
+        let picture = source.strip_prefix("data:").and_then(|rest| rest.split_once(";base64,"));
+        if let Some((mime, data)) = picture.filter(|(mime, _)| is_mime(mime) && mime.starts_with("image/"))
+            && let Ok(bytes) = BASE64.decode(data)
+        {
+            let id = format!("{}.{message_id}", pictures.len() + 1);
+            el.set_attribute("src", &format!("cid:{id}"))?;
+            pictures.push(Picture { id, mime: mime.to_owned(), bytes });
+        }
+        Ok(())
+    }));
+    match rewrite_str(&html, settings) {
+        Ok(html) => (html, pictures),
+        Err(_) => (html, vec![]),
+    }
 }
 
 #[cfg(test)]
@@ -289,6 +369,60 @@ mod tests {
     #[test]
     fn pictures_get_their_address_back() {
         let html = r#"<p><img alt="a &lt;b&gt;" src="data:image/png;base64,AAAA"><img data-remote-src="https://x.example/a.png?b&amp;c" width="4"></p>"#;
-        assert_eq!(for_sending(html).unwrap(), r#"<p>a &lt;b&gt;<img width="4" src="https://x.example/a.png?b&amp;c"></p>"#);
+        assert_eq!(
+            for_sending(html, Answer::Reply).unwrap(),
+            r#"<p>a &lt;b&gt;<img width="4" src="https://x.example/a.png?b&amp;c"></p>"#
+        );
+        let html = r#"<table data-remote-background="https://x.example/a.png?b&amp;c" style="color:#fff;"></table><p data-remote-background="https://x.example/b"></p>"#;
+        assert_eq!(
+            for_sending(html, Answer::Reply).unwrap(),
+            r#"<table style="color:#fff;background-image:url('https://x.example/a.png?b&amp;c')"></table><p style="background-image:url('https://x.example/b')"></p>"#
+        );
+    }
+
+    #[test]
+    fn a_forwarded_mail_keeps_its_pictures() {
+        let html = r#"<p>Look: <img alt="Shelf" src="data:image/png;base64,iVBORw=="><img src="data:image/gif;base64,R0lG"></p>"#;
+        let html = for_sending(html, Answer::Forward);
+        let original = Quoted { how: Answer::Forward, intro: "Forwarded mail".into(), text: "Look:".into(), html };
+        let file = OutgoingFile { name: "a.txt".into(), mime: "text/plain".into(), bytes: b"a".into() };
+        let mail = Outgoing { original: Some(original), files: vec![file], ..sample() };
+        let raw = build(&mail, Bcc::Left).unwrap();
+        let read = MessageParser::default().parse(&raw).unwrap();
+        let html = read.body_html(0).unwrap();
+        assert!(
+            html.contains(r#"<img alt="Shelf" src="cid:1.one@studio.example"><img src="cid:2.one@studio.example">"#),
+            "{html}"
+        );
+        let parts: Vec<_> = read.attachments().map(|part| (part.content_id(), part.decoded())).collect();
+        assert_eq!(parts[0], (Some("1.one@studio.example"), b"\x89PNG".as_slice().into()));
+        assert_eq!(parts[1], (Some("2.one@studio.example"), b"GIF".as_slice().into()));
+        assert_eq!(parts[2], (None, b"a".as_slice().into()));
+    }
+
+    #[test]
+    fn odd_ids_of_strangers_stay_out_of_the_headers() {
+        let mail = Outgoing {
+            in_reply_to: Some("café@x.example".into()),
+            references: vec!["a@x.example".into(), "b c@x.example".into(), "d".repeat(1000), "e>@x.example".into()],
+            ..sample()
+        };
+        let raw = build(&mail, Bcc::Left).unwrap();
+        assert!(raw.is_ascii());
+        let read = MessageParser::default().parse(&raw).unwrap();
+        assert!(read.in_reply_to().is_none());
+        let references = read.references().unwrap();
+        assert_eq!((references.first(), references.len()), (Some("a@x.example"), 1));
+    }
+
+    #[test]
+    fn only_harmless_links_can_be_clicked() {
+        let html = lines("HTTPS://a.example http://b.example c@d.example");
+        assert_eq!(html.matches("<a href=").count(), 3, "{html}");
+        let html = lines("file://evil.example/a javascript://x/%0aalert(1) ?bcc=c@d.example/");
+        assert!(
+            !html.contains("href=\"file") && !html.contains("href=\"java") && !html.contains("?bcc=c@d.example\">"),
+            "{html}"
+        );
     }
 }

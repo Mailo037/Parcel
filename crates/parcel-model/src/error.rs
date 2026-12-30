@@ -49,6 +49,8 @@ pub enum ErrorCode {
     RecipientInvalid,
     /// The provider refused a recipient.
     RecipientRefused,
+    /// The provider does not send one mail to so many people.
+    TooManyRecipients,
     /// The provider does not let this mailbox send with this address.
     SenderRefused,
     /// The provider does not let other apps send from this mailbox.

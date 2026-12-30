@@ -13,6 +13,13 @@ const ADDRESS = new RegExp(`^(?=[!-~]{1,64}@)[^\\s@<>()\\[\\]:;,"\\\\]+@(?:${LAB
 export const isAddress = (text: string): boolean => ADDRESS.test(text);
 
 const sameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** One mailbox has many spellings: Gmail ignores dots and has two domains, many providers ignore everything after a plus. */
+function mailboxOf(address: string): string {
+  const [, user = address, domain = ""] = /^([^+]*).*@(.*)$/.exec(address.trim().toLowerCase()) ?? [];
+  return /^(gmail|googlemail)\.com$/.test(domain) ? `${user.replaceAll(".", "")}@gmail.com` : `${user}@${domain}`;
+}
+
 const unquote = (text: string) =>
   text
     .trim()
@@ -75,7 +82,10 @@ export function personText({ name, address }: Person): string {
 /** Whether "Reply to all" gets to anybody whom "Reply" leaves out. */
 export function reachesMore(mail: MailRow | Mail, own: readonly string[]): boolean {
   const cc = "cc" in mail ? mail.cc : [];
-  const asked = "reply_to" in mail && mail.reply_to.length > 0 ? mail.reply_to : [mail.from];
-  const answered = [...(mail.outgoing ? mail.to : asked).map((person) => person.address), ...own];
-  return [...mail.to, ...cc].some((person) => !answered.some((address) => sameAddress(address, person.address)));
+  const asked = "reply_to" in mail ? mail.reply_to.filter((person) => isAddress(person.address)) : [];
+  const answered = mail.outgoing ? mail.to : asked.length > 0 ? asked : [mail.from];
+  const mine = new Set(own.map(mailboxOf));
+  return [...mail.to, ...cc].some(
+    ({ address }) => !mine.has(mailboxOf(address)) && !answered.some((person) => sameAddress(person.address, address)),
+  );
 }

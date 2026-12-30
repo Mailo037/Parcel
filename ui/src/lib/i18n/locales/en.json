@@ -416,6 +416,7 @@
   "error.recipient_missing": "Add a recipient first",
   "error.recipient_invalid": "One of the addresses has a mistake in it",
   "error.recipient_refused": "Your provider refused a recipient. Check the address",
+  "error.too_many_recipients": "Your provider does not send one mail to so many people. Send it in smaller groups",
   "error.sender_refused": "Your provider does not let this mailbox send with this address",
   "error.sending_disabled": "Your provider does not let other apps send from this mailbox. Look for SMTP in its settings",
   "error.too_large": "This is too large for your provider. Take a file out or send a link instead",
