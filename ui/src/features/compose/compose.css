@@ -115,6 +115,8 @@
   grid-column: 2;
   top: 100%;
   width: min(380px, 100%);
+  max-height: var(--room, none);
+  overflow-y: auto;
   padding: var(--s2);
   background: var(--raise);
   border-radius: var(--radius);
@@ -327,10 +329,15 @@
 }
 .pick b {
   flex: 0 1 auto;
+  /* The name comes first, and the address keeps what it needs to be recognized. */
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 600;
   white-space: nowrap;
 }
 .pick em {
+  flex: 0 1 auto;
   font-style: normal;
   color: var(--ink2);
   overflow: hidden;
@@ -392,6 +399,41 @@
 }
 .compose .acts .btn {
   flex: none;
+}
+/* A low window has no room for everything at once. There the head scrolls along, and the buttons stay. */
+@media (max-height: 620px) {
+  .compose {
+    height: calc(100% - 32px);
+  }
+  .compose .cpage {
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-bottom: 0;
+  }
+  .compose .cbody {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+  .compose .cbody textarea {
+    flex-basis: 160px;
+  }
+  .compose .acts {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--panel);
+  }
+  /* It lies on the head, so it goes along with it. */
+  .compose .closeb {
+    position: absolute;
+  }
+}
+/* Messages leave the buttons of the open window free. */
+[data-layout="desktop"]:has(.compose[data-open="true"]) .toast {
+  bottom: calc(max(48px, 50% - 320px) + 76px);
+}
+[data-layout="desktop"][data-density="compact"]:has(.compose[data-open="true"]) .toast {
+  bottom: calc(max(36px, 50% - 270px) + 68px);
 }
 .senders {
   width: 320px;
@@ -552,7 +594,7 @@
   position: relative;
 }
 .pcomp .piece button:last-child {
-  width: 34px;
+  width: 44px;
 }
 .pcomp .piece button::after {
   content: "";
@@ -650,6 +692,9 @@
   .goes > .ic {
     display: none;
   }
+}
+[data-layout="phone"][data-density="compact"] .piece button:last-child {
+  width: 38px;
 }
 [data-layout="phone"][data-density="compact"] .goes {
   min-height: 48px;

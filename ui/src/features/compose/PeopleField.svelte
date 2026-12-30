@@ -28,6 +28,9 @@
   let row: HTMLElement;
   let list: HTMLElement;
   let input: HTMLInputElement;
+  let hints: HTMLElement;
+  /** What a screen reader says after somebody came or went. */
+  let said = $state("");
 
   const people = $derived(letter.people[field]);
   const typed = $derived(letter.typed[field]);
@@ -44,7 +47,18 @@
   $effect(() => {
     if (desk.wanted !== field) return;
     desk.wanted = null;
-    input.focus();
+    // A wrong address may be far up in a long list, and the keyboard brings it into sight.
+    const wrong = list.querySelector<HTMLElement>('.piece[data-wrong="true"] > button');
+    (wrong ?? input).focus();
+  });
+
+  // The suggestions end at the edge of the window, and the marked one is always in sight.
+  $effect(() => {
+    const page = open && row.closest(".cpage")?.getBoundingClientRect();
+    if (page) hints.style.setProperty("--room", `${Math.max(150, page.bottom - row.getBoundingClientRect().bottom - 12)}px`);
+  });
+  $effect(() => {
+    if (open) hints.children[marked]?.scrollIntoView({ block: "nearest" });
   });
 
   // Above the keyboard of a phone there is little room for the list, so the field moves to the top.
@@ -82,6 +96,7 @@
   }
 
   function add(more: Person[]) {
+    if (more.length > 0) said = t("compose.added_person", { name: more.map(personName).join(", ") });
     letter.add(field, more);
     letter.typed[field] = "";
     close();
@@ -100,17 +115,21 @@
   }
 
   function paste(event: ClipboardEvent) {
-    const left = typed.slice(0, input.selectionStart ?? 0) + typed.slice(input.selectionEnd ?? 0);
-    const more = parsePeople(event.clipboardData?.getData("text/plain") ?? "");
-    if (left.trim() || !more.some((person) => isAddress(person.address))) return;
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    const left = parsePeople(typed.slice(0, input.selectionStart ?? 0) + typed.slice(input.selectionEnd ?? 0));
+    const more = parsePeople(text);
+    // Whoever is in the middle of an address goes on in the text. A list has people of its own.
+    const goesOn = left.some((person) => !isAddress(person.address)) && more.length < 2;
+    if (goesOn || !more.some((person) => isAddress(person.address))) return;
     event.preventDefault();
-    add(more);
+    add([...left, ...more]);
   }
 
   function remove(person: Person) {
     const pieces = [...list.querySelectorAll<HTMLElement>(".piece > button:first-child")];
     const at = pieces.indexOf(document.activeElement as HTMLElement);
     letter.remove(field, person);
+    said = t("compose.removed_person", { name: personName(person) });
     if (at >= 0) (pieces[at + 1] ?? input).focus();
   }
 
@@ -208,6 +227,7 @@
         aria-expanded={open}
         aria-controls="{id}-list"
         aria-activedescendant={open && marked >= 0 ? `${id}-${marked}` : undefined}
+        aria-describedby="{id}-who"
         aria-invalid={people.some((person) => !isAddress(person.address))}
         data-autofocus={autofocus || undefined}
         data-typed={typed !== ""}
@@ -222,8 +242,10 @@
       />
     </div>
     {@render children?.()}
+    <span class="unseen" id="{id}-who">{people.map(personName).join(", ")}</span>
+    <span class="unseen" aria-live="polite">{said}</span>
   </div>
-  <div class="hints" id="{id}-list" role="listbox" aria-label={t("compose.suggestions")} data-open={open}>
+  <div class="hints" bind:this={hints} id="{id}-list" role="listbox" aria-label={t("compose.suggestions")} data-open={open}>
     {#each found.people as person, index (person.address)}
       <!-- svelte-ignore a11y_click_events_have_key_events (the keys are handled in the field) -->
       <div

@@ -9,9 +9,11 @@
   import Stamp from "$lib/ui/Stamp.svelte";
   import { menuOf, remove } from "./actions";
   import Actions from "./Actions.svelte";
+  import AllPeople from "./AllPeople.svelte";
   import AttachedFiles from "./AttachedFiles.svelte";
   import { fresh } from "./fresh";
-  import { addressed, names } from "./groups";
+  import type { Person } from "$lib/api";
+  import { addressed, FEW, names } from "./groups";
   import MailText from "./MailText.svelte";
   import Original from "./Original.svelte";
   import { outbox } from "./outbox.svelte";
@@ -19,6 +21,9 @@
   import { whenInText } from "./times";
 
   const shown = $derived(outbox.selected === null ? null : outbox.shown);
+  /** The mail whose people are all on screen. */
+  let unfolded = $state<string | null>(null);
+  const some = (people: Person[], key: string) => (unfolded === key ? people : people.slice(0, FEW));
 </script>
 
 <section class="panel read outbox" aria-label={t("mail.open")} data-out={shown?.entry.key !== outbox.selected} {@attach fresh}>
@@ -46,10 +51,20 @@
       <div class="scroll letter" {@attach fadeEdges} {@attach holds(() => menuOf(entry))}>
         <header class="face paper" data-tone={mailbox?.stamp ?? "other"}>
           <div class="who" data-selectable>
-            <strong dir="auto">{names(to)}</strong>
-            {#if to.some((person) => person.name)}<span>{to.map((person) => person.address).join(", ")}</span>{/if}
-            {#if draft?.cc.length}<span dir="auto">{t("schedule.cc_line", { people: addressed(draft.cc) })}</span>{/if}
-            {#if draft?.bcc.length}<span dir="auto">{t("schedule.bcc_line", { people: addressed(draft.bcc) })}</span>{/if}
+            {const cc = $derived(draft?.cc ?? [])}
+            {const bcc = $derived(draft?.bcc ?? [])}
+            {const main = $derived(some(to, entry.key))}
+            <strong dir="auto">{names(main)}</strong>
+            {#if main.some((person) => person.name)}<span>{main.map((person) => person.address).join(", ")}</span>{/if}
+            {#if cc.length}<span dir="auto">{t("schedule.cc_line", { people: addressed(some(cc, entry.key)) })}</span>{/if}
+            {#if bcc.length}<span dir="auto">{t("schedule.bcc_line", { people: addressed(some(bcc, entry.key)) })}</span>{/if}
+            {#if [to, cc, bcc].some((people) => people.length > FEW)}
+              <AllPeople
+                n={to.length + cc.length + bcc.length}
+                open={unfolded === entry.key}
+                onclick={(open) => (unfolded = open ? entry.key : null)}
+              />
+            {/if}
             <span class="via" dir="auto">
               {t("schedule.from", { mailbox: mailbox?.name ?? "", address: mailbox?.address ?? "" })}
             </span>

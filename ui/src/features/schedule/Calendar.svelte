@@ -14,6 +14,13 @@
   }
   let { picker, size, ondone }: Props = $props();
   let grid: HTMLElement;
+  /** The time after a press on one of the two buttons beside it. */
+  let said = $state("");
+
+  function shift(by: 1 | -1) {
+    picker.shift(by);
+    said = picker.text;
+  }
 
   const weeks = $derived(monthWeeks(picker.month));
   const inMonth = (day: Date) => day.getMonth() === picker.month.getMonth();
@@ -81,7 +88,7 @@
     {/each}
   </div>
   <div class="clk">
-    <IconButton icon="down" {size} label={t("when.earlier")} onclick={() => picker.shift(-1)} />
+    <IconButton icon="down" {size} label={t("when.earlier")} onclick={() => shift(-1)} />
     <input
       type="text"
       aria-label={t("when.time")}
@@ -93,6 +100,7 @@
       onblur={() => picker.tidy()}
       onkeydown={enter}
     />
-    <IconButton icon="up" {size} label={t("when.later")} onclick={() => picker.shift(1)} />
+    <IconButton icon="up" {size} label={t("when.later")} onclick={() => shift(1)} />
+    <span class="unseen" aria-live="polite">{said}</span>
   </div>
 </div>

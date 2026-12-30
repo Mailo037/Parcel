@@ -31,7 +31,8 @@ const base64 = (piece: Blob) =>
   new Promise<string>((done, fail) => {
     const reader = new FileReader();
     reader.onload = () => done(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => fail(reader.error);
+    // Moved, deleted or changed since it was chosen.
+    reader.onerror = () => fail(new CallError({ code: "not_found", detail: reader.error?.message }));
     reader.readAsDataURL(piece);
   });
 
@@ -85,6 +86,8 @@ export class Uploads {
     try {
       if (file.id !== null) await detach(file.id);
     } catch (error) {
+      if (file.state === "loading") file.state = "failed";
+      file.error ??= error;
       this.list = [...this.list, file];
       notices.fail(error);
     }
@@ -117,7 +120,7 @@ export class Uploads {
         await uploadPiece({ file: file.id, offset, data: await base64(piece) });
         file.sent = offset + piece.size;
       }
-      file.state = "done";
+      if (!removed()) file.state = "done";
     } catch (error) {
       if (removed()) return;
       file.state = "failed";

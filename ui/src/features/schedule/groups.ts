@@ -33,6 +33,9 @@ export const names = (people: Person[]): string =>
   people.map((person) => person.name || person.address).join(", ") || t("list.no_recipient");
 
 /** With the addresses, for Cc and Bcc that have one line each: "Ana Kovač (ana@kovac.example)". */
+/** So many people are shown before somebody asks for all of them. */
+export const FEW = 3;
+
 export const addressed = (people: Person[]): string =>
   people.map((person) => (person.name ? `${person.name} (${person.address})` : person.address)).join(", ");
 
@@ -67,8 +70,12 @@ export const rowNote = (entry: Entry, now = Date.now()): string =>
 
 /** What a screen reader says for the whole row. */
 export const rowLabel = (entry: Entry, now = Date.now()): string => {
-  const news = entry.kind === "planned" ? stateText(entry.mail, now) : "";
-  return [entry.mail.subject || t("list.no_subject"), news].filter(Boolean).join(", ");
+  const { mail } = entry;
+  const news =
+    entry.kind === "planned"
+      ? stateText(entry.mail, now) || t("schedule.leaves", { when: whenInText(entry.mail.send_at, now) })
+      : rowNote(entry, now);
+  return [t("list.to", { name: names(mail.to) }), mail.subject || t("list.no_subject"), news].join(", ");
 };
 
 /** The row wears a sign, also in the compact view that has no room for the words. */

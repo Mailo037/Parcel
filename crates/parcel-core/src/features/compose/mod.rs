@@ -39,7 +39,7 @@ const TIDY: Duration = Duration::from_secs(300);
 /// A draft that nobody touched for so long goes to the drafts folder, for example because the browser was closed.
 const FORGOTTEN: i64 = 10 * 60_000;
 /// A window in which nobody wrote anything yet can still be open much later, for example on a laptop that slept.
-const UNTOUCHED: i64 = 24 * 60 * 60_000;
+const UNTOUCHED: i64 = 7 * 24 * 60 * 60_000;
 /// How long something thrown away can be brought back.
 const GONE: i64 = 60 * 60_000;
 /// The drafts folder has these too, so they do not need to stay here forever.

@@ -3,6 +3,7 @@ import { getDraft } from "$features/compose/api";
 import { getMail } from "$features/inbox/api";
 import { host, type Draft, type Mail, type Outbox, type ScheduleEvent } from "$lib/api";
 import { dayDistance, t } from "$lib/i18n";
+import { layers } from "$lib/state/layers.svelte";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { errorText, notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
@@ -40,6 +41,8 @@ class OutboxStore {
   readonly #told = new Set<string>();
   #turn = 0;
   #openTurn = 0;
+  /** The keyboard was in the list last, not counting windows above it. */
+  #inList = false;
 
   readonly groups: Group[] = $derived(grouped(this.of(place.account), this.now));
   readonly entries: Entry[] = $derived(this.groups.flatMap((group) => group.entries));
@@ -53,6 +56,10 @@ class OutboxStore {
     host().listen((event) => {
       if (event.kind === "accounts_changed") void this.reload();
       if (event.kind === "feature" && event.name === "schedule") void this.#heard(event.data as ScheduleEvent);
+    });
+    document.addEventListener("focusin", ({ target }) => {
+      if (target instanceof Element && !target.closest('[role="dialog"], [role="alertdialog"], [role="menu"], .toast'))
+        this.#inList = target.closest(".outbox [data-key]") !== null;
     });
     setInterval(() => {
       if (dayDistance(this.now) !== 0) this.now = Date.now();
@@ -92,6 +99,9 @@ class OutboxStore {
       // Drawn folded once, the new rows can unfold.
       void document.body.offsetHeight;
       this.folded = new Set();
+      // A row that moved to another day is drawn anew and has lost the keyboard.
+      if (this.#inList && document.activeElement === document.body && layers.count === 0 && this.selected)
+        rowOf(this.selected)?.focus({ preventScroll: true });
     } catch (error) {
       if (turn !== this.#turn) return;
       this.folded = new Set();
@@ -149,6 +159,8 @@ class OutboxStore {
     if (entry) void this.open(entry);
   }
 }
+
+export const rowOf = (key: string): HTMLElement | null => document.querySelector(`[data-key="${key}"] .hit`);
 
 /** Rows that are not in both lists, or not at the same place and time. */
 function moved(before: Outbox, after: Outbox): Set<string> {

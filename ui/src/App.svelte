@@ -52,6 +52,14 @@
       sidebar.toggle();
       return;
     }
+    // While somebody writes, the same keys take back what was typed.
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !typing(event.target)) {
+      if (notices.toastOpen && notices.toast.undo) {
+        event.preventDefault();
+        notices.undo();
+      }
+      return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target) || layers.count > 0) return;
     for (const feature of features) {
       const act = feature.keys?.[event.key.length === 1 ? event.key.toLowerCase() : event.key];

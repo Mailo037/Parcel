@@ -33,6 +33,8 @@ export class Letter {
   planned: boolean;
   /** Closing has failed before. */
   stuck = false;
+  /** Where the cursor was in the text, so that it stays there when the window changes between desktop and phone. */
+  caret: [number, number] | null = null;
 
   readonly content = $derived<DraftContent>({
     account: this.account,
@@ -45,7 +47,8 @@ export class Letter {
     remind_days: this.remind ? REMIND_DAYS : undefined,
   });
 
-  constructor(draft: Draft, at: number | null = null, planned = false) {
+  /** `intro` stands above the original in a new answer. The engine hears of it with the first save. */
+  constructor(draft: Draft, at: number | null = null, planned = false, intro?: string) {
     this.id = draft.id;
     this.original = draft.original;
     this.account = draft.account;
@@ -59,6 +62,14 @@ export class Letter {
     this.planned = planned;
     this.files = new Uploads(draft.id, draft.files);
     this.saver = new Saver(() => ({ id: this.id, ...this.content }));
+    this.intro ??= intro;
+  }
+
+  /** Forgets a time that has passed. True when it was one. */
+  forgetTime(): boolean {
+    const over = this.at !== null && this.leavesAt === null;
+    if (over) this.at = null;
+    return over;
   }
 
   /** When it goes out. A time that has passed meanwhile means right away. */
@@ -88,9 +99,12 @@ export class Letter {
   }
 
   /** The first thing that keeps it from going out, and the field where it is. */
-  get problem(): { field: Field; code: "recipient_missing" | "recipient_invalid" } | null {
-    if (FIELDS.every((field) => this.all(field).length === 0)) return { field: "to", code: "recipient_missing" };
-    const field = FIELDS.find((name) => this.all(name).some((person) => !isAddress(person.address)));
-    return field ? { field, code: "recipient_invalid" } : null;
+  get problem(): { field: Field; wrong?: Person } | null {
+    if (FIELDS.every((field) => this.all(field).length === 0)) return { field: "to" };
+    for (const field of FIELDS) {
+      const wrong = this.all(field).find((person) => !isAddress(person.address));
+      if (wrong) return { field, wrong };
+    }
+    return null;
   }
 }

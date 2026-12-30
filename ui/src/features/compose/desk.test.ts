@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CallError, use, type Account, type Draft, type ErrorCode } from "$lib/api";
+import { CallError, use, type Account, type Draft, type ErrorCode, type OriginalMail } from "$lib/api";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
@@ -107,6 +107,38 @@ describe("opening", () => {
   });
 });
 
+describe("what is on its way to the window", () => {
+  it("comes once, however often somebody presses", async () => {
+    answers["compose.start"] = draft();
+    const release = hold("compose.start");
+    desk.write({});
+    desk.write({});
+    release();
+    await settle();
+    expect(names()).toEqual(["compose.start"]);
+  });
+
+  it("does not replace the same mail while somebody writes it", async () => {
+    await open();
+    letter().text = "Newer than what the engine has";
+    const same = letter();
+    desk.resume(7, null);
+    await settle();
+    expect([desk.open, letter()]).toEqual([true, same]);
+    expect(names()).toEqual(["compose.get"]);
+  });
+
+  it("writes the lines above the original with the first save", async () => {
+    const ana = { name: "Ana", address: "ana@x.example" };
+    const original: OriginalMail = { how: "reply", from: ana, to: [], subject: "Hi", date: 0, text: "Hello" };
+    await open({ original });
+    expect(letter().intro).toBeTruthy();
+    letter().saver.soon();
+    await vi.advanceTimersByTimeAsync(900);
+    expect(calls.map(([method, params]) => [method, params.original_intro])).toEqual([["compose.save", letter().intro]]);
+  });
+});
+
 describe("saving", () => {
   it("waits for a pause, never runs twice at once, and ends with the newest text", async () => {
     await open();
@@ -173,7 +205,8 @@ describe("closing", () => {
       { name: "Jonas", address: "jonas@x.example" },
       { name: "", address: "half" },
     ]);
-    expect(notices.toast.text).toBe("Saved in drafts");
+    // The time is only in the window. Whoever chose one must know that nothing will leave.
+    expect(notices.toast.text).toBe("Saved in drafts, not scheduled");
     notices.undo();
     await settle();
     expect([desk.open, letter().text, letter().at]).toEqual([true, "Saved", at]);
@@ -210,11 +243,30 @@ describe("closing", () => {
     await settle();
     release();
     await settle();
-    expect(letter().id).toBe(8);
+    expect([letter().id, desk.unfinished]).toEqual([8, true]);
+    expect(notices.toast.text).toBe("“No subject” is not saved yet. No connection. Check your internet");
     refuse = {};
     notices.undo();
     await settle();
-    expect(letter()).toBe(first);
+    expect([letter(), desk.unfinished]).toEqual([first, false]);
+  });
+
+  it("shows a mail that could not be put away as soon as the window is free", async () => {
+    await open();
+    const first = letter();
+    first.text = "First";
+    const release = hold("compose.save");
+    refuse["compose.save"] = "offline";
+    desk.close();
+    answers["compose.start"] = draft({ id: 8 });
+    desk.write({});
+    await settle();
+    release();
+    await settle();
+    refuse = {};
+    desk.close();
+    await settle();
+    expect([desk.open, letter()]).toEqual([true, first]);
   });
 
   it("plans a planned mail again while its time is still ahead", async () => {
@@ -247,7 +299,7 @@ describe("sending", () => {
     letter().add("to", [jonas]);
     letter().typed.cc = "wrong";
     desk.send();
-    expect([desk.wanted, notices.toast.text]).toEqual(["cc", "One of the addresses has a mistake in it"]);
+    expect([desk.wanted, notices.toast.text]).toEqual(["cc", "“wrong” is not a complete address"]);
     expect([desk.open, calls]).toEqual([true, []]);
   });
 
@@ -265,12 +317,34 @@ describe("sending", () => {
     expect([desk.open, letter()]).toEqual([true, mail]);
   });
 
-  it("sends right away when the chosen time has passed", async () => {
+  it("does not send right away by itself when the chosen time has passed", async () => {
     await open({ to: [jonas] });
     letter().at = Date.now() - 1000;
     desk.send();
     await settle();
+    expect([desk.open, letter().at, calls]).toEqual([true, null, []]);
+    expect(notices.toast.text).toBe("The time you chose is over. Pick a new one or send the mail now");
+    desk.send();
+    await settle();
     expect([calls[1], notices.toast.text]).toEqual([["schedule.add", { id: 7 }], "Sent from Personal"]);
+  });
+
+  it("comes back on undo, also when another mail is on its way to the window", async () => {
+    await open({ to: [jonas] });
+    const sent = letter();
+    desk.send();
+    await settle();
+    const release = hold("compose.start");
+    answers["compose.start"] = draft({ id: 8 });
+    desk.write({});
+    await settle();
+    notices.undo();
+    await settle();
+    // The mail is stopped at once, because its time runs out.
+    expect(names().at(-1)).toBe("schedule.take_back");
+    release();
+    await settle();
+    expect([desk.open, letter()]).toEqual([true, sent]);
   });
 
   it("comes back when the engine refuses", async () => {

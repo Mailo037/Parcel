@@ -58,8 +58,8 @@ describe("the folder", () => {
     expect(rowNote(row(), now)).toBe("First words");
     expect(rowNote(failed, now)).toBe("Your provider refused this mail");
     expect(plain(rowNote(row({ kind: "retrying", code: "offline", next: now }), now))).toBe("Next try today, 12:00 PM");
-    expect(rowLabel(row(), now)).toBe("Mail 1");
-    expect(rowLabel(failed, now)).toBe("Mail 1, Your provider refused this mail");
+    expect(plain(rowLabel(row(), now))).toBe("To Ana, Mail 1, Leaves tomorrow, 2:00 PM");
+    expect(rowLabel(failed, now)).toBe("To Ana, Mail 1, Your provider refused this mail");
     expect(plain(rowTime(row(), now))).toBe("2:00 PM");
     expect(rowTime(failed, now)).toBe("Tomorrow");
   });

@@ -6,7 +6,7 @@ import type { MenuGroups } from "$lib/state/menu.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { dismissReminder, pauseMail, planMail, remindAt, removePlanned } from "./api";
 import { needsYou, type Entry } from "./groups";
-import { outbox } from "./outbox.svelte";
+import { outbox, rowOf } from "./outbox.svelte";
 import { quickChoices, whenInText } from "./times";
 import { when } from "./when.svelte";
 
@@ -28,8 +28,6 @@ async function restore(mail: Planned): Promise<void> {
   await planMail(mail.id, over ? null : mail.send_at);
   if (over || needsYou(mail)) await pauseMail(mail.id);
 }
-
-export const rowOf = (key: string): HTMLElement | null => document.querySelector(`[data-key="${key}"] .hit`);
 
 export function edit(mail: Planned): void {
   safely(pauseMail(mail.id).then(() => resume(mail.id, mail.send_at > Date.now() ? mail.send_at : null)));

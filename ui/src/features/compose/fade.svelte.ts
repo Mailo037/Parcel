@@ -12,8 +12,9 @@ export class Fade<T> {
     this.shown = untrack(read);
     $effect(() => {
       const next = read();
-      if (next === untrack(() => this.shown)) return;
-      this.out = true;
+      // Changed back before the old value was gone.
+      this.out = next !== untrack(() => this.shown);
+      if (!untrack(() => this.out)) return;
       const timer = setTimeout(() => {
         this.shown = next;
         this.out = false;

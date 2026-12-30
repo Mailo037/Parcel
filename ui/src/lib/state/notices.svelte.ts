@@ -28,6 +28,15 @@ class Notices {
     clearTimeout(this.#timer);
     this.toast = { text, undo };
     this.toastOpen = true;
+    this.go();
+  }
+
+  /** The message stays as long as somebody points at it or has the keyboard on it. */
+  hold(): void {
+    clearTimeout(this.#timer);
+  }
+  go(): void {
+    clearTimeout(this.#timer);
     this.#timer = setTimeout(() => (this.toastOpen = false), TOAST_TIME);
   }
 

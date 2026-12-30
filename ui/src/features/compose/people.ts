@@ -32,7 +32,17 @@ function parsePiece(piece: string): Person[] {
   if (before !== undefined && inside !== undefined) {
     const name = unquote(before);
     const address = inside.trim();
-    return [{ name: sameAddress(name, address) ? "" : name, address }];
+    if (sameAddress(name, address)) return [{ name: "", address }];
+    const words = /^\s*["']/.test(before) ? [] : name.split(/\s+/);
+    const first = words.findIndex((word) => !isAddress(word));
+    // "eva@x.example Bob <bob@x.example>" are two people.
+    if (first > 0) {
+      const others = words.slice(0, first).map((word) => ({ name: "", address: word }));
+      return [...others, ...parsePiece(`${words.slice(first).join(" ")} <${address}>`)];
+    }
+    // Nobody may be left out without a word, so this has to be corrected.
+    if (words.some(isAddress)) return [{ name: "", address: piece }];
+    return [{ name, address }];
   }
   // Only addresses with spaces between them are several people. Any other space is a mistake, and guessing would reach a stranger.
   const words = piece.split(/\s+/);
@@ -44,7 +54,8 @@ function parsePiece(piece: string): Person[] {
 export function parsePeople(text: string): Person[] {
   const pieces = text.replace(LAST_NAME_FIRST, '$1"$2"').match(PIECE) ?? [];
   const people = pieces
-    .map((piece) => piece.trim())
+    // An address in angle brackets ends a person, also when only a space follows.
+    .flatMap((piece) => piece.trim().split(/(?<=<[^<>]*>)\s+/))
     .filter(Boolean)
     .flatMap(parsePiece)
     .filter((person) => person.name || person.address);
@@ -76,7 +87,7 @@ export const personName = (person: Person): string => person.name || person.addr
 /** The way `parsePeople` reads it again. */
 export function personText({ name, address }: Person): string {
   if (!name) return address;
-  return `${/[,;<>@"\\]/.test(name) ? `"${name.replace(/["\\]/g, "\\$&")}"` : name} <${address}>`;
+  return `${/[,;<>@"\\،؛，；、]/.test(name) ? `"${name.replace(/["\\]/g, "\\$&")}"` : name} <${address}>`;
 }
 
 /** Whether "Reply to all" gets to anybody whom "Reply" leaves out. */

@@ -30,7 +30,8 @@ export class CallError extends Error {
 
   static from(value: unknown): CallError {
     if (value instanceof CallError) return value;
-    if (typeof value === "object" && value !== null && "code" in value) return new CallError(value as ApiError);
+    if (typeof value === "object" && value !== null && "code" in value && typeof value.code === "string")
+      return new CallError(value as ApiError);
     return new CallError({ code: "internal", detail: String(value) });
   }
 }

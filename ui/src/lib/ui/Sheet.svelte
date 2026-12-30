@@ -26,6 +26,9 @@
     return layers.push(() => onclose(), el);
   });
 
+  /** The second half of a double click on whatever opened the sheet does not close it again. */
+  const beside = (event: MouseEvent) => event.detail < 2 && onclose();
+
   /** Tab stays inside the sheet, because everything behind it is out of reach. */
   function round(event: KeyboardEvent) {
     if (event.key !== "Tab" || !el) return;
@@ -40,7 +43,7 @@
   }
 </script>
 
-<button class="dim over" data-open={open} style:z-index={34 + depth * 2} tabindex="-1" aria-hidden="true" onclick={onclose}></button>
+<button class="dim over" data-open={open} style:z-index={34 + depth * 2} tabindex="-1" aria-hidden="true" onclick={beside}></button>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   bind:this={el}

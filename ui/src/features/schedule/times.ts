@@ -38,11 +38,24 @@ const plainDigits = (typed: string): string =>
   });
 const bare = (words: string): string => words.replace(/[^\p{L}\p{M}]/gu, "").toLowerCase();
 
-/** What the language and people in general call the part of the day around an hour: "PM", "pm", "p", "下午". */
+/** What the language and people in general call the part of the day around an hour: "PM", "p", "in the evening", "下午". */
 function dayParts(hour: number, code: string): string[] {
-  const parts = new Intl.DateTimeFormat(code, { timeStyle: "short", hour12: true }).formatToParts(new Date(2027, 0, 1, hour));
-  const own = parts.find((part) => part.type === "dayPeriod")?.value ?? "";
-  return [bare(own), ...(hour < 12 ? ["am", "a"] : ["pm", "p"])];
+  const ways: Intl.DateTimeFormatOptions[] = [
+    { timeStyle: "short", hour12: true },
+    { hour: "numeric", hour12: true, dayPeriod: "long" },
+  ];
+  const own = ways.map((way) => {
+    const parts = new Intl.DateTimeFormat(code, way).formatToParts(new Date(2027, 0, 1, hour));
+    return bare(parts.find((part) => part.type === "dayPeriod")?.value ?? "");
+  });
+  return [...own, ...(hour < 12 ? ["am", "a"] : ["pm", "p"])];
+}
+
+/** Words that only say that this is a time: "14 h", "8 Uhr", "2点30分". */
+function unitWords(code: string): string[] {
+  const parts = new Intl.DateTimeFormat(code, { hour: "numeric", hour12: false }).formatToParts(new Date(2027, 0, 1, 9));
+  const own = parts.filter((part) => part.type === "literal").map((part) => bare(part.value));
+  return [...own, "uhr", "hrs", "kl", "h", "点", "點", "分", "時", "时", "시", "분"].filter(Boolean);
 }
 
 export interface Clock {
@@ -56,10 +69,15 @@ export function parseTime(typed: string, code = language()): Clock | null {
   if (!found) return null;
   let hour = Number(found[2]);
   const minute = Number(found[3] ?? 0);
-  const words = bare(found[1]! + found[4]!);
+  const units = unitWords(code);
+  const words = [found[1]!, ...found[4]!.split(/\s+/)]
+    .map((word) => units.reduce((left, unit) => (left === unit || /[^\p{ASCII}]/u.test(unit) ? left.replace(unit, "") : left), bare(word)))
+    .join("");
   if (words && hour >= 1 && hour <= 12) {
-    const half = [0, 12].map((offset) => (hour % 12) + offset);
-    hour = half.find((candidate) => dayParts(candidate, code).includes(words)) ?? hour;
+    const half = [0, 12].map((offset) => (hour % 12) + offset).find((candidate) => dayParts(candidate, code).includes(words));
+    // "8" with a word that Parcel does not know can be in the morning or in the evening.
+    if (half === undefined) return null;
+    hour = half;
   }
   return hour < 24 && minute < 60 ? { hour, minute } : null;
 }

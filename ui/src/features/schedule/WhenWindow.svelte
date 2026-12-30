@@ -54,9 +54,12 @@
       <RunningNote />
     </div>
     <Calendar {picker} size="sm" ondone={() => when.choose(picker.at)} />
+    <!-- The window where a mail is written has a button of its own that really plans it. -->
     <Button kind="main" onclick={() => when.choose(picker.at)}>
       <span aria-live={picker.late ? "assertive" : "off"}>
-        {picker.late ? t("when.over") : t("when.schedule_for", { when: whenInText(picker.at) })}
+        {picker.late
+          ? t("when.over")
+          : t(when.question?.mode === "move" ? "when.schedule_for" : "when.choose", { when: whenInText(picker.at) })}
       </span>
     </Button>
   {/if}

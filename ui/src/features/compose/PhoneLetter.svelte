@@ -53,7 +53,12 @@
 </script>
 
 <header class="phd slim">
-  <IconButton look="pib" icon="x" label={t("compose.close")} onclick={() => desk.close()} />
+  <IconButton
+    look="pib"
+    icon="x"
+    label={t(letter.planned && letter.at !== null ? "compose.close_planned" : "compose.close")}
+    onclick={() => desk.close()}
+  />
   <h1>{t("compose.title")}</h1>
   <FilePicker {letter} look="pib" />
 </header>
@@ -83,7 +88,7 @@
     <Icon name="clock" />
     <span>
       <em>{t("compose.goes_out")}</em>
-      <b data-out={time.out}>{time.shown === null ? t("compose.right_away") : whenLabel(time.shown)}</b>
+      <b data-out={time.out}>{time.shown === null ? t("compose.right_away") : whenLabel(time.shown, desk.now)}</b>
     </span>
     <Icon name="right" />
   </button>

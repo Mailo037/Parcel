@@ -11,7 +11,9 @@
   import Stamp from "$lib/ui/Stamp.svelte";
   import { menuOf } from "./actions";
   import Actions from "./Actions.svelte";
+  import AllPeople from "./AllPeople.svelte";
   import AttachedFiles from "./AttachedFiles.svelte";
+  import { FEW } from "./groups";
   import MailText from "./MailText.svelte";
   import Original from "./Original.svelte";
   import { outbox } from "./outbox.svelte";
@@ -19,6 +21,8 @@
   import { whenInText } from "./times";
 
   const shown = $derived(outbox.shown);
+  /** The mail whose people are all on screen. */
+  let unfolded = $state<string | null>(null);
   let el: HTMLElement;
 
   $effect(() => {
@@ -59,14 +63,20 @@
               <div>
                 <span>{line.label}</span>
                 <p>
-                  {#each line.people as person, index (index)}
+                  {#each unfolded === entry.key ? line.people : line.people.slice(0, FEW) as person, index (index)}
                     {const [user, server] = $derived(splitAddress(person.address))}
-                    <b dir="auto">{person.name || person.address}</b>
-                    {#if person.name}<em><i>{user}</i><wbr /><i>{server}</i></em>{/if}
+                    <span class="one">
+                      <b dir="auto">{person.name || person.address}</b>
+                      {#if person.name}<em><i>{user}</i><wbr /><i>{server}</i></em>{/if}
+                    </span>
                   {/each}
                 </p>
               </div>
             {/each}
+            {#if lines.some((line) => line.people.length > FEW)}
+              {const n = $derived(lines.slice(1).reduce((sum, line) => sum + line.people.length, 0))}
+              <AllPeople {n} open={unfolded === entry.key} onclick={(open) => (unfolded = open ? entry.key : null)} />
+            {/if}
             <div class="post"><span class="pst"><Stamp stamp={mailbox?.stamp ?? "other"} /></span><Postmark date={at} /></div>
           </div>
           {#if entry.kind === "planned"}

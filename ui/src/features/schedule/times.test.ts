@@ -67,6 +67,24 @@ describe("typed times", () => {
     ["14:30 pm", 14, 30],
   ])("%s", (typed, hour, minute) => expect(parseTime(typed, "en")).toEqual({ hour, minute }));
 
+  it.each([
+    ["zh", "下午2点30分", 14, 30],
+    ["zh", "2点", 2, 0],
+    ["ja", "午後2時30分", 14, 30],
+    ["ko", "오후 2시 30분", 14, 30],
+    ["de", "8 Uhr", 8, 0],
+    ["de", "8 Uhr abends", 20, 0],
+    ["fr", "2h30", 2, 30],
+    ["fr", "9 h", 9, 0],
+    ["en", "8 in the evening", 20, 0],
+    ["da", "kl. 9", 9, 0],
+  ])("in %s: %s", (code, typed, hour, minute) => expect(parseTime(typed, code)).toEqual({ hour, minute }));
+
+  it("does not guess the half of the day", () => {
+    expect(parseTime("8 dinner", "en")).toBeNull();
+    expect(parseTime("20 dinner", "en")).toEqual({ hour: 20, minute: 0 });
+  });
+
   it.each(["", "abc", "25:00", "24:00", "14:60", "14:3", "12345", "7:30:00"])("%s is none", (typed) =>
     expect(parseTime(typed, "en")).toBeNull(),
   );

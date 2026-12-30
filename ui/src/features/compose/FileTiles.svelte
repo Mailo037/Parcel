@@ -4,9 +4,19 @@
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import { fold } from "./motion";
-  import type { Uploads } from "./uploads.svelte";
+  import type { Upload, Uploads } from "./uploads.svelte";
 
   let { files }: { files: Uploads } = $props();
+
+  function remove(event: MouseEvent & { currentTarget: HTMLElement }, file: Upload) {
+    // Whoever works with the keyboard goes on with the next file, or in the text.
+    if (event.detail === 0) {
+      const tile = event.currentTarget.closest(".file")!;
+      const next = (tile.nextElementSibling ?? tile.previousElementSibling)?.querySelector<HTMLElement>("button:last-child");
+      (next ?? tile.closest(".cpage")?.querySelector("textarea"))?.focus();
+    }
+    void files.remove(file);
+  }
 </script>
 
 {#if files.list.length > 0}
@@ -27,7 +37,7 @@
         {#if failed}
           <IconButton size="sm" icon="refresh" label={t("compose.retry_file", { name: file.name })} onclick={() => files.retry(file)} />
         {/if}
-        <IconButton size="sm" icon="x" label={t("compose.remove_file", { name: file.name })} onclick={() => files.remove(file)} />
+        <IconButton size="sm" icon="x" label={t("compose.remove_file", { name: file.name })} onclick={(event) => remove(event, file)} />
       </div>
     {/each}
   </div>

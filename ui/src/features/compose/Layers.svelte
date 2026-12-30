@@ -2,6 +2,7 @@
   import { t } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
+  import { notices } from "$lib/state/notices.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Sheet from "$lib/ui/Sheet.svelte";
@@ -23,6 +24,13 @@
     if (!letter || !desk.open) return;
     void letter.content;
     letter.saver.soon();
+  });
+
+  // Looks at the clock while a mail is open: a chosen time can pass, and "Tomorrow" becomes "Today".
+  $effect(() => {
+    if (!desk.open) return;
+    const timer = setInterval(() => desk.timeIsOver(), 15_000);
+    return () => clearInterval(timer);
   });
 
   // The mailbox may be removed while somebody writes from it.
@@ -61,12 +69,21 @@
     dragging = false;
     if (!holdsFiles(event)) return;
     event.preventDefault();
-    letter?.files.add([...event.dataTransfer!.files]);
+    const items = [...event.dataTransfer!.items].filter((item) => item.kind === "file");
+    // A folder looks like a file until somebody reads it.
+    const isFolder = (item: DataTransferItem) => item.webkitGetAsEntry()?.isDirectory ?? false;
+    letter?.files.add(items.flatMap((item) => (isFolder(item) ? [] : (item.getAsFile() ?? []))));
+    if (items.some(isFolder)) notices.say(t("compose.no_folders"));
+  }
+
+  function stay(event: BeforeUnloadEvent) {
+    if (desk.unfinished) event.preventDefault();
   }
 </script>
 
 <svelte:window
   onpagehide={saveNow}
+  onbeforeunload={stay}
   ondragover={dragOver}
   ondragleave={(event) => event.relatedTarget === null && (dragging = false)}
   ondrop={drop}

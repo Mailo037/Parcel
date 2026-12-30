@@ -12,11 +12,11 @@
   import { fadeEdges } from "$lib/ui/scroll";
   import Stamp from "$lib/ui/Stamp.svelte";
   import Swap from "$lib/ui/Swap.svelte";
-  import { changeTime, edit, menuOf, remove, rowOf, stopWaiting, writeAgain } from "./actions";
+  import { changeTime, edit, menuOf, remove, stopWaiting, writeAgain } from "./actions";
   import { fresh } from "./fresh";
   import { failed, names, rowLabel, rowNote, rowTime, troubled } from "./groups";
   import ListEnd from "./ListEnd.svelte";
-  import { outbox } from "./outbox.svelte";
+  import { outbox, rowOf } from "./outbox.svelte";
 
   const account = $derived(place.account ? mailboxes.get(place.account) : undefined);
   const title = $derived(account ? t("list.in_mailbox", { folder: t("folder.scheduled"), mailbox: account.name }) : t("folder.scheduled"));

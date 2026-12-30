@@ -30,7 +30,13 @@ describe("reading people", () => {
     ["a@x.example، b@x.example；c@x.example、d@x.example", ["a", "b", "c", "d"].map((name) => person(`${name}@x.example`))],
     ["Jonas@Example.com, jonas@example.com, JONAS@EXAMPLE.COM", [person("Jonas@Example.com")]],
     ["joerg@müller.example", [person("joerg@müller.example")]],
+    // Copied from a page that left out the commas.
+    ["Jonas Weber <jonas@example.com> Ana <ana@x.example>", [jonas, person("ana@x.example", "Ana")]],
+    ["a@x.example Jonas Weber <jonas@example.com>", [person("a@x.example"), jonas]],
+    ['"a@x.example" <jonas@example.com>', [person("jonas@example.com", "a@x.example")]],
     // What cannot be understood stays as it is, so that the person sees it.
+    ["Jonas a@x.example <jonas@example.com>", [person("Jonas a@x.example <jonas@example.com>")]],
+    ["a@x.example <jonas@example.com>", [person("a@x.example <jonas@example.com>")]],
     ["Jonas", [person("Jonas")]],
     ["jonas weber@example.com", [person("jonas weber@example.com")]],
     ["Jonas <>, Ana <>", [person("", "Jonas"), person("", "Ana")]],
@@ -38,7 +44,13 @@ describe("reading people", () => {
   ])("%j", (text, people) => expect(parsePeople(text)).toEqual(people));
 
   it("reads again what it wrote", () => {
-    for (const each of [jonas, person("a@x.example"), person("w@x.example", "Weber, Jonas"), person("w@x.example", 'Jonas "Jo" \\ Weber')])
+    for (const each of [
+      jonas,
+      person("a@x.example"),
+      person("w@x.example", "Weber, Jonas"),
+      person("w@x.example", 'Jonas "Jo" \\ Weber'),
+      person("w@x.example", "山田、太郎"),
+    ])
       expect(parsePeople(personText(each))).toEqual([each]);
   });
 

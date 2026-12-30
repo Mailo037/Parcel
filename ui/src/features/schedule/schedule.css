@@ -218,7 +218,7 @@
   font-size: 16px;
 }
 .pplan .day {
-  height: 42px;
+  height: 44px;
   border-radius: var(--radius);
 }
 .pplan .day:hover:not(:disabled, [data-on="true"]) {
@@ -254,6 +254,34 @@
 }
 
 /* The folder. The rows and the reader are the ones of the inbox. */
+.outbox .who strong,
+.outbox .who span {
+  overflow-wrap: anywhere;
+}
+.everybody {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-inline-start: calc(var(--s2) * -1);
+  padding-inline: var(--s2);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink2);
+  transition: background var(--fast) var(--ease);
+}
+.everybody:hover {
+  background: var(--on-p);
+}
+.everybody .ic {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--slow) var(--ease);
+}
+.everybody[aria-expanded="true"] .ic {
+  transform: rotate(180deg);
+}
 .fresh > * {
   opacity: 0;
 }
@@ -278,7 +306,7 @@
   fill: none;
 }
 .outbox .ico.state[data-failed="true"],
-.outbox .l3[data-failed="true"] {
+.outbox .l3[data-failed="true"] > span {
   color: var(--danger);
 }
 .planned-note {
@@ -318,9 +346,14 @@
 .pread.outbox .pfoot {
   flex-wrap: wrap;
 }
-.pletter .label p em + b {
-  display: inline-block;
+.pletter .label .one {
+  display: block;
+}
+.pletter .label .one + .one {
   margin-top: var(--s1);
+}
+.pletter .everybody {
+  min-height: 44px;
 }
 
 [data-layout="phone"][data-density="compact"] .pplan {

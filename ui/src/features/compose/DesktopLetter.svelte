@@ -38,7 +38,7 @@
         data-out={sender.out}
         onclick={pickSender}
       >
-        <b dir="auto">{mailbox?.name}</b><em>{mailbox?.address}</em><Icon name="down" />
+        <b dir="auto">{mailbox?.name}</b><em dir="ltr">{mailbox?.address}</em><Icon name="down" />
       </button>
     </div>
     <Fields {letter} />
@@ -60,8 +60,13 @@
   <Toggle on={letter.remind} label={t("compose.remind", { n: REMIND_DAYS })} onchange={(on) => (letter.remind = on)} />
   <span class="gap"></span>
   <Button icon="clock" aria-haspopup="dialog" data-out={time.out} onclick={pickTime}>
-    {time.shown === null ? t("compose.later") : whenLabel(time.shown)}
+    {time.shown === null ? t("compose.later") : whenLabel(time.shown, desk.now)}
   </Button>
   <SendButton {letter} />
 </footer>
-<IconButton look="ib closeb" icon="x" label={t("compose.close")} onclick={() => desk.close()} />
+<IconButton
+  look="ib closeb"
+  icon="x"
+  label={t(letter.planned && letter.at !== null ? "compose.close_planned" : "compose.close")}
+  onclick={() => desk.close()}
+/>
