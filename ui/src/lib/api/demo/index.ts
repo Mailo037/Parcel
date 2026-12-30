@@ -1,0 +1,47 @@
+import type { Bridge } from "../bridge";
+import { CallError } from "../bridge";
+import type { Event } from "../types.gen";
+
+export type DemoCall = (params: never) => unknown;
+export interface Demo {
+  /** Answers by method name, for example `mail.list`. */
+  calls: Record<string, DemoCall>;
+}
+
+const listeners = new Set<(event: Event) => void>();
+
+/** For the demo files of features: tells the interface about a change, as the real engine would. */
+export const emit = (event: Event): void => listeners.forEach((listener) => listener(event));
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+/**
+ * A pretended mail engine in the browser. It answers the same calls as the real one, from memory.
+ * A feature that needs sample answers puts them into its own `demo.ts` and exports `demo`.
+ */
+export async function demoBridge(): Promise<Bridge> {
+  const files = import.meta.glob<{ demo: Demo }>("/src/features/*/demo.ts");
+  const parts = await Promise.all(Object.values(files).map((load) => load()));
+  const calls = Object.assign({}, ...parts.map((part) => part.demo.calls)) as Record<string, DemoCall>;
+  const platform = new URLSearchParams(location.search).get("platform");
+  return {
+    platform: platform === "windows" || platform === "android" ? platform : "web",
+    async call(method, params) {
+      const answer = calls[method];
+      if (!answer) throw new CallError({ code: "not_found", detail: `the demo has no ${method}` });
+      await wait(20);
+      // A real engine never hands out its own objects either.
+      return structuredClone(await answer(params as never)) ?? null;
+    },
+    listen(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    openLink(url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+      return Promise.resolve();
+    },
+    saveFile: () => wait(200),
+    window: platform === "windows" ? { minimize() {}, toggleMaximize() {}, close() {} } : undefined,
+  };
+}

@@ -1,0 +1,16 @@
+/target
+node_modules
+/ui/dist
+/native/gen/schemas
+/native/gen/android
+/data
+.env
+.env.*
+*.keystore
+*.jks
+*.pfx
+test-results
+playwright-report
+.DS_Store
+/shots
+/target-native

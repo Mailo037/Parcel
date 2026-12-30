@@ -1,0 +1,148 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use parcel_model::{ApiError, ApiResult, Call, Event};
+use serde_json::Value;
+use tokio::sync::broadcast;
+
+use crate::features::{self, Feature};
+use crate::{Db, SecretStore};
+
+/// What the engine needs to know about the place where it runs.
+pub struct Config {
+    /// Folder for the database. It is created when it is missing.
+    pub data_dir: PathBuf,
+    pub secrets: Arc<dyn SecretStore>,
+    pub platform: Platform,
+    pub oauth: OauthClients,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Platform {
+    /// Windows, macOS or Linux.
+    Desktop,
+    /// Android. Proton Mail Bridge cannot run here.
+    Phone,
+    /// The server behind the website.
+    Server,
+}
+
+/// Client IDs for the sign-in pages of Google and Microsoft. Without them only passwords work.
+#[derive(Debug, Clone, Default)]
+pub struct OauthClients {
+    pub google: Option<OauthClient>,
+    pub microsoft: Option<OauthClient>,
+    /// Address the sign-in page returns to. The website sets its own `https://…/oauth/callback`.
+    /// Left out, the engine listens on this computer for the answer.
+    pub redirect: Option<String>,
+}
+
+#[derive(Clone)]
+pub struct OauthClient {
+    pub id: String,
+    /// Google hands one out for desktop apps too, but does not treat it as a secret there.
+    pub secret: Option<String>,
+}
+
+impl std::fmt::Debug for OauthClient {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OauthClient").field("id", &self.id).finish_non_exhaustive()
+    }
+}
+
+/// A file from a mail, ready to be saved.
+#[derive(Debug, Clone)]
+pub struct FileContent {
+    pub name: String,
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+
+/// What every feature can use. Cheap to clone.
+#[derive(Clone)]
+pub struct Context {
+    pub db: Db,
+    pub secrets: Arc<dyn SecretStore>,
+    pub platform: Platform,
+    pub oauth: Arc<OauthClients>,
+    events: broadcast::Sender<Event>,
+}
+
+impl Context {
+    /// Tells the interface that something changed.
+    pub fn emit(&self, event: Event) {
+        // Nobody listening is fine.
+        let _ = self.events.send(event);
+    }
+
+    pub fn events(&self) -> broadcast::Receiver<Event> {
+        self.events.subscribe()
+    }
+}
+
+/// The mail engine. Clone it freely, all clones are the same engine.
+#[derive(Clone)]
+pub struct Engine {
+    context: Context,
+    features: Arc<Vec<Arc<dyn Feature>>>,
+}
+
+impl Engine {
+    /// Opens the database, brings it up to date and starts the background work of all features.
+    pub async fn open(config: Config) -> ApiResult<Self> {
+        tokio::fs::create_dir_all(&config.data_dir).await.map_err(ApiError::storage)?;
+        let db = Db::open(&config.data_dir.join("parcel.db"))?;
+        let context = Context {
+            db,
+            secrets: config.secrets,
+            platform: config.platform,
+            oauth: Arc::new(config.oauth),
+            events: broadcast::channel(256).0,
+        };
+        let features = features::all(&context);
+        for feature in &features {
+            context.db.migrate(feature.name(), feature.migrations())?;
+        }
+        for feature in &features {
+            feature.start().await?;
+        }
+        Ok(Self { context, features: Arc::new(features) })
+    }
+
+    /// Answers one call from the interface. `mail.list` goes to the feature `mail` as `list`.
+    pub async fn call(&self, call: Call) -> ApiResult<Value> {
+        let (name, method) =
+            call.method.split_once('.').ok_or_else(|| ApiError::bad_request(format!("no such method: {}", call.method)))?;
+        let feature = self
+            .features
+            .iter()
+            .find(|feature| feature.name() == name)
+            .ok_or_else(|| ApiError::not_found(format!("no such feature: {name}")))?;
+        let result = feature.call(method, call.params).await;
+        if let Err(error) = &result {
+            tracing::warn!(method = %call.method, %error, "call failed");
+        }
+        result
+    }
+
+    /// The content of a file in a mail. It does not travel through [`Engine::call`], because it can be large.
+    pub async fn file(&self, mail: i64, part: u32) -> ApiResult<FileContent> {
+        for feature in self.features.iter() {
+            if let Some(file) = feature.file(mail, part).await? {
+                return Ok(file);
+            }
+        }
+        Err(ApiError::not_found("no such file"))
+    }
+
+    pub fn events(&self) -> broadcast::Receiver<Event> {
+        self.context.events()
+    }
+
+    /// Stops the background work and closes connections. Call it before the process ends.
+    pub async fn stop(&self) {
+        for feature in self.features.iter() {
+            feature.stop().await;
+        }
+    }
+}

@@ -1,0 +1,185 @@
+/* All colours, sizes and times. Components use only these. DESIGN.md explains them. */
+@property --ft {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fb {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.app {
+  --radius: 16px;
+  --radius-sm: 8px;
+  --radius-lg: 26px;
+  --radius-bar: 32px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --fast: 160ms;
+  --slow: 240ms;
+  --font: "Figtree Variable", "Segoe UI", system-ui, sans-serif;
+  --t-sm: 13px;
+  --t: 15px;
+  --t-lg: 16px;
+  --t-h: 24px;
+  --t-xl: 28px;
+}
+.app[data-theme="light"] {
+  --ground: #c8d6ee;
+  --panel: #f6f9fe;
+  --bar: #ffffff;
+  --raise: #e0e8f7;
+  --raise2: #cfdbf1;
+  --field: #ffffff;
+  --soft: #e6edfa;
+  --rgb: 13, 28, 62;
+  --t2: 0.82;
+  --t3: 0.7;
+  --t4: 0.22;
+  --accent: #2350c8;
+  --accent-up: #1b41a8;
+  --on-accent: #ffffff;
+  --accent-ink: #1b41a8;
+  --mark: #c3d5fb;
+  --nav: #d9e4f8;
+  --nav-on: #ffffff;
+  --nav-ink: #1b41a8;
+  --head: #2350c8;
+  --head2: #1a3fa4;
+  --on-head: #ffffff;
+  --on-head2: #d5e0ff;
+  --on-p: rgba(255, 255, 255, 0.42);
+  --danger: #b0303a;
+  --danger-up: #942831;
+  --danger-soft: #f2dde1;
+  --on-danger: #ffffff;
+  --dim: rgba(13, 24, 58, 0.5);
+  --veil: rgba(13, 24, 58, 0.14);
+}
+.app[data-theme="dark"] {
+  --ground: #0b1220;
+  --panel: #141d30;
+  --bar: #18233a;
+  --raise: #1f2b46;
+  --raise2: #2a3959;
+  --field: #22304e;
+  --soft: #18233a;
+  --rgb: 228, 236, 252;
+  --t2: 0.8;
+  --t3: 0.62;
+  --t4: 0.22;
+  --accent: #82abff;
+  --accent-up: #a0c0ff;
+  --on-accent: #0b1734;
+  --accent-ink: #d5e2ff;
+  --mark: #2f4577;
+  --nav: #243353;
+  --nav-on: #3b568f;
+  --nav-ink: #ffffff;
+  --head: #1a2f66;
+  --head2: #2a4384;
+  --on-head: #eef3ff;
+  --on-head2: #b4c6f2;
+  --on-p: rgba(255, 255, 255, 0.1);
+  --danger: #f28d95;
+  --danger-up: #f6a8ae;
+  --danger-soft: #3b2635;
+  --on-danger: #2b0d11;
+  --dim: rgba(4, 8, 18, 0.62);
+  --veil: rgba(4, 8, 18, 0.4);
+}
+[data-tone="home"] {
+  --p: #9cc8ff;
+  --m: #5b9bea;
+  --k: #17336e;
+  --w: #f4f9ff;
+}
+[data-tone="private"] {
+  --p: #8adfe8;
+  --m: #46b5c6;
+  --k: #10405c;
+  --w: #effcfd;
+}
+[data-tone="studio"] {
+  --p: #c5bcff;
+  --m: #9384f0;
+  --k: #2a2370;
+  --w: #f6f4ff;
+}
+[data-tone="club"] {
+  --p: #c7d6ee;
+  --m: #7f9ccb;
+  --k: #1e3a69;
+  --w: #f7faff;
+}
+[data-tone="other"] {
+  --p: #b4c6ff;
+  --m: #7d97ee;
+  --k: #1d2f74;
+  --w: #f4f7ff;
+}
+/* The big paper areas are calmer in the dark. The stamps keep their colours. */
+[data-theme="dark"] .paper[data-tone="home"] {
+  --p: #234377;
+}
+[data-theme="dark"] .paper[data-tone="private"] {
+  --p: #17505f;
+}
+[data-theme="dark"] .paper[data-tone="studio"] {
+  --p: #413a86;
+}
+[data-theme="dark"] .paper[data-tone="club"] {
+  --p: #35496e;
+}
+[data-theme="dark"] .paper[data-tone="other"] {
+  --p: #33457f;
+}
+.app {
+  /* 1 for left-to-right, -1 for right-to-left. Multiply sideways movements with it. */
+  --dir: 1;
+  --ink: rgb(var(--rgb));
+  --ink2: rgba(var(--rgb), var(--t2));
+  --ink3: rgba(var(--rgb), var(--t3));
+  --ink4: rgba(var(--rgb), var(--t4));
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 var(--t)/1.45 var(--font);
+  outline: 0;
+  transition:
+    background var(--slow) var(--ease),
+    color var(--slow) var(--ease);
+  -webkit-font-smoothing: antialiased;
+}
+.app[dir="rtl"] {
+  --dir: -1;
+}
+.app[data-layout="phone"] {
+  --t: 16px;
+  --t-sm: 13px;
+  /* Room for the status bar of the phone. */
+  --sb: max(12px, var(--safe-top, env(safe-area-inset-top, 0px)));
+  background: var(--head);
+}
+.app[data-layout="phone"][data-density="compact"] {
+  --t: 15px;
+  --radius-lg: 22px;
+}
+.app[data-layout="desktop"][data-density="compact"] {
+  --t: 14px;
+  --t-lg: 15px;
+  --t-h: 20px;
+  --t-xl: 23px;
+}

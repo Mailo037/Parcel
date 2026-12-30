@@ -1,0 +1,40 @@
+{
+  "name": "parcel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "demo": "vite --mode demo",
+    "build": "vite build",
+    "build:demo": "vite build --mode demo",
+    "check": "svelte-check --tsconfig ui/tsconfig.json --fail-on-warnings",
+    "lint": "prettier --check ui scripts *.json *.ts && node scripts/check-locales.mjs && node scripts/check-styles.mjs",
+    "format": "prettier --write ui scripts *.json *.ts",
+    "test": "vitest run",
+    "tauri": "tauri",
+    "shots": "node scripts/shots.cjs"
+  },
+  "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-opener": "^2.7.3"
+  }
+}

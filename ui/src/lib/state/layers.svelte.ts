@@ -1,0 +1,43 @@
+import { tick } from "svelte";
+
+interface Layer {
+  close: () => void;
+  before: Element | null;
+}
+
+/**
+ * Everything that lies on top of the screen: sheets, menus, an open mail on the phone.
+ * Escape and the back button of the phone always close the topmost one.
+ */
+class Layers {
+  #stack: Layer[] = [];
+  count = $state(0);
+
+  /** Registers an open layer and moves the keyboard into it. Returns what to do when it closes. */
+  push(close: () => void, el?: HTMLElement): () => void {
+    const layer: Layer = { close, before: document.activeElement };
+    this.#stack.push(layer);
+    this.count = this.#stack.length;
+    if (el) {
+      void tick().then(() => {
+        const first =
+          el.querySelector<HTMLElement>("[data-autofocus]") ?? el.querySelector<HTMLElement>("input:not(:disabled), button:not(:disabled)");
+        first?.focus({ preventScroll: true });
+      });
+    }
+    return () => {
+      this.#stack = this.#stack.filter((other) => other !== layer);
+      this.count = this.#stack.length;
+      if (layer.before instanceof HTMLElement && layer.before.isConnected) layer.before.focus({ preventScroll: true });
+    };
+  }
+
+  /** Closes the topmost layer. Returns false when there is none. */
+  closeTop(): boolean {
+    const top = this.#stack.at(-1);
+    top?.close();
+    return top !== undefined;
+  }
+}
+
+export const layers = new Layers();

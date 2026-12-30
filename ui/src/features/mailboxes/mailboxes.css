@@ -1,0 +1,204 @@
+.conn {
+  width: min(480px, calc(100% - 32px));
+  padding: var(--s6);
+}
+.conn h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.conn .acts {
+  margin-top: var(--s6);
+}
+.conn {
+  z-index: 36;
+}
+.provs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+.prov {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 56px;
+  padding: 0 var(--s3);
+  font-weight: 600;
+  background: rgba(var(--rgb), 0.05);
+  transition: background var(--fast) var(--ease);
+}
+.prov i {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--raise2);
+  font-style: normal;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.prov:hover {
+  background: var(--raise);
+}
+.prov[data-on="true"] {
+  background: var(--raise2);
+}
+.prov[data-on="true"] i {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.how {
+  margin-top: var(--s4);
+  min-height: 92px;
+}
+.how p {
+  min-height: 44px;
+  color: var(--ink2);
+}
+.how .fld {
+  margin-top: var(--s3);
+  padding: 0 var(--s3);
+  min-height: 44px;
+  background: var(--field);
+  border-radius: var(--radius);
+}
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s4);
+}
+.cards h2 {
+  margin: var(--s4) 0 var(--s1);
+  font-size: 20px;
+  font-weight: 700;
+}
+.card {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 72px;
+  padding-block: var(--s2);
+  padding-inline: var(--s4) var(--s2);
+  border-radius: var(--radius);
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.card > span:nth-of-type(2) {
+  flex: 1;
+}
+.card b,
+.pprovs b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.card em {
+  display: block;
+  font-style: normal;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .ib {
+  position: relative;
+  color: inherit;
+  width: 48px;
+  height: 48px;
+}
+.card .ib:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+.card > .pst {
+  pointer-events: none;
+}
+.pprovs {
+  display: grid;
+  gap: var(--s2);
+}
+.pprovs button {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding-block: var(--s2);
+  padding-inline: var(--s4) var(--s3);
+  background: var(--raise);
+  transition: background var(--fast) var(--ease);
+}
+.pprovs button:hover {
+  background: var(--raise2);
+}
+.pprovs span {
+  flex: 1;
+}
+.pprovs em {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--ink2);
+}
+[data-layout="phone"] .conn {
+  inset-inline: 0;
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: var(--s6) var(--s4) var(--s4);
+  transform: translateY(100%);
+  opacity: 1;
+}
+[data-layout="phone"] .conn[data-open="true"] {
+  transform: none;
+}
+[data-layout="phone"] .conn .provs {
+  display: none;
+}
+[data-layout="phone"] .conn h2 {
+  font-size: 22px;
+}
+[data-layout="phone"] .conn .how {
+  margin-top: var(--s2);
+  min-height: 132px;
+}
+[data-layout="phone"] .conn .how p {
+  min-height: 66px;
+}
+[data-layout="phone"] .conn .fld {
+  background: var(--raise);
+  min-height: 52px;
+}
+[data-layout="phone"][data-density="compact"] .cards {
+  padding: var(--s3) var(--s4);
+  gap: 6px;
+}
+[data-layout="phone"][data-density="compact"] .cards h2 {
+  font-size: 17px;
+  margin-top: var(--s3);
+}
+[data-layout="phone"][data-density="compact"] .card {
+  min-height: 56px;
+  padding-inline-start: var(--s3);
+}
+[data-layout="phone"][data-density="compact"] .card .pst {
+  width: 30px;
+}
+[data-layout="phone"][data-density="compact"] .pprovs {
+  gap: 6px;
+}
+[data-layout="phone"][data-density="compact"] .pprovs button {
+  min-height: 52px;
+}
+[data-layout="phone"][data-density="compact"] .pprovs em,
+[data-layout="phone"][data-density="compact"] .card em {
+  font-size: 13px;
+}
+[data-layout="desktop"][data-density="compact"] .prov {
+  min-height: 48px;
+}

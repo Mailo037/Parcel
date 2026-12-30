@@ -1,0 +1,86 @@
+import "./inbox.css";
+import type { View } from "$lib/api";
+import type { Feature, Folder } from "$lib/feature";
+import { t } from "$lib/i18n";
+import { mailboxes } from "$lib/state/mailboxes.svelte";
+import { notices } from "$lib/state/notices.svelte";
+import type { MenuItem } from "$lib/state/menu.svelte";
+import { emptyView, markMail, readAll } from "./api";
+import { box } from "./box.svelte";
+import InboxLoader from "./InboxLoader.svelte";
+import { archiveOrReturn } from "./menu";
+import UnreadFilter from "./UnreadFilter.svelte";
+
+const allRead = (view: View, account: string | null): MenuItem => ({
+  text: t("folder.read_all"),
+  icon: "mailopen",
+  act: () => {
+    void readAll(view, account ?? undefined)
+      .then((ids) => {
+        void box.reload();
+        notices.say(t("folder.all_read"), ids.length > 0 ? () => void markMail(ids, { unread: true }).then(() => box.reload()) : null);
+      })
+      .catch((error: unknown) => notices.fail(error));
+  },
+});
+
+const clearOut = (view: "bin" | "spam", account: string | null): MenuItem => ({
+  text: view === "bin" ? t("folder.empty_bin") : t("folder.empty_spam"),
+  icon: "bin",
+  danger: true,
+  act: () =>
+    notices.ask({
+      title: view === "bin" ? t("folder.empty_bin_title") : t("folder.empty_spam_title"),
+      text: t("folder.empty_text"),
+      yes: t("common.delete"),
+      act: () => {
+        void emptyView(view, account ?? undefined)
+          .then(() => box.reload())
+          .catch((error: unknown) => notices.fail(error));
+      },
+    }),
+});
+
+function status(view: View, account: string | null): string {
+  const unread = mailboxes.unread(view, account);
+  if (view === "inbox") return unread > 0 ? t("list.unread", { n: unread }) : t("empty.unread");
+  return t("list.mails", { n: mailboxes.total(view, account) });
+}
+
+const entry = (id: View, order: number, more: Partial<Folder> & Pick<Folder, "icon">): Folder => ({
+  id,
+  order,
+  name: `folder.${id}`,
+  empty: `empty.${id}`,
+  status: (account) => status(id, account),
+  menu: (account) => [[allRead(id, account)]],
+  ...more,
+});
+
+export const inbox: Feature = {
+  id: "inbox",
+  start: () => box.start(),
+  Layers: InboxLoader,
+  PhoneHead: UnreadFilter,
+  folders: [
+    entry("inbox", 10, { icon: "inbox", tab: true, count: (account) => mailboxes.unread("inbox", account) }),
+    entry("starred", 20, { icon: "star", tab: true }),
+    entry("drafts", 50, { icon: "draft", count: (account) => mailboxes.total("drafts", account), menu: undefined }),
+    entry("sent", 60, { icon: "send", menu: undefined }),
+    entry("archive", 70, { icon: "archive" }),
+    entry("spam", 90, {
+      icon: "spam",
+      hidden: (account) => mailboxes.total("spam", account) === 0,
+      menu: (account) => [[allRead("spam", account)], [clearOut("spam", account)]],
+    }),
+    entry("bin", 100, { icon: "bin", menu: (account) => [[clearOut("bin", account)]] }),
+  ],
+  keys: {
+    j: () => box.step(1),
+    k: () => box.step(-1),
+    e: () => box.mail && archiveOrReturn(box.mail),
+    s: () => box.mail && void box.mark([box.mail], { starred: !box.mail.starred }),
+    u: () => box.mail && void box.mark([box.mail], { unread: !box.mail.unread }),
+    Delete: () => box.mail && box.remove(box.mail),
+  },
+};

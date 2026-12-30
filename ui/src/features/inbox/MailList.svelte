@@ -1,0 +1,86 @@
+<script lang="ts">
+  import { folder } from "$features";
+  import { t } from "$lib/i18n";
+  import { mailboxes } from "$lib/state/mailboxes.svelte";
+  import { holds } from "$lib/state/menu.svelte";
+  import { place } from "$lib/state/place.svelte";
+  import { prefs, setPrefs } from "$lib/state/prefs.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import IconButton from "$lib/ui/IconButton.svelte";
+  import { fadeEdges } from "$lib/ui/scroll";
+  import Stamp from "$lib/ui/Stamp.svelte";
+  import Swap from "$lib/ui/Swap.svelte";
+  import { box } from "./box.svelte";
+  import ListEnd from "./ListEnd.svelte";
+  import { mailMenu } from "./menu";
+  import { grouped, rowName, rowTime } from "./rows";
+
+  const current = $derived(folder(place.folder));
+  const account = $derived(place.account ? mailboxes.get(place.account) : undefined);
+  const title = $derived(
+    !account
+      ? t(current.name)
+      : place.folder === "inbox"
+        ? account.name
+        : t("list.in_mailbox", { folder: t(current.name), mailbox: account.name }),
+  );
+  const groups = $derived(grouped(box.rows));
+</script>
+
+<main class="panel list">
+  <div class="head">
+    <h1>{title}</h1>
+    <span class="gap"></span>
+    <IconButton
+      icon="filter"
+      active={box.unreadOnly}
+      label={box.unreadOnly ? t("list.show_all") : t("list.unread_only")}
+      onclick={() => (box.unreadOnly = !box.unreadOnly)}
+    />
+    <IconButton
+      label={prefs.density === "compact" ? t("view.use_spacious") : t("view.use_compact")}
+      onclick={() =>
+        setPrefs(prefs.density === "compact" ? { density: "spacious", sidebar: true } : { density: "compact", sidebar: false })}
+    >
+      <Swap active={prefs.density === "compact"} on="roomy" off="dense" />
+    </IconButton>
+  </div>
+  <div class="scroll rows" data-out={!box.ready} {@attach fadeEdges}>
+    {#each groups as group (group.label)}
+      <section>
+        <h2>{group.label}</h2>
+        {#each group.rows as row (row.id)}
+          {const mailbox = $derived(mailboxes.get(row.account))}
+          <article
+            class="row"
+            data-on={row.id === box.selected}
+            data-un={row.unread}
+            data-leaving={box.leaving.has(row.id)}
+            {@attach holds(() => mailMenu(row))}
+          >
+            <button
+              class="hit"
+              aria-label={row.subject || t("list.no_subject")}
+              aria-current={row.id === box.selected}
+              onclick={() => box.show(row)}
+            ></button>
+            <div class="tx">
+              <div class="l1">
+                <strong dir="auto">{rowName(row)}</strong>
+                <span class="ico" data-show={row.starred}><Icon name="star" /></span>
+                <span class="ico clip tight" data-show={row.has_files}><Icon name="clip" /></span>
+                <time datetime={new Date(row.date).toISOString()}>{rowTime(row)}</time>
+              </div>
+              <div class="l2" dir="auto">{row.subject || t("list.no_subject")}</div>
+              <div class="l3">
+                <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span><span dir="auto">{row.snippet}</span>
+              </div>
+            </div>
+            {#if mailbox}<span class="st" title={mailbox.name}><Stamp stamp={mailbox.stamp} /></span>{/if}
+          </article>
+        {/each}
+      </section>
+    {/each}
+    <ListEnd empty={box.unreadOnly ? t("empty.unread") : t(current.empty)} />
+  </div>
+</main>

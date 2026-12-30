@@ -1,0 +1,75 @@
+import type { Component } from "svelte";
+import type { MailRow } from "$lib/api";
+import type { Key } from "$lib/i18n";
+import type { MenuItem } from "$lib/state/menu.svelte";
+import type { IconName } from "$lib/ui/icons";
+
+/**
+ * A part of Parcel that can be added or removed as a whole. It lives in `ui/src/features/<id>`
+ * and is listed in `ui/src/features/index.ts`. The frame of the app only knows this description.
+ */
+export interface Feature {
+  id: string;
+  /** Runs once after the mail engine is connected. */
+  start?: () => void | Promise<void>;
+  folders?: Folder[];
+  /** The one main button: "Write" in the sidebar and beside the tab bar. */
+  main?: MainAction;
+  /** Pages of the phone with their own tab. */
+  pages?: Page[];
+  /** Buttons at the end of the sidebar and of the folder sheet, such as the settings. */
+  extras?: Extra[];
+  /** Entries for the menu of a mail. They come before the ones of the inbox. */
+  mailMenu?: (mail: MailRow) => MenuItem[];
+  /** Big buttons below an open mail, such as "Reply". */
+  MailFooter?: Component<{ mail: MailRow }>;
+  /** Sits in the middle of the desktop title bar, such as the search field. */
+  TopBar?: Component;
+  /** Sits in the head of the phone's list, beside the filter, such as the search button. */
+  PhoneHead?: Component;
+  /** Sheets, menus and pages that lie on top. Always mounted, they open and close themselves. */
+  Layers?: Component;
+  /** Shortcuts of the desktop. They are off while somebody types or a sheet is open. */
+  keys?: Record<string, () => void>;
+}
+
+export interface Folder {
+  id: string;
+  name: Key;
+  icon: IconName;
+  /** Position in the sidebar. Inbox is 10, bin is 100. */
+  order: number;
+  /** Has a tab on the phone. */
+  tab?: boolean;
+  /** Number beside the name. */
+  count?: (account: string | null) => number;
+  /** A folder without use right now is left out, for example an empty spam folder. */
+  hidden?: (account: string | null) => boolean;
+  empty: Key;
+  menu?: (account: string | null) => MenuItem[][];
+  /** The list. Left out, the inbox feature shows mail from `mail.list`. */
+  List?: Component;
+  /** What the phone writes below the title, for example "Next leaves today, 14:00". */
+  status?: (account: string | null) => string;
+}
+
+export interface MainAction {
+  name: Key;
+  icon: IconName;
+  act: () => void;
+}
+
+export interface Page {
+  id: string;
+  name: Key;
+  icon: IconName;
+  order: number;
+  Body: Component;
+}
+
+export interface Extra {
+  id: string;
+  name: Key;
+  icon: IconName;
+  act: () => void;
+}

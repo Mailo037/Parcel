@@ -1,0 +1,131 @@
+import {
+  CallError,
+  type FolderRole,
+  type ListMail,
+  type Mail,
+  type MailPage,
+  type MailRow,
+  type MarkMail,
+  type MoveMail,
+  type View,
+  type ViewCount,
+} from "$lib/api";
+import { emit, type Demo } from "$lib/api/demo";
+import { accounts } from "$features/mailboxes/demo";
+import { SAMPLES } from "./samples";
+
+const VIEWS: View[] = ["inbox", "starred", "drafts", "sent", "archive", "spam", "bin"];
+const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
+
+function when(days: number, clock: string): number {
+  const [hour = 0, minute = 0] = clock.split(":").map(Number);
+  const now = new Date();
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour, minute).getTime();
+  // Today's samples must not lie in the future, however early the demo is opened.
+  return days === 0 ? Math.min(date, now.getTime() - (24 - hour) * 60_000) : date;
+}
+
+const mails: Mail[] = SAMPLES.map((sample, index) => {
+  const own = accounts.find((account) => account.id === sample.account)!;
+  const me = { name: own.sender_name, address: own.address };
+  const other = { name: sample.name, address: sample.address };
+  const lines = sample.text.split("\n\n");
+  return {
+    id: index + 1,
+    account: own.id,
+    folder: sample.folder,
+    from: sample.outgoing ? me : other,
+    to: [sample.outgoing ? other : me],
+    outgoing: sample.outgoing,
+    subject: sample.subject,
+    snippet: (lines[0]!.length < 30 && lines[1]) || lines[0]!,
+    date: when(sample.days, sample.time),
+    unread: sample.unread,
+    starred: sample.starred,
+    answered: false,
+    has_files: sample.files.length > 0,
+    cc: [],
+    reply_to: [],
+    body: { text: sample.text, html: sample.html, remote_images: false },
+    files: sample.files.map((file, part) => ({
+      part,
+      name: file.name,
+      size: file.size,
+      mime: IMAGE.test(file.name) ? "image/jpeg" : "application/pdf",
+      kind: IMAGE.test(file.name) ? "image" : "document",
+    })),
+  };
+});
+
+const has = (mail: Mail, view: View) =>
+  view === "starred" ? mail.starred && mail.folder !== "bin" && mail.folder !== "spam" : mail.folder === view;
+const live = (mail: Mail) => accounts.some((account) => account.id === mail.account);
+const row = ({ cc: _cc, reply_to: _reply, body: _body, files: _files, ...rest }: Mail): MailRow => rest;
+
+function changed(ids: number[]): void {
+  for (const account of accounts)
+    account.unread = mails.filter((mail) => mail.account === account.id && mail.folder === "inbox" && mail.unread).length;
+  for (const account of new Set(mails.filter((mail) => ids.includes(mail.id)).map((mail) => mail.account)))
+    emit({ kind: "mail_changed", account });
+  emit({ kind: "accounts_changed" });
+}
+changed([]);
+
+const inView = (view: View, account?: string) =>
+  mails.filter((mail) => live(mail) && has(mail, view) && (!account || mail.account === account));
+
+export const demo: Demo = {
+  calls: {
+    "mail.list": ({ view, account, unread_only, cursor, limit = 60 }: ListMail): MailPage => {
+      const all = inView(view, account)
+        .filter((mail) => !unread_only || mail.unread)
+        .sort((a, b) => b.date - a.date);
+      const from = Number(cursor ?? 0);
+      const next = from + limit < all.length ? String(from + limit) : undefined;
+      return { mails: all.slice(from, from + limit).map(row), next };
+    },
+    "mail.get": ({ id }: { id: number }): Mail => {
+      const mail = mails.find((entry) => entry.id === id);
+      if (!mail) throw new CallError({ code: "not_found" });
+      return mail;
+    },
+    "mail.counts": (): ViewCount[] =>
+      accounts.flatMap((account) =>
+        VIEWS.map((view) => {
+          const hits = inView(view, account.id);
+          return { view, account: account.id, total: hits.length, unread: hits.filter((mail) => mail.unread).length };
+        }),
+      ),
+    "mail.mark": ({ ids, unread, starred }: MarkMail) => {
+      for (const mail of mails.filter((entry) => ids.includes(entry.id))) {
+        if (unread !== undefined) mail.unread = unread;
+        if (starred !== undefined) mail.starred = starred;
+      }
+      changed(ids);
+    },
+    "mail.move": ({ ids, to }: MoveMail) => {
+      for (const mail of mails.filter((entry) => ids.includes(entry.id))) mail.folder = to as FolderRole;
+      changed(ids);
+    },
+    "mail.erase": ({ ids }: { ids: number[] }) => {
+      for (const id of ids)
+        mails.splice(
+          mails.findIndex((mail) => mail.id === id),
+          1,
+        );
+      changed([]);
+    },
+    "mail.read_all": ({ view, account }: { view: View; account?: string }): number[] => {
+      const hits = inView(view, account).filter((mail) => mail.unread);
+      for (const mail of hits) mail.unread = false;
+      const ids = hits.map((mail) => mail.id);
+      changed(ids);
+      return ids;
+    },
+    "mail.empty": ({ view, account }: { view: View; account?: string }) => {
+      for (const mail of inView(view, account)) mails.splice(mails.indexOf(mail), 1);
+      changed([]);
+    },
+    "mail.refresh": () => null,
+  },
+};

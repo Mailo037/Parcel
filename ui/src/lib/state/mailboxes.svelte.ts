@@ -1,0 +1,48 @@
+import { call, host, type Account, type View, type ViewCount } from "$lib/api";
+
+/** The connected mailboxes and how much mail waits where. Shared by all features. */
+class Mailboxes {
+  all = $state.raw<Account[]>([]);
+  /** False until the first answer, so that nobody sees "add a mailbox" by mistake. */
+  loaded = $state(false);
+  #counts = $state.raw<ViewCount[]>([]);
+
+  get(id: string): Account | undefined {
+    return this.all.find((account) => account.id === id);
+  }
+
+  unread(view: View, account: string | null = null): number {
+    return this.#sum("unread", view, account);
+  }
+
+  total(view: View, account: string | null = null): number {
+    return this.#sum("total", view, account);
+  }
+
+  #sum(field: "unread" | "total", view: View, account: string | null): number {
+    return this.#counts
+      .filter((count) => count.view === view && (account === null || count.account === account))
+      .reduce((sum, count) => sum + count[field], 0);
+  }
+
+  async refresh(): Promise<void> {
+    this.all = await call<Account[]>("accounts.list");
+    this.loaded = true;
+    await this.recount();
+  }
+
+  async recount(): Promise<void> {
+    this.#counts = await call<ViewCount[]>("mail.counts");
+  }
+
+  /** Loads everything once and then follows the events of the mail engine. */
+  async start(): Promise<void> {
+    host().listen((event) => {
+      if (event.kind === "accounts_changed") void this.refresh().catch(() => {});
+      if (event.kind === "mail_changed") void this.recount().catch(() => {});
+    });
+    await this.refresh();
+  }
+}
+
+export const mailboxes = new Mailboxes();

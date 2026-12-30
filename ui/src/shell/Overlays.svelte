@@ -1,0 +1,90 @@
+<script lang="ts">
+  import { t } from "$lib/i18n";
+  import { layers } from "$lib/state/layers.svelte";
+  import { menu } from "$lib/state/menu.svelte";
+  import { notices } from "$lib/state/notices.svelte";
+  import { screen } from "$lib/state/screen.svelte";
+  import { tip } from "$lib/state/tip.svelte";
+  import Button from "$lib/ui/Button.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import Sheet from "$lib/ui/Sheet.svelte";
+
+  let el: HTMLElement;
+  const GAP = 8;
+  let left = $state(0);
+  let top = $state(0);
+
+  // The menu stays inside the window. On the phone it is a sheet and the place does not matter.
+  $effect(() => {
+    if (!menu.open) return;
+    left = Math.max(GAP, Math.min(menu.x, window.innerWidth - el.offsetWidth - GAP));
+    top = Math.max(GAP, Math.min(menu.y, window.innerHeight - el.offsetHeight - GAP));
+    return layers.push(() => menu.close(), el);
+  });
+
+  function arrows(event: KeyboardEvent) {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const items = [...el.querySelectorAll<HTMLElement>(".mi")];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    items[(at + step + items.length) % items.length]?.focus();
+  }
+</script>
+
+<button class="catch" data-open={menu.open} tabindex="-1" aria-hidden="true" onclick={() => menu.close()} oncontextmenu={() => menu.close()}
+></button>
+<div
+  class="pop menu"
+  bind:this={el}
+  role="menu"
+  tabindex="-1"
+  data-open={menu.open}
+  inert={!menu.open}
+  style:left="{left}px"
+  style:top="{top}px"
+  onkeydown={arrows}
+>
+  {#each menu.groups as group, index (index)}
+    {#if index > 0}<i class="space"></i>{/if}
+    {#each group as item (item.text)}
+      <button
+        class="mi"
+        role="menuitem"
+        data-danger={item.danger}
+        onclick={() => {
+          menu.close();
+          item.act();
+        }}
+      >
+        <Icon name={item.icon} /><span>{item.text}</span>
+      </button>
+    {/each}
+  {/each}
+</div>
+
+<Sheet
+  open={notices.questionOpen}
+  label={notices.question?.title ?? ""}
+  look="ask"
+  role="alertdialog"
+  onclose={() => notices.answer(false)}
+>
+  <h2>{notices.question?.title}</h2>
+  <p>{notices.question?.text}</p>
+  <footer class="acts">
+    <span class="gap"></span>
+    <Button data-autofocus onclick={() => notices.answer(false)}>{t("common.keep")}</Button>
+    <Button kind="danger" onclick={() => notices.answer(true)}>{notices.question?.yes}</Button>
+  </footer>
+</Sheet>
+
+<div class="toast" role="status" data-open={notices.toastOpen}>
+  <span>{notices.toast.text}</span>
+  <button data-show={notices.toast.undo !== null} tabindex={notices.toastOpen ? 0 : -1} onclick={() => notices.undo()}>
+    {t("common.undo")}
+  </button>
+</div>
+{#if !screen.phone}<div class="tip" aria-hidden="true" data-open={tip.open} style:left="{tip.x}px" style:top="{tip.y}px">
+    {tip.text}
+  </div>{/if}
