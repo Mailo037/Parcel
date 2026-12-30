@@ -263,6 +263,7 @@ async function writing(page, mail, post, picture) {
   await row("Half a thought").click();
   await letter.getByRole("button", { name: "Change secret@z.example" }).waitFor();
   await field("Subject").fill("A whole thought");
+  await pause(500);
   await picture("9-draft");
   await page.keyboard.press("Escape");
   await row("A whole thought").waitFor();
