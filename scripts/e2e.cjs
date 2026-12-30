@@ -303,8 +303,10 @@ async function run() {
   console.log("ok  a star reaches the server");
   const before = mail.files("ana@x.example").length;
   await page.keyboard.press("e");
-  await until("the archive on the server", () => mail.files("ana@x.example", "Archive").length === 1);
-  equal(mail.files("ana@x.example").length, before - 1, "an archived mail moved on the server");
+  // For a moment the server has a moved mail in both folders: it copies first and then takes it out of the old one.
+  const moved = () => mail.files("ana@x.example", "Archive").length === 1 && mail.files("ana@x.example").length === before - 1;
+  await until("the archived mail to move on the server", moved);
+  console.log("ok  an archived mail moved on the server");
 
   // HTML mail stays in its box and asks nobody.
   await row("Neue Bücher").click();
