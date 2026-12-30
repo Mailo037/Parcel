@@ -91,7 +91,8 @@ impl Worker<'_> {
         let mut folder = self.folder(id).await?;
         self.next_look = Instant::now() + self.shared.pace.poll;
         let Some(opened) = self.open_folder(&folder).await? else { return Ok(()) };
-        if folder.validity.is_some_and(|validity| validity != opened.validity) {
+        if folder.validity != Some(opened.validity) {
+            // Also when the first reading was interrupted, because nobody knows which numbers it saw.
             self.shared.db(move |tx| store::reset(tx, id)).await?;
             folder = self.folder(id).await?;
         }
@@ -221,9 +222,14 @@ impl Worker<'_> {
                 return Ok(changed);
             }
         }
-        // Everything was compared, so the server counts something that it does not show.
         let after = self.shared.db(move |tx| store::known(tx, id)).await?;
-        self.odd.insert(id, difference(after));
+        match self.open_folder(folder).await? {
+            // Everything was compared, so the server counts something that it does not show.
+            Some(opened) if opened.exists == exists => drop(self.odd.insert(id, difference(after))),
+            // Something happened meanwhile.
+            Some(_) => self.round.push_front(id),
+            None => {}
+        }
         Ok(changed)
     }
 
@@ -295,16 +301,9 @@ impl Worker<'_> {
         let answered: BTreeSet<u32> = heads.iter().map(|head| head.uid).collect();
         let silent: Vec<u32> = uids.into_iter().filter(|uid| !answered.contains(uid)).collect();
         if !silent.is_empty() {
-            // Deleted since the folder was looked at. If the server only kept quiet, the next comparison finds them.
+            // Deleted since the folder was looked at. The next comparison finds that out.
             let id = folder.id;
-            self.shared
-                .db(move |tx| {
-                    for uid in silent {
-                        tx.execute("DELETE FROM mail_rest WHERE folder = ?1 AND uid = ?2 AND state < 2", params![id, uid])?;
-                    }
-                    Ok(())
-                })
-                .await?;
+            self.shared.db(move |tx| store::skip(tx, id, &silent)).await?;
         }
         self.add(&folder, heads, start, kind == Kind::New).await?;
         Ok(true)

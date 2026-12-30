@@ -133,3 +133,92 @@ pub fn unread(tx: &Transaction<'_>, account: &str) -> Result<u32> {
     tx.prepare_cached("SELECT count(*) FROM mails WHERE account = ?1 AND role = 'inbox' AND unread = 1")?
         .query_row([account], |row| row.get(0))
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Instant;
+
+    use rusqlite::Connection;
+
+    use super::super::schema;
+    use super::*;
+
+    /// 200,000 mails in three mailboxes, most of them in the inbox and in the archive.
+    fn many() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        for step in schema::STEPS {
+            conn.execute_batch(step).unwrap();
+        }
+        conn.execute_batch(
+            "INSERT INTO mail_boxes VALUES ('a'), ('b'), ('c');
+             WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 199999)
+             INSERT INTO mails (account, role, unread, starred, answered, server, key, refs, date, outgoing, from_name, from_address,
+                                recipients, subject, snippet, has_files, peeked, size)
+             SELECT CASE WHEN i % 10 = 0 THEN 'b' WHEN i % 10 = 1 THEN 'c' ELSE 'a' END,
+                    CASE i % 16 WHEN 0 THEN 'sent' WHEN 1 THEN 'bin' WHEN 2 THEN 'spam' WHEN 3 THEN 'drafts' ELSE
+                      CASE WHEN i % 3 = 0 THEN 'archive' ELSE 'inbox' END END,
+                    i % 50 = 7, i % 400 = 9, 0, 0, 'key' || i, '', i / 3 * 60000, 0, 'Bea', 'bea@y.example', '[]', 'Letter ' || i,
+                    'Words of a letter that is as long as most first lines are in a list.', 0, 1, 5000
+             FROM n;",
+        )
+        .unwrap();
+        conn
+    }
+
+    #[test]
+    fn lists_are_quick_with_many_mails() {
+        let mut conn = many();
+        let account = "b".to_owned();
+        for view in [View::Inbox, View::Starred, View::Archive, View::Sent, View::Bin] {
+            for account in [None, Some(&account)] {
+                for unread_only in [false, true] {
+                    let (filter, mut values) = filter(view, account, unread_only);
+                    values.extend([Value::from(1_000_000_000), Value::from(100_000), Value::from(61)]);
+                    let plan = format!("EXPLAIN QUERY PLAN {}", page_sql(&filter, true));
+                    let plan: Vec<String> = conn
+                        .prepare(&plan)
+                        .unwrap()
+                        .query_map(params_from_iter(values), |row| row.get(3))
+                        .unwrap()
+                        .collect::<Result<_>>()
+                        .unwrap();
+                    let good = plan.len() == 1 && plan[0].starts_with("SEARCH m USING INDEX") && plan[0].contains("date");
+                    assert!(good, "{view:?} {account:?} {unread_only}: {plan:?}");
+                }
+            }
+        }
+        let start = Instant::now();
+        let tx = conn.transaction().unwrap();
+        let mut params = ListMail { view: View::Inbox, account: None, unread_only: false, cursor: None, limit: None };
+        let (mut cursor, mut seen) = (None, 0);
+        loop {
+            let (page, _) = page(&tx, &params, cursor).unwrap();
+            seen += page.mails.len();
+            let Some(next) = page.next else { break };
+            cursor = Some(Cursor::parse(&next).unwrap());
+        }
+        let pages = seen / 60 + 1;
+        println!("{pages} pages in {:?}", start.elapsed());
+        let total: u32 = tx.query_row("SELECT count(*) FROM mails WHERE role = 'inbox'", [], |row| row.get(0)).unwrap();
+        assert_eq!(seen, total as usize, "every mail is on exactly one page");
+        // Slow machines and debug builds included, a page must never take long.
+        assert!(start.elapsed().as_millis() < 20 * pages as u128);
+
+        let start = Instant::now();
+        let counts = counts(&tx).unwrap();
+        println!("counts in {:?}", start.elapsed());
+        assert!(start.elapsed().as_millis() < 1500);
+        let inbox: u32 = counts.iter().filter(|count| count.view == View::Inbox).map(|count| count.total).sum();
+        assert_eq!(inbox, total);
+        params.limit = Some(5000);
+        assert_eq!(page(&tx, &params, None).unwrap().0.mails.len(), 200, "nobody gets everything at once");
+    }
+
+    #[test]
+    fn a_cursor_is_checked() {
+        assert_eq!(Cursor::parse("-5.7").unwrap(), Cursor { date: -5, id: 7 });
+        for text in ["", "5", "5.", "a.b", "1.2.3", "1.2 OR 1"] {
+            assert!(Cursor::parse(text).is_err(), "{text}");
+        }
+    }
+}

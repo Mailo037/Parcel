@@ -78,6 +78,7 @@ CREATE INDEX mails_box ON mails (account, role, date, id);
 CREATE INDEX mails_unread ON mails (role, date, id) WHERE unread = 1;
 CREATE INDEX mails_box_unread ON mails (account, role, date, id) WHERE unread = 1;
 CREATE INDEX mails_starred ON mails (date, id) WHERE starred = 1;
+CREATE INDEX mails_box_starred ON mails (account, date, id) WHERE starred = 1;
 CREATE INDEX mails_key ON mails (key, account);
 CREATE INDEX mails_gmail ON mails (gmail, account) WHERE gmail IS NOT NULL;
 CREATE INDEX mails_lost ON mails (account) WHERE lost IS NOT NULL;
