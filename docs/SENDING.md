@@ -19,14 +19,21 @@ A mail that leaves twice is embarrassing, a mail that never leaves is worse. So 
 
 `smtp::hand_over` does everything except the last line and returns a `Parting`. Only `Parting::finish` is final, and `leaving` is in the database before that call.
 
+A draft and its place in the outbox change together: `Compose::plan(id, put)` writes both in one transaction, so a mail is never in neither of them. `Db::run_synced` waits until that transaction, `leaving` and `sent` are really on the disk. Everything else may be lost in a power cut without harm, these three may not.
+
 - When one recipient is refused, the mail leaves for nobody, and the person sees which one it was.
 - Without a connection it tries again after 1, 2, 5, 15 and 30 minutes, then every hour for about two days. When a mailbox is back, it does not wait for that.
 - A mail keeps its Message-ID through all tries. The draft in the drafts folder has another one, so that no provider takes both for the same mail.
+- Outlook gives a mail a new Message-ID and names it in its last answer. The own copy and the reminder use that one, because replies refer to it.
+- When the clock of the device is set back, a mail in its undo time or between two tries leaves at once instead of waiting for the old time.
+- While a mail is on its way, `wake_at` asks for a look 10 minutes later. A phone that ends the app in the middle of a big mail goes on then.
 - Bcc is in the draft and in the own copy, but not in the message that leaves over SMTP.
 
 ## Microsoft
 
-Outlook.com can switch off SMTP for a mailbox. If the sign-in allows it, `net/graph.rs` hands the mail to Microsoft Graph then. Microsoft only confirms that it took the mail, not that it was delivered, and the interface says so once.
+Outlook.com can switch off SMTP for a mailbox. If the sign-in allows it, `net/graph.rs` hands the mail to Microsoft Graph then. Microsoft only confirms that it took the mail, not that it was delivered, and the interface says so once. It stores the own copy by itself.
+
+One request to Graph may have about 4 MB. A mail with larger files fails with `too_large` there. Larger ones need an upload session and the permission `Mail.ReadWrite`, which Parcel does not ask for.
 
 ## Files
 

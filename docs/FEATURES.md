@@ -6,7 +6,7 @@ A feature is one folder in the engine, one in the interface, or both. Removing i
 
 1. Put the types that the interface sees into `crates/parcel-model/src/<name>.rs` with `#[derive(Serialize, Deserialize, TS)]` and `#[ts(export, export_to = "types.gen.ts")]`. Run `cargo test -p parcel-model`.
 2. Create `crates/parcel-core/src/features/<name>/mod.rs` and implement `Feature`:
-   - `name` is the first half of the method names, `call` answers them.
+   - `name` is the first half of the method names, `call` answers them. A call runs to its end, also when the browser that asked has left.
    - `migrations` holds SQL for its own tables. Name them after the feature. Other features' tables are off limits, ask the feature instead.
    - `start` begins background work, `stop` ends it.
    - `catch_up` does what waited while Parcel was closed, and `wake_at` says when the phone has to wake it again.
@@ -14,12 +14,12 @@ A feature is one folder in the engine, one in the interface, or both. Removing i
 
 What a feature gets from `Context`:
 
-|                    |                                                                                                |
-| ------------------ | ---------------------------------------------------------------------------------------------- |
-| `db.run(\|db\| …)` | The SQLite database, away from the async threads                                               |
-| `secrets`          | The store for passwords and tokens                                                             |
-| `platform`         | Desktop, Phone or Server                                                                       |
-| `emit(event)`      | Tells the interface that something changed. A new feature uses `Event::Feature { name, data }` |
+|                    |                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `db.run(\|db\| …)` | The SQLite database, away from the async threads. `run_synced` is for the rare write that must survive a power cut |
+| `secrets`          | The store for passwords and tokens                                                                                 |
+| `platform`         | Desktop, Phone or Server                                                                                           |
+| `emit(event)`      | Tells the interface that something changed. A new feature uses `Event::Feature { name, data }`                     |
 
 `Accounts::access(id)` gives the servers of a mailbox and a working sign-in, with a renewed token if needed. Use it for IMAP and for SMTP.
 
@@ -42,7 +42,7 @@ What is there already:
 | `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside. `SettingRow` is one line of the settings |
 | `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                              |
 | `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press                                                              |
-| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one                              |
+| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one and Tab stays inside         |
 | `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                       |
 | `$lib/state/place.svelte`     | The folder and the mailbox that are shown                                                                                     |
 | `$features/inbox/box.svelte`  | The list on screen and the open mail                                                                                          |
