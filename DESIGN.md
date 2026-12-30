@@ -9,8 +9,8 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - **Shape**: 16 px radius, 8 px for small things, 26 px for the sheets on the phone. Fully round only for the phone's tab bar, the unread dot, the switch knob and the postmark.
 - **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
-- **Icons**: own rounded set, 1.75 px line, outline when off and filled when on.
-- **Motion**: 160 to 280 ms ease-out. Things fade, slide or fold out. Reduced motion is respected.
+- **Icons**: own rounded set, 1.75 px line, outline when off and filled when on. Their parts move like the real things: lids swing, letters fall, the bell rings.
+- **Motion**: 160 to 280 ms ease-out for the interface. Things fade, slide or fold out. Icons move on springs, up to 700 ms, and never hold anybody up. Reduced motion is respected.
 - **Never**: gradients, shadows, outlines, capitals, dead text, or pills anywhere but in the phone's tab bar.
 
 ## What ties desktop and phone together
@@ -29,6 +29,15 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 | Sender         | Menu beside the address                             | One tap on a stamp                                                                                                                                                  |
 | Send later     | List and calendar side by side                      | Tiles, with a calendar behind "Another time"                                                                                                                        |
 | More actions   | Right-click                                         | Long press or the three dots                                                                                                                                        |
+
+## Icons in motion
+
+- An icon moves when somebody points at its button, reaches it with the keyboard or presses it. After that it rests, nothing moves by itself. The only exceptions: a letter falls into the inbox when new mail arrives, and a warning or a check mark moves once when it shows up.
+- The movement says what the button does. The picture as a whole is never scaled, stretched or skewed, and lines keep their thickness.
+- Nothing is even: things pull back, go too far, swing back, and their loose parts follow a little later.
+- A button with only an icon keeps still when it is pressed and gets a stronger ground, because its icon already answers. Buttons with text give way a little.
+- Waiting is a line that chases itself around a circle. The postmark is drawn when a mail opens.
+- [docs/ICONS.md](docs/ICONS.md) tells how to give a new icon its movement.
 
 ## Tokens
 

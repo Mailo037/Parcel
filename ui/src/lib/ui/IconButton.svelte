@@ -27,5 +27,5 @@
   title={label}
   {...rest}
 >
-  {#if children}{@render children()}{:else if icon}<Icon name={icon} />{/if}
+  {#if children}{@render children()}{:else if icon}<Icon name={icon} on={active} />{/if}
 </button>

@@ -10,6 +10,7 @@
   import { prefs } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import { sidebar } from "$lib/state/sidebar.svelte";
+  import { nudge } from "$lib/ui/motion/live";
   import { followHistory } from "./shell/back.svelte";
   import Desktop from "./shell/Desktop.svelte";
   import Overlays from "./shell/Overlays.svelte";
@@ -26,6 +27,7 @@
   function start() {
     void mailboxes.start().catch((error: unknown) => notices.fail(error));
     for (const feature of features) void feature.start?.();
+    host().listen((event) => event.kind === "mail_arrived" && nudge("inbox"));
   }
 
   if (host().platform === "web") followHistory();

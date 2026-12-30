@@ -36,8 +36,7 @@
     background var(--fast) var(--ease),
     color var(--fast) var(--ease);
 }
-.wb .ic,
-.wb .swap {
+.wb .ic {
   width: 20px;
   height: 20px;
 }
@@ -401,16 +400,14 @@
   place-items: center;
   background: var(--accent);
   color: var(--on-accent);
-  transition:
-    background var(--fast) var(--ease),
-    transform var(--fast) var(--ease);
+  transition: background var(--fast) var(--ease);
 }
 .fab .ic {
   width: 24px;
   height: 24px;
 }
 .fab:active {
-  transform: scale(0.96);
+  background: var(--accent-up);
 }
 .pg[data-open="true"] {
   transform: none;
