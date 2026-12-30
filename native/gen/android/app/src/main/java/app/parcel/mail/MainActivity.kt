@@ -20,7 +20,7 @@ import kotlin.concurrent.thread
 /** The window of Parcel. What it shows is in `ui`. */
 class MainActivity : TauriActivity() {
   companion object {
-    /** The person can see Parcel right now. */
+    /** The person looks at Parcel right now, so new mail needs no notification. */
     @Volatile
     var visible = false
       private set
@@ -94,6 +94,7 @@ class MainActivity : TauriActivity() {
 
   /** Back behaves like Home. The process would end otherwise, and a window that is opened again at once with it. */
   override fun finishAfterTransition() {
+    visible = false
     if (!moveTaskToBack(true)) super.finishAfterTransition()
   }
 
@@ -116,10 +117,16 @@ class MainActivity : TauriActivity() {
     webView.setBackgroundColor(getColor(R.color.ground))
   }
 
-  override fun onStart() {
-    super.onStart()
+  override fun onResume() {
+    super.onResume()
     visible = true
     Notifications.clear(this)
+  }
+
+  /** Home was pressed. Android calls `onStop` up to seconds later, and mail that comes until then would go unnoticed. */
+  override fun onUserLeaveHint() {
+    visible = false
+    super.onUserLeaveHint()
   }
 
   override fun onStop() {

@@ -383,16 +383,20 @@ async function realMail() {
   picture("inbox");
 
   const notified = (subject) => shell("dumpsys notification --noredact").includes(`(${subject})`);
-  shell("input keyevent KEYCODE_HOME");
-  await until(() => !inFront());
-  arrive("Kiln Works <hello@kiln.example>", "Your tiles are ready");
-  check(
-    "new mail makes a notification while Parcel is in the background",
-    Boolean(await until(() => notified("Your tiles are ready"), 40)),
-  );
-  start();
-  await until(inFront);
-  check("opening Parcel takes the notification away", Boolean(await until(() => !notified("Your tiles are ready"))));
+  // The mail comes at once, while Android still moves the window away.
+  const ways = [
+    ["Home", () => shell("input keyevent KEYCODE_HOME"), "Your tiles are ready"],
+    ["back", back, "The kiln is free on Friday"],
+  ];
+  for (const [way, leave, subject] of ways) {
+    leave();
+    await until(() => !inFront());
+    arrive("Kiln Works <hello@kiln.example>", subject);
+    check(`new mail makes a notification after ${way}`, Boolean(await until(() => notified(subject), 40)));
+    start();
+    await until(inFront);
+    check("opening Parcel takes the notification away", Boolean(await until(() => !notified(subject))));
+  }
 
   if (root) {
     await leaveAndEnd();
