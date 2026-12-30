@@ -15,13 +15,18 @@ use serde_json::Value;
 use crate::{Context, FileContent};
 
 pub mod accounts;
+pub mod compose;
 pub mod mail;
+pub mod schedule;
 
 /// The only place that knows all features. The order is the start order.
 pub(crate) fn all(context: &Context) -> Vec<Arc<dyn Feature>> {
     let accounts = accounts::Accounts::new(context.clone());
     let mail = mail::MailFeature::new(context.clone(), accounts.clone());
-    vec![accounts, mail]
+    let desk = Arc::new(compose::desk::Office { accounts: accounts.clone(), mail: mail.clone() });
+    let compose = compose::Compose::new(context.clone(), desk.clone());
+    let schedule = schedule::Schedule::new(context.clone(), compose.clone(), desk);
+    vec![accounts, mail, compose, schedule]
 }
 
 #[async_trait]

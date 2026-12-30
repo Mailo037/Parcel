@@ -452,7 +452,11 @@ remind_days?: number, };
 /**
  * `data` of the `feature` event with the name `schedule`.
  */
-export type ScheduleEvent = { "kind": "changed" } | { "kind": "sent", id: number, account: string, } | { "kind": "failed", id: number, account: string, code: ErrorCode, };
+export type ScheduleEvent = { "kind": "changed" } | { "kind": "sent", id: number, account: string, 
+/**
+ * The provider took it, but is known to lose some mail without a word.
+ */
+unconfirmed: boolean, } | { "kind": "delayed", id: number, account: string, code: ErrorCode, } | { "kind": "failed", id: number, account: string, code: ErrorCode, };
 
 export type Security = "tls" | "starttls" | "none";
 

@@ -69,6 +69,18 @@ pub struct Context {
 }
 
 impl Context {
+    /// An empty database in memory. The tables of the features are up to the test.
+    #[cfg(test)]
+    pub(crate) fn for_test() -> Self {
+        Self {
+            db: Db::in_memory().unwrap(),
+            secrets: Arc::new(crate::MemorySecrets::default()),
+            platform: Platform::Desktop,
+            oauth: Arc::default(),
+            events: broadcast::channel(256).0,
+        }
+    }
+
     /// Tells the interface that something changed.
     pub fn emit(&self, event: Event) {
         // Nobody listening is fine.
@@ -161,7 +173,8 @@ impl Engine {
 
     /// Stops the background work and closes connections. Call it before the process ends.
     pub async fn stop(&self) {
-        for feature in self.features.iter() {
+        // The other way round, because later features use the earlier ones until the end.
+        for feature in self.features.iter().rev() {
             feature.stop().await;
         }
     }

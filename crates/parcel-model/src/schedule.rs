@@ -139,6 +139,15 @@ pub enum ScheduleEvent {
         #[ts(type = "number")]
         id: DraftId,
         account: AccountId,
+        /// The provider took it, but is known to lose some mail without a word.
+        unconfirmed: bool,
+    },
+    /// A mail that was meant to leave right away has to wait. Parcel tries again by itself.
+    Delayed {
+        #[ts(type = "number")]
+        id: DraftId,
+        account: AccountId,
+        code: ErrorCode,
     },
     /// A mail could not leave and waits for the person. It is in the list with its reason.
     Failed {
