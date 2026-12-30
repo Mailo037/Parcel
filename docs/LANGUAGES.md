@@ -11,4 +11,4 @@ Good to know:
 - Buttons and folder names have little room. Pick the short word that mail apps in this language use.
 - Texts end without a full stop unless they have more than one sentence.
 - "Parcel" and names of providers stay as they are.
-- A text that is missing would show in English, but the check does not allow gaps.
+- A text that is missing shows in English. `npm run lint` lists the gaps, and a release needs all of them filled.

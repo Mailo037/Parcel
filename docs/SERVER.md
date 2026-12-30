@@ -291,11 +291,12 @@ They come from the environment. With Docker compose, the keys and client IDs sta
 
 `docker compose ps` says whether Parcel is healthy, `docker compose logs parcel` says what happened. Passwords and mail are never in the log.
 
-| What you see                                               | What helps                                                                                                     |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| "Parcel has another address"                               | The address in the browser and `PARCEL_DOMAIN` differ, or your own proxy does not pass on `Host`               |
-| The browser finds no page, or warns of the certificate     | The name does not lead to the server yet, or ports 80 and 443 are closed. `docker compose logs caddy` says why |
-| Parcel stops with "the vault does not open with this key"  | `PARCEL_KEY` in `.env` is not the one Parcel was started with. Put the old one back                            |
-| Google or Microsoft say that the redirect address is wrong | The address there has to be `https://`, your name and `/oauth/callback`, without anything after it             |
+| What you see                                               | What helps                                                                                                               |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| "Parcel has another address"                               | The address in the browser and `PARCEL_DOMAIN` differ, or your own proxy does not pass on `Host`                         |
+| The browser finds no page, or warns of the certificate     | The name does not lead to the server yet, or ports 80 and 443 are closed. `docker compose logs caddy` says why           |
+| Parcel stops with "the vault does not open with this key"  | `PARCEL_KEY` in `.env` is not the one Parcel was started with. Put the old one back                                      |
+| Google or Microsoft say that the redirect address is wrong | The address there has to be `https://`, your name and `/oauth/callback`, without anything after it                       |
+| A T-Online mailbox cannot be reached                       | Telekom sometimes blocks mail apps outside Germany, Austria and Switzerland. The server may have to stand in one of them |
 
 `https://mail.example.com/health` answers `ok` as long as Parcel runs. It says nothing else, so a monitor can use it.
