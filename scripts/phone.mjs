@@ -24,7 +24,9 @@ const quiet = (act) => {
 const problems = [];
 function check(what, right, seen) {
   console.log(`${right ? "ok  " : "FAIL"} ${what}${seen === undefined ? "" : ` (${JSON.stringify(seen)})`}`);
-  if (!right) problems.push(what);
+  if (right) return;
+  problems.push(what);
+  console.log(quiet(() => shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")));
 }
 
 /** Asks until the answer is good or the time is over. Returns the last answer. */
@@ -87,13 +89,9 @@ async function tap(selector) {
   })()`);
   if (!spot) throw new Error(`nothing to tap: ${selector}`);
   shell(`input tap ${spot.map(Math.round).join(" ")}`);
-  await sleep(700);
 }
 
-const back = async () => {
-  shell("input keyevent KEYCODE_BACK");
-  await sleep(900);
-};
+const back = () => shell("input keyevent KEYCODE_BACK");
 const inFront = () => /ResumedActivity.*app\.parcel\.mail/.test(shell("dumpsys activity activities"));
 const start = (extra = "") => shell(`am start -W -n ${APP}/.MainActivity ${extra}`);
 const state = () =>
@@ -105,6 +103,15 @@ const state = () =>
       width: innerWidth, height: innerHeight, page: document.querySelector('.plist[data-shown="true"]')?.getAttribute("aria-label"),
       layers: document.querySelectorAll('.sheet[data-open="true"], .pfold[data-open="true"], .menu[data-open="true"]').length };
   })()`);
+
+/** An emulator can be slow, so this waits for what should happen. Then the movement on the page gets time to end. */
+async function expect(what, right) {
+  let now;
+  const good = await until(async () => right((now = await state())), 15);
+  check(what, Boolean(good), now);
+  await sleep(600);
+  return now;
+}
 
 /** Buttons and fields that lie under a bar or outside of the window. What scrolls may do that. */
 const covered = () =>
@@ -123,12 +130,26 @@ async function reachable(where) {
 }
 
 // Whatever happens, the phone gets its settings back, and the log tells what went wrong.
-const settings = ["secure show_ime_with_hard_keyboard", "system accelerometer_rotation", "system user_rotation"];
+const settings = [
+  "secure show_ime_with_hard_keyboard",
+  "system accelerometer_rotation",
+  "system user_rotation",
+  "global hide_error_dialogs",
+];
 const before = settings.map((name) => shell(`settings get ${name}`));
 const night = /: (\w+)/.exec(quiet(() => shell("cmd uimode night")))?.[1] ?? "auto";
 const log = () => quiet(() => adb("logcat", "-d"));
-process.on("exit", () => {
-  writeFileSync(`${folder}/log.txt`, log());
+process.on("exit", (code) => {
+  const all = log();
+  writeFileSync(`${folder}/log.txt`, all);
+  // Whoever only sees the output of this script needs the lines that matter.
+  if (process.exitCode !== 0)
+    console.log(
+      all
+        .match(/^.*( Parcel +:|Tauri|chromium|ANR in|Input dispatching timed out).*$/gm)
+        ?.slice(-60)
+        .join("\n"),
+    );
   quiet(() => shell(`cmd uimode night ${night}`));
   for (const [at, name] of settings.entries())
     quiet(() => shell(before[at] === "null" ? `settings delete ${name}` : `settings put ${name} ${before[at]}`));
@@ -141,79 +162,65 @@ adb("logcat", "-c");
 shell("settings put secure show_ime_with_hard_keyboard 1");
 shell("settings put system accelerometer_rotation 0");
 shell("settings put system user_rotation 0");
+// "System UI does not respond" would catch every touch. Slow emulators show it now and then.
+shell("settings put global hide_error_dialogs 1");
 shell("cmd uimode night no");
 console.log(shell("dumpsys webviewupdate | grep 'Current WebView' || true"));
 console.log(start());
 await attach();
-await sleep(1500);
-picture("start");
-let now = await state();
-check("starts with the phone layout", now.layout === "phone", now);
+const now = await expect("starts with the phone layout", (now) => now.layout === "phone" && now.page === "Inbox");
 check("knows the bars", parseFloat(now.top) > 10 && parseFloat(now.bottom) > 5);
-check("says when it is ready", log().includes("the interface is ready"));
-check("the start screen went away", !shell("dumpsys window").includes("Splash Screen app.parcel.mail"));
+check("says when it is ready", Boolean(await until(() => log().includes("the interface is ready"))));
+check("the start screen went away", Boolean(await until(() => !shell("dumpsys window").includes("Splash Screen app.parcel.mail"))));
+picture("start");
 await reachable("inbox");
 
 // The passwords
 const key = () => quiet(() => shell(`run-as ${APP} od -An -tx1 no_backup/vault.key`));
-const first = key();
-check("the Keystore protects the key of the vault", first.startsWith("01"));
+const first = await until(key);
+check("the Keystore protects the key of the vault", Boolean(first?.startsWith("01")));
 
 // Back
 await tap(".dock button:nth-of-type(3)");
-now = await state();
-check("shows the mailboxes", now.page === "Mailboxes", now.page);
+await expect("shows the mailboxes", (now) => now.page === "Mailboxes");
 picture("mailboxes");
 await reachable("mailboxes");
 await tap('.plist[data-shown="true"] .btn');
-await sleep(500);
-now = await state();
-check("opens a sheet", now.layers === 1, now.layers);
+const height = (await expect("opens a sheet", (now) => now.layers === 1)).height;
 picture("sheet");
 await reachable("sheet");
-const height = now.height;
 await page(`document.querySelector(".sheet[data-open='true']").insertAdjacentHTML("beforeend", '<input id="probe" aria-label="Probe">')`);
 await tap("#probe");
-await sleep(1500);
-now = await state();
+await expect("the page ends above the keyboard", (now) => now.height < height - 100 && parseFloat(now.bottom) === 0);
 picture("keyboard");
-check("the page ends above the keyboard", now.height < height - 100 && parseFloat(now.bottom) === 0, now);
-await back();
-now = await state();
-check("back closes the keyboard first", now.height === height && now.layers === 1, now);
-await back();
-now = await state();
-check("back closes the sheet", now.layers === 0 && now.page === "Mailboxes", now);
-await back();
-now = await state();
-check("back goes to the inbox", now.page === "Inbox", now.page);
+back();
+await expect("back closes the keyboard first", (now) => now.height === height && now.layers === 1);
+back();
+await expect("back closes the sheet", (now) => now.layers === 0 && now.page === "Mailboxes");
+back();
+await expect("back goes to the inbox", (now) => now.page === "Inbox");
 check("still in front", inFront());
 
 // Looks
 shell("cmd uimode night yes");
-await sleep(1500);
-now = await state();
-check("follows the dark theme", now.theme === "dark", now.theme);
+await expect("follows the dark theme", (now) => now.theme === "dark");
 picture("dark");
 shell("settings put system user_rotation 1");
-await sleep(2500);
-now = await state();
-check("turns without starting again", now.layout === "desktop" && now.width > now.height, now);
+await expect("turns without starting again", (now) => now.layout === "desktop" && now.width > now.height);
 picture("landscape");
 await reachable("landscape");
 shell("settings put system user_rotation 0");
 shell("cmd uimode night no");
-await sleep(2000);
-
-await back();
-await sleep(1000);
-check("back leaves the app", !inFront());
+await expect("turns back", (now) => now.layout === "phone" && now.theme === "light");
+back();
+check("back leaves the app", Boolean(await until(() => !inFront())));
 
 // A new process opens the same vault.
 const again = async (extra) => {
   shell(`am force-stop ${APP}`);
   start(extra);
   await attach();
+  await sleep(1000);
 };
 await again();
 check("the key of the vault stays the same", key() === first && first !== "");

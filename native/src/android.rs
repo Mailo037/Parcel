@@ -25,8 +25,10 @@ use tokio::sync::broadcast::error::RecvError;
 
 /// Android guarantees an urgent job three minutes. What is not done by then waits for the next run.
 const BACKGROUND_LIMIT: Duration = Duration::from_secs(2 * 60);
-/// Saying goodbye to a server that does not answer must not hold anybody up.
+/// After a run in the background only goodbyes are left. A server that does not answer must not hold it up.
 const GOODBYE_LIMIT: Duration = Duration::from_secs(2);
+/// When the window closes, mail that could still be undone goes out first. Android allows about ten seconds.
+const CLOSING_LIMIT: Duration = Duration::from_secs(8);
 
 android_fn!(app_parcel, mail, Native, unlock, [JString<'local>, JString<'local>]);
 android_fn!(app_parcel, mail, Native, catchUp, [], JString<'local>);
@@ -70,16 +72,16 @@ pub async fn engine(config: Config, window: bool) -> ApiResult<Engine> {
     Ok(engine)
 }
 
-async fn stop(engine: &Engine) {
-    if tokio::time::timeout(GOODBYE_LIMIT, engine.stop()).await.is_err() {
+async fn stop(engine: &Engine, limit: Duration) {
+    if tokio::time::timeout(limit, engine.stop()).await.is_err() {
         tracing::warn!("the engine did not stop in time");
     }
 }
 
 /// The window is closed, and Tauri ends the process with it. A background run may finish first.
 pub async fn leave(engine: &Engine) {
-    let _run = tokio::time::timeout(Duration::from_secs(5), RUN.lock()).await;
-    stop(engine).await;
+    let _run = tokio::time::timeout(CLOSING_LIMIT, RUN.lock()).await;
+    stop(engine, CLOSING_LIMIT).await;
 }
 
 /// `Native.catchUp` in Kotlin: does what waited while Parcel was closed. Blocks until it is done.
@@ -194,7 +196,7 @@ async fn catch_up() -> ApiResult<Report> {
     let mut shared = SHARED.lock().await;
     if shared.as_ref().is_some_and(|shared| !shared.window) {
         *shared = None;
-        stop(&engine).await;
+        stop(&engine, GOODBYE_LIMIT).await;
     }
     Ok(Report { news, plan, again })
 }
