@@ -1,9 +1,11 @@
 //! Encrypted connections: public certificates, and single self-signed ones that the person agreed to.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+use futures_util::StreamExt;
+use futures_util::stream::FuturesUnordered;
 use parcel_model::{ApiError, ApiResult, Endpoint, ErrorCode};
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use rustls::client::WebPkiServerVerifier;
@@ -14,10 +16,12 @@ use rustls::{CertificateError, ClientConfig, DigitallySignedStruct, OtherError, 
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 use tokio_rustls::TlsConnector;
 
 const CONNECT_LIMIT: Duration = Duration::from_secs(20);
+/// So long an address of a server is tried alone before the next one is tried as well.
+const HEAD_START: Duration = Duration::from_millis(300);
 
 /// The only place that names the crypto library.
 #[allow(deprecated)] // rustls deprecates ring's provider, because it has no post-quantum key exchange yet.
@@ -132,15 +136,40 @@ pub fn is_this_computer(host: &str) -> bool {
 
 /// Opens the bare connection. Encrypt it with [`encrypt`] before anything secret is sent.
 pub async fn open(endpoint: &Endpoint) -> ApiResult<TcpStream> {
-    let tcp = timeout(CONNECT_LIMIT, TcpStream::connect((endpoint.host.as_str(), endpoint.port)))
-        .await
-        .map_err(|_| ApiError::new(ErrorCode::Timeout))?
-        .map_err(|error| match error.kind() {
-            std::io::ErrorKind::NetworkDown | std::io::ErrorKind::NetworkUnreachable => ApiError::with(ErrorCode::Offline, error),
-            _ => ApiError::with(ErrorCode::ServerUnreachable, error),
-        })?;
+    let reach = async { race(by_turns(tokio::net::lookup_host((endpoint.host.as_str(), endpoint.port)).await?.collect())).await };
+    let tcp = timeout(CONNECT_LIMIT, reach).await.map_err(|_| ApiError::new(ErrorCode::Timeout))?;
+    let tcp = tcp.map_err(|error| match error.kind() {
+        std::io::ErrorKind::NetworkDown | std::io::ErrorKind::NetworkUnreachable => ApiError::with(ErrorCode::Offline, error),
+        _ => ApiError::with(ErrorCode::ServerUnreachable, error),
+    })?;
     tcp.set_nodelay(true).map_err(|error| ApiError::with(ErrorCode::ServerUnreachable, error))?;
     Ok(tcp)
+}
+
+/// IPv4 and IPv6 take turns, because mostly one of the two does not work at all.
+fn by_turns(found: Vec<SocketAddr>) -> Vec<SocketAddr> {
+    let first = found.first().is_some_and(SocketAddr::is_ipv6);
+    let (some, others): (Vec<_>, Vec<_>) = found.into_iter().partition(|address| address.is_ipv6() == first);
+    (0..some.len().max(others.len())).flat_map(|turn| [some.get(turn), others.get(turn)]).flatten().copied().collect()
+}
+
+/// Connects to the address that answers first. Some networks lose every packet to an address without a word,
+/// and the system would wait for that one until the time for all of them is over.
+async fn race(addresses: Vec<SocketAddr>) -> std::io::Result<TcpStream> {
+    let mut left = addresses.into_iter();
+    let mut tries = FuturesUnordered::new();
+    let mut refusal = std::io::ErrorKind::NotFound.into();
+    loop {
+        tries.extend(left.next().map(TcpStream::connect));
+        tokio::select! {
+            end = tries.next() => match end {
+                Some(Ok(tcp)) => return Ok(tcp),
+                Some(Err(error)) => refusal = error,
+                None => return Err(refusal),
+            },
+            () = sleep(HEAD_START), if left.len() > 0 => {}
+        }
+    }
 }
 
 /// Turns a connection into an encrypted one. `trusted` is the fingerprint of a self-signed
@@ -268,6 +297,46 @@ mod tests {
         ] {
             assert!(!is_public(ip.parse().unwrap()), "{ip}");
         }
+    }
+
+    #[test]
+    fn both_kinds_of_addresses_take_turns() {
+        let read = |text: &str| text.split(' ').map(|address| address.parse().unwrap()).collect::<Vec<SocketAddr>>();
+        assert_eq!(by_turns(read("[::1]:1 [::2]:1 [::3]:1 1.1.1.1:1")), read("[::1]:1 1.1.1.1:1 [::2]:1 [::3]:1"));
+        assert_eq!(by_turns(read("1.1.1.1:1 [::1]:1 [::2]:1")), read("1.1.1.1:1 [::1]:1 [::2]:1"));
+        assert!(by_turns(vec![]).is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_silent_address_does_not_hold_up_the_others() {
+        let open = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let good = open.local_addr().unwrap();
+        let silent = silent().await;
+        let start = tokio::time::Instant::now();
+        assert_eq!(race(vec![silent.0, good]).await.unwrap().peer_addr().unwrap(), good);
+        // One that refuses is over at once, and the last word counts when nobody answers.
+        let closed = "127.0.0.1:1".parse().unwrap();
+        assert_eq!(race(vec![closed, closed, good]).await.unwrap().peer_addr().unwrap(), good);
+        assert_eq!(race(vec![closed]).await.unwrap_err().kind(), std::io::ErrorKind::ConnectionRefused);
+        assert!(race(vec![]).await.is_err());
+        assert!(start.elapsed() < Duration::from_secs(5));
+    }
+
+    /// An address that does not answer: its list of visitors is full. Lives as long as the answer.
+    async fn silent() -> (SocketAddr, tokio::net::TcpListener, Vec<tokio::task::JoinHandle<()>>) {
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+        let listener = socket.listen(1).unwrap();
+        let address = listener.local_addr().unwrap();
+        let visit = || {
+            tokio::spawn(async move {
+                let _visitor = TcpStream::connect(address).await;
+                std::future::pending().await
+            })
+        };
+        let visitors = (0..4).map(|_| visit()).collect();
+        sleep(Duration::from_millis(50)).await;
+        (address, listener, visitors)
     }
 
     #[tokio::test]

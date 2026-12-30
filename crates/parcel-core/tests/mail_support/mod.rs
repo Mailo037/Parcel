@@ -2,7 +2,7 @@
 #![allow(dead_code, reason = "not every test file needs all of it")]
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -10,7 +10,7 @@ use async_trait::async_trait;
 use parcel_core::features::accounts::{Access, Proof};
 use parcel_core::features::mail::{MailFeature, Mailboxes, Pace};
 use parcel_core::model::{
-    Account, AccountId, AccountState, ApiError, ApiResult, Event, MailId, MailPage, MailRow, Stamp, View, ViewCount,
+    Account, AccountId, AccountState, ApiError, ApiResult, Event, MailEvent, MailId, MailPage, MailRow, Stamp, View, ViewCount,
 };
 use parcel_core::{Context, Db, Feature, MemorySecrets, OauthClients, Platform};
 use serde_json::{Value, json};
@@ -28,6 +28,10 @@ pub struct Boxes {
     unread: Mutex<HashMap<AccountId, u32>>,
     /// Whether the provider wants to know who is asking.
     pub needs_id: AtomicBool,
+    /// The mailboxes sign in with a token instead of the password.
+    pub tokens: AtomicBool,
+    /// How many tokens were thrown away.
+    pub forgotten: AtomicUsize,
 }
 
 impl Boxes {
@@ -78,6 +82,7 @@ impl Mailboxes for Boxes {
     async fn access(&self, id: &AccountId) -> ApiResult<Access> {
         let port = self.list.lock().unwrap().iter().find(|(name, ..)| name == id).map(|(.., port)| *port);
         let port = port.ok_or_else(|| ApiError::not_found("no such mailbox"))?;
+        let token = self.tokens.load(Ordering::Relaxed);
         let here = json!({ "host": "127.0.0.1", "port": port, "security": "none" });
         Ok(Access {
             account: Account {
@@ -91,10 +96,14 @@ impl Mailboxes for Boxes {
                 unread: 0,
             },
             servers: serde_json::from_value(json!({ "imap": here, "smtp": here, "user_name": id })).unwrap(),
-            proof: Proof::Password(PASSWORD.into()),
+            proof: if token { Proof::Token("token".into()) } else { Proof::Password(PASSWORD.into()) },
             trusted_certificate: None,
             needs_id: self.needs_id.load(Ordering::Relaxed),
         })
+    }
+
+    async fn forget_token(&self, _id: &AccountId) {
+        self.forgotten.fetch_add(1, Ordering::Relaxed);
     }
 
     async fn set_state(&self, id: &AccountId, state: AccountState) -> ApiResult<()> {
@@ -213,6 +222,15 @@ impl Parcel {
         events.iter().flat_map(|event| if let Event::MailArrived { ids, .. } = event { ids.clone() } else { vec![] }).collect()
     }
 
+    /// Every mail with a change that the server refused for good, once for each time.
+    pub fn refused(&self) -> Vec<MailId> {
+        let read = |event: &Event| match event {
+            Event::Feature { name, data } if name == "mail" => serde_json::from_value(data.clone()).unwrap(),
+            _ => MailEvent::Refused { account: String::new(), ids: vec![] },
+        };
+        self.events.lock().unwrap().iter().map(read).flat_map(|MailEvent::Refused { ids, .. }| ids).collect()
+    }
+
     /// Waits until the first download is over and the server knows every change.
     pub async fn settled(&self) {
         let open = "SELECT 'changes ' || count(*) || ', headers ' || (SELECT count(*) FROM mail_rest WHERE state IN (0, 1, 3))
@@ -221,7 +239,8 @@ impl Parcel {
                       || ', folders ' || EXISTS (SELECT 1 FROM mail_folders) FROM mail_queue";
         let end = Instant::now() + PATIENCE;
         loop {
-            let ready = self.boxes.states.lock().unwrap().values().all(|states| states.last() == Some(&AccountState::Ready));
+            let boxes: Vec<AccountId> = self.boxes.list.lock().unwrap().iter().map(|(id, ..)| id.clone()).collect();
+            let ready = boxes.iter().all(|id| self.boxes.state(id) == Some(AccountState::Ready));
             let open = self.db.run(move |tx| tx.query_row(open, [], |row| row.get::<_, String>(0))).await.unwrap();
             if ready && open == "changes 0, headers 0, unread folders 0, mails without a place 0, folders 1" {
                 return;

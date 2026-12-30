@@ -13,6 +13,12 @@ pub struct Db {
 
 impl Db {
     pub fn open(path: &Path) -> ApiResult<Self> {
+        // Mail lies in there without encryption. The files beside it get the same rights from SQLite.
+        let mut file = std::fs::OpenOptions::new();
+        file.append(true).create(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut file, 0o600);
+        file.open(path).map_err(ApiError::storage)?;
         Self::prepare(Connection::open(path).map_err(ApiError::storage)?)
     }
 
@@ -26,6 +32,7 @@ impl Db {
              PRAGMA synchronous = NORMAL;
              PRAGMA foreign_keys = ON;
              PRAGMA busy_timeout = 5000;
+             PRAGMA secure_delete = ON;
              CREATE TABLE IF NOT EXISTS feature_versions (feature TEXT PRIMARY KEY, version INTEGER NOT NULL) STRICT;",
         )
         .map_err(ApiError::storage)?;
@@ -56,6 +63,13 @@ impl Db {
             tx.commit().map_err(ApiError::storage)?;
         }
         Ok(())
+    }
+
+    /// Writes the journal into the database and empties it. Until then it still holds what was deleted.
+    pub async fn empty_journal(&self) -> ApiResult<()> {
+        let db = self.clone();
+        let empty = move || db.lock().query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
+        tokio::task::spawn_blocking(empty).await.map_err(ApiError::internal)?.map_err(ApiError::storage)
     }
 
     /// Runs `work` in a transaction on a thread that may block. An error rolls everything back.
@@ -131,5 +145,37 @@ mod tests {
         assert!(failed.is_err());
         let rows: i64 = db.run(|tx| tx.query_row("SELECT count(*) FROM t", [], |row| row.get(0))).await.unwrap();
         assert_eq!(rows, 0);
+    }
+
+    #[tokio::test]
+    async fn deleted_words_are_gone_from_the_files() {
+        let folder = tempfile::tempdir().unwrap();
+        let db = Db::open(&folder.path().join("test.db")).unwrap();
+        db.migrate("test", &["CREATE TABLE t (a TEXT) STRICT;"]).unwrap();
+        db.run(|tx| tx.execute("INSERT INTO t VALUES ('a secret word')", [])).await.unwrap();
+        let found = || {
+            let files = std::fs::read_dir(folder.path()).unwrap().map(|file| std::fs::read(file.unwrap().path()).unwrap());
+            files.filter(|bytes| bytes.windows(13).any(|part| part == b"a secret word")).count()
+        };
+        db.empty_journal().await.unwrap();
+        assert_eq!(found(), 1);
+        db.run(|tx| tx.execute("DELETE FROM t", [])).await.unwrap();
+        db.empty_journal().await.unwrap();
+        assert_eq!(found(), 0);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn nobody_else_on_this_computer_can_read_the_files() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = tempfile::tempdir().unwrap();
+        let db = Db::open(&folder.path().join("test.db")).unwrap();
+        db.migrate("test", &["CREATE TABLE t (a TEXT) STRICT;"]).unwrap();
+        let mut files = 0;
+        for file in std::fs::read_dir(folder.path()).unwrap().map(|file| file.unwrap()) {
+            assert_eq!(file.metadata().unwrap().permissions().mode() & 0o777, 0o600, "{:?}", file.file_name());
+            files += 1;
+        }
+        assert_eq!(files, 3, "the database and the two files that SQLite puts beside it");
     }
 }

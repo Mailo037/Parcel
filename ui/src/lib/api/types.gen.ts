@@ -290,6 +290,11 @@ text: string,
  */
 remote_images: boolean, };
 
+/**
+ * `data` of the `feature` event with the name `mail`.
+ */
+export type MailEvent = { "kind": "refused", account: string, ids: Array<number>, };
+
 export type MailFile = { 
 /**
  * Number of the part inside the mail.

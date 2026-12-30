@@ -12,6 +12,9 @@ use super::wire::Flags;
 
 /// After so many refusals the change is undone here.
 const TRIES: i64 = 3;
+/// The same after so much time in which the server was only in trouble.
+const PATIENCE: i64 = 24 * HOUR;
+const HOUR: i64 = 3_600_000;
 /// How many mails go into one command.
 const GROUP: usize = 200;
 
@@ -62,6 +65,8 @@ pub struct Job {
     pub key: String,
     /// How often the server refused this.
     pub tries: i64,
+    /// Since when the server is in trouble with it, or 0.
+    pub since: i64,
     /// It had to wait before.
     pub waited: bool,
 }
@@ -79,7 +84,7 @@ pub struct Step {
 pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Result<Option<Step>> {
     let mut query = tx.prepare_cached(
         "SELECT q.mail, q.tries, q.sent, m.role, m.folder, m.uid, m.key, m.server,
-                m.unread | (m.starred << 1) | (m.answered << 2), f.role, q.due
+                m.unread | (m.starred << 1) | (m.answered << 2), f.role, q.due, q.since
          FROM mail_queue q JOIN mails m ON m.id = q.mail LEFT JOIN mail_folders f ON f.id = m.folder
          WHERE q.account = ?1 AND q.due <= ?2 AND (m.uid IS NOT NULL OR m.folder IS NULL)
          ORDER BY q.seq LIMIT 1000",
@@ -108,18 +113,20 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
             uid: row.get::<_, Option<u32>>(5)?.unwrap_or_default(),
             key: row.get(6)?,
             tries: row.get(1)?,
+            since: row.get(11)?,
             waited: row.get::<_, i64>(10)? > 0,
         };
+        // One mail can spoil a whole group. After a refusal each one goes alone.
+        let refused = job.tries > 0 || job.since > 0;
         match &mut step {
             None => {
-                // One mail can spoil a whole group. After a refusal each one goes alone.
-                let alone = job.tries > 0 || matches!(action, Action::Upload { .. });
+                let alone = refused || matches!(action, Action::Upload { .. });
                 step = Some(Step { action, jobs: vec![job], again: sent });
                 if alone {
                     break;
                 }
             }
-            Some(step) if step.action == action && step.again == sent && job.tries == 0 => {
+            Some(step) if step.action == action && step.again == sent && !refused => {
                 step.jobs.push(job);
                 if step.jobs.len() == GROUP {
                     break;
@@ -136,12 +143,17 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
 
 /// When the next change is due that waits for its time.
 pub fn next_due(tx: &Transaction<'_>, account: &str) -> Result<Option<i64>> {
-    tx.query_row("SELECT min(due) FROM mail_queue WHERE account = ?1 AND due > 0", [account], |row| row.get(0))
+    tx.query_row(
+        "SELECT min(q.due) FROM mail_queue q JOIN mails m ON m.id = q.mail
+         WHERE q.account = ?1 AND q.due > 0 AND (m.uid IS NOT NULL OR m.folder IS NULL)",
+        [account],
+        |row| row.get(0),
+    )
 }
 
 /// The server did it. What the person changed since then stays in the queue as a new change.
 pub fn done(tx: &Transaction<'_>, id: MailId) -> Result<()> {
-    tx.prepare_cached("UPDATE mail_queue SET sent = 0, tries = 0, due = 0 WHERE mail = ?1")?.execute([id])?;
+    tx.prepare_cached("UPDATE mail_queue SET sent = 0, tries = 0, since = 0, due = 0 WHERE mail = ?1")?.execute([id])?;
     Ok(())
 }
 
@@ -180,21 +192,55 @@ pub fn postpone(tx: &Transaction<'_>, id: MailId, due: i64) -> Result<()> {
     Ok(())
 }
 
-/// The server said no. Tries again after a pause, and gives up after a few times. Then the mail is as it
-/// is at the server. Answers whether something in the lists changed.
-pub fn refused(tx: &Transaction<'_>, jobs: &[Job], now: i64, pause: i64) -> Result<bool> {
-    let mut undone = false;
+/// When to try again what does not work since that time. The longer it takes, the longer are the pauses.
+pub fn next_try(since: i64, now: i64, pause: i64) -> i64 {
+    now + (now - since).min(HOUR).max(pause)
+}
+
+/// Everything that waits because the server was in trouble gets its turn now.
+pub fn hurry(tx: &Transaction<'_>, account: &str, now: i64) -> Result<()> {
+    tx.execute("UPDATE mail_queue SET due = min(due, ?2) WHERE account = ?1 AND since > 0", params![account, now])?;
+    tx.execute(
+        "UPDATE mail_rest SET due = 0 WHERE due > 0 AND folder IN (SELECT id FROM mail_folders WHERE account = ?1)",
+        [account],
+    )?;
+    Ok(())
+}
+
+/// The server said no, or `for_now` that it is in trouble. Tries again after a pause, and gives up after a few
+/// times. Then the mail is as it is at the server. Answers with the mails that were given up.
+pub fn refused(tx: &Transaction<'_>, jobs: &[Job], for_now: bool, now: i64, pause: i64) -> Result<Vec<MailId>> {
+    let mut undone = vec![];
     for job in jobs {
+        let since = if job.since > 0 { job.since } else { now };
+        if for_now && now - since < PATIENCE {
+            tx.execute(
+                "UPDATE mail_queue SET sent = 0, since = ?2, due = ?3 WHERE mail = ?1",
+                params![job.mail, since, next_try(since, now, pause)],
+            )?;
+            continue;
+        }
         let tries = job.tries + 1;
-        if tries < TRIES {
+        if !for_now && tries < TRIES {
             tx.execute(
                 "UPDATE mail_queue SET sent = 0, tries = ?2, due = ?3 WHERE mail = ?1",
                 params![job.mail, tries, now + pause * job.tries],
             )?;
             continue;
         }
-        undone = true;
+        undone.push(job.mail);
         tx.execute("DELETE FROM mail_queue WHERE mail = ?1", [job.mail])?;
+        // It was never loaded, see `changes::empty`. Now its header has to come after all.
+        let unknown = tx
+            .query_row("DELETE FROM mails WHERE id = ?1 AND key = ' ' RETURNING folder", [job.mail], |row| row.get::<_, i64>(0))
+            .optional()?;
+        if let Some(folder) = unknown {
+            tx.execute(
+                "INSERT OR REPLACE INTO mail_rest (folder, uid, state) VALUES (?1, ?2, ?3)",
+                params![folder, job.uid, rest::OLD],
+            )?;
+            continue;
+        }
         // Mail that could not be uploaded stays here, it must not get lost.
         tx.execute(
             "UPDATE mails SET role = f.role, unread = server & 1, starred = (server >> 1) & 1, answered = (server >> 2) & 1
@@ -206,11 +252,11 @@ pub fn refused(tx: &Transaction<'_>, jobs: &[Job], now: i64, pause: i64) -> Resu
 }
 
 /// Copies that moves left behind in the old folder.
-pub fn leftovers(tx: &Transaction<'_>, account: &str) -> Result<Option<(Folder, Vec<u32>)>> {
+pub fn leftovers(tx: &Transaction<'_>, account: &str, now: i64) -> Result<Option<(Folder, Vec<u32>)>> {
     for folder in store::folders(tx, account)? {
         let uids: Vec<u32> = tx
-            .prepare_cached("SELECT uid FROM mail_rest WHERE folder = ?1 AND state = ?2 LIMIT 500")?
-            .query_map(params![folder.id, rest::LEFT], |row| row.get(0))?
+            .prepare_cached("SELECT uid FROM mail_rest WHERE folder = ?1 AND state = ?2 AND due <= ?3 LIMIT 500")?
+            .query_map(params![folder.id, rest::LEFT, now], |row| row.get(0))?
             .collect::<Result<_>>()?;
         if !uids.is_empty() {
             return Ok(Some((folder, uids)));

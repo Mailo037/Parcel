@@ -114,6 +114,7 @@
   "mail.from": "From",
   "mail.to": "To",
   "mail.to_line": "to {people}",
+  "mail.refused": "{name} did not accept a change, so it was undone",
   "mail.star": "Star",
   "mail.unstar": "Remove star",
   "mail.mark_read": "Mark as read",
