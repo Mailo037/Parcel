@@ -42,6 +42,8 @@ export class Connect {
   servers = $state<ServerForm>(emptyServers());
   serversOpen = $state(false);
   wrong = $state.raw<Partial<Record<Spot, string>>>({});
+  /** Counts how often something was wrong. The sheet then goes to the first wrong field. */
+  failed = $state(0);
   /** Says why the sheet shows other steps than a moment ago. */
   note = $state("");
   busy = $state(false);
@@ -189,6 +191,11 @@ export class Connect {
     this.#clear("servers");
   }
 
+  #fail(wrong: Partial<Record<Spot, string>>): void {
+    this.wrong = wrong;
+    this.failed += 1;
+  }
+
   #clear(...spots: Spot[]): void {
     this.wrong = Object.fromEntries(Object.entries(this.wrong).filter(([spot]) => !spots.includes(spot as Spot)));
   }
@@ -202,7 +209,7 @@ export class Connect {
   async next(): Promise<void> {
     if (this.busy) return;
     if (!isAddress(this.address)) {
-      this.wrong = { address: t("mailboxes.address_wrong") };
+      this.#fail({ address: t("mailboxes.address_wrong") });
       return;
     }
     await this.#work(async (turn) => {
@@ -217,11 +224,13 @@ export class Connect {
   async send(): Promise<void> {
     if (this.busy) return;
     if (this.kind === "bridge" && isAddress(this.userName)) this.address = this.userName;
-    this.wrong = this.#missing();
-    if (Object.keys(this.wrong).length > 0) {
-      this.serversOpen ||= Object.keys(this.wrong).some((spot) => /^(imap|smtp)_/.test(spot));
+    const missing = this.#missing();
+    if (Object.keys(missing).length > 0) {
+      this.serversOpen ||= Object.keys(missing).some((spot) => /^(imap|smtp)_/.test(spot));
+      this.#fail(missing);
       return;
     }
+    this.wrong = {};
     await this.#work(async (turn) => {
       if (this.again) await this.#signIn(this.again, turn);
       else await this.#add(turn);
@@ -279,7 +288,7 @@ export class Connect {
       this.note = t("mailboxes.switched", { provider: provider.name });
       return false;
     }
-    if (!found.servers) this.wrong = { servers: errorText({ code: "server_unknown" }) };
+    if (!found.servers) this.#fail({ servers: errorText({ code: "server_unknown" }) });
     return found.servers !== undefined;
   }
 
@@ -316,7 +325,7 @@ export class Connect {
     try {
       await host().openLink(this.page);
     } catch (error) {
-      this.wrong = { form: errorText(CallError.from(error)) };
+      this.#fail({ form: errorText(CallError.from(error)) });
     }
   }
 
@@ -407,7 +416,7 @@ export class Connect {
     }
     const spot = this.step === "sign_in" && this.kind !== "oauth" ? spotOf(code, this.ownServers) : "form";
     if (spot === "servers") this.serversOpen = true;
-    this.wrong = { [spot]: failText(error) };
+    this.#fail({ [spot]: failText(error) });
   }
 }
 

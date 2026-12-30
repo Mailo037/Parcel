@@ -239,18 +239,25 @@ async function run() {
   await page.getByText("Welcome to Parcel").waitFor();
   await picture("1-welcome");
 
+  // Letter by letter, as a person does it. That shows whether the keyboard stays in the field.
+  const write = async (field, text) => {
+    await field.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type(text);
+    if ((await field.inputValue()) !== text) throw new Error(`typed ${text}, but the field has ${await field.inputValue()}`);
+  };
   // Two mailboxes on a server that Parcel cannot find by itself.
   const connect = async (address, first) => {
     if (first) await page.locator(".stage, main").getByRole("button", { name: "Add mailbox" }).first().click();
     else await page.locator(".navs").getByRole("button", { name: "Add mailbox" }).click();
     const sheet = page.locator(".conn[data-open=true]");
     await sheet.getByRole("button", { name: "Other mailbox" }).click();
-    await sheet.getByLabel("Address", { exact: true }).fill(address);
-    await sheet.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await write(sheet.getByLabel("Address", { exact: true }), address);
+    await write(sheet.getByLabel("Password", { exact: true }), PASSWORD);
     await sheet.getByRole("button", { name: "Server settings" }).click();
     for (const [index, port] of [mail.port, 465].entries()) {
-      await sheet.getByLabel("Server", { exact: true }).nth(index).fill("127.0.0.1");
-      await sheet.getByLabel("Port", { exact: true }).nth(index).fill(String(port));
+      await write(sheet.getByLabel("Server", { exact: true }).nth(index), "127.0.0.1");
+      await write(sheet.getByLabel("Port", { exact: true }).nth(index), String(port));
       await sheet
         .getByRole("group", { name: "Encryption" })
         .or(sheet.getByRole("radiogroup", { name: "Encryption" }))

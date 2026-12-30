@@ -190,7 +190,10 @@ describe("connecting a mailbox", () => {
     expect(Object.keys(connect.wrong)).toEqual(["imap_host", "smtp_host"]);
     connect.servers.imap.host = "imap.x.example";
     connect.servers.smtp.host = "smtp.x.example";
+    const failed = connect.failed;
     connect.serversTouched();
+    connect.typed("imap_host");
+    expect(connect.failed, "the keyboard stays where somebody types").toBe(failed);
     await connect.send();
     expect(last("accounts.add")).toMatchObject({
       servers: { imap: { host: "imap.x.example", port: 993, security: "tls" }, user_name: "me@x.example" },
