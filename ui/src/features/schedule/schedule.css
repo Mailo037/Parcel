@@ -154,7 +154,7 @@
   margin-inline: -10px 10px;
   color: var(--ink);
 }
-.fold {
+.flap {
   flex: none;
   display: grid;
   grid-template-rows: 1fr;
@@ -163,7 +163,7 @@
     opacity var(--slow) var(--ease),
     visibility 0s;
 }
-.fold > div {
+.flap > div {
   overflow: hidden;
 }
 .pplan[data-own="false"] .calf,

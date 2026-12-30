@@ -53,7 +53,7 @@
         <IconButton icon="back" label={t("when.back")} data-show={own} onclick={() => (picker.own = false)} />
         <h2>{title}</h2>
       </header>
-      <div class="fold tilesf">
+      <div class="flap tilesf">
         <div>
           <div class="tiles">
             <button data-on={picker.now} aria-pressed={picker.now} data-autofocus onclick={() => picker.pickNow()}>
@@ -70,7 +70,7 @@
           </div>
         </div>
       </div>
-      <div class="fold calf" bind:this={calendar}>
+      <div class="flap calf" bind:this={calendar}>
         <div><Calendar {picker} size="md" ondone={finish} /></div>
       </div>
       {#if when.question?.remind !== undefined}

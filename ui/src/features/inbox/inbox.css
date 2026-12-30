@@ -214,6 +214,7 @@
 }
 .read > .acts {
   flex: none;
+  justify-content: flex-start;
   padding-block: var(--s3) var(--s6);
   padding-inline: 48px var(--s6);
 }
