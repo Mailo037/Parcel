@@ -48,7 +48,7 @@ export function hasOwnColours(html: string): boolean {
       const attribute = name.toLowerCase();
       if (attribute === "bgcolor" && !isWhite(value.trim())) return true;
       if (attribute === "color" && !isInk(value.trim())) return true;
-      if (attribute === "background" && value.trim()) return true;
+      if (attribute === "data-remote-background") return true;
       if (attribute !== "style") continue;
       for (const rule of value.split(";")) {
         const property = rule.slice(0, rule.indexOf(":")).trim().toLowerCase();
@@ -72,13 +72,22 @@ export function paperFor(own: boolean, dark: boolean, other: boolean): Pick<Look
   return other ? { paper: "card", dark: false } : { paper: "open", dark: true };
 }
 
-/** Gives the pictures their address back. Only whole `img` tags are touched, a text that looks like one stays a text. */
+/** The engine writes these addresses so that they cannot end the `url()`. Anything else stays unloaded. */
+const BACKGROUND = /\sdata-remote-background="https?:((?:&amp;|[^"'()\\&])*)"/i;
+
+/** Gives the pictures their address back. Only whole tags are touched, a text that looks like one stays a text. */
 export const withPictures = (html: string): string =>
-  html.replace(TAG, (tag) =>
-    /^<img\s/i.test(tag) && /\sdata-remote-src="https?:/i.test(tag)
-      ? tag.replace(/\ssrc="[^"]*"/i, "").replace(/\sdata-remote-src="https?:/i, ' src="https:')
-      : tag,
-  );
+  html.replace(TAG, (tag) => {
+    if (/^<img\s/i.test(tag) && /\sdata-remote-src="https?:/i.test(tag))
+      tag = tag.replace(/\ssrc="[^"]*"/i, "").replace(/\sdata-remote-src="https?:/i, ' src="https:');
+    const address = BACKGROUND.exec(tag)?.[1];
+    if (address === undefined) return tag;
+    const rule = `background-image:url('https:${address}')`;
+    tag = tag.replace(BACKGROUND, "");
+    return /\sstyle="/i.test(tag)
+      ? tag.replace(/\sstyle="/i, () => ` style="${rule};`)
+      : tag.replace(/^<[a-z0-9]+/i, (start) => `${start} style="${rule}"`);
+  });
 
 /**
  * The document of the frame. `html` was cleaned by the engine and goes in as it is.

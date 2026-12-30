@@ -53,8 +53,20 @@ describe("the document of the frame", () => {
       '<img data-remote-src="file:///a">',
       '<a title="<img data-remote-src=&quot;https://p.example&quot;>">x</a>',
       '<img src="data:image/gif;base64,AA">',
+      '<td data-remote-background="javascript:alert(1)">',
+      "<td data-remote-background=\"https://p.example/a');color:red;x:url('\">",
+      '<td data-remote-background="https://p.example/a&#39;);color:red">',
     ])
       expect(withPictures(html)).toBe(html);
+  });
+
+  it("puts a picture behind its cell", () => {
+    expect(withPictures('<td data-remote-background="http://p.example/a.png?a=1&amp;b=$&amp;">')).toBe(
+      "<td style=\"background-image:url('https://p.example/a.png?a=1&amp;b=$&amp;')\">",
+    );
+    expect(withPictures('<td data-remote-background="https://p.example/a" style="padding:4px" align="left">')).toBe(
+      '<td style="background-image:url(\'https://p.example/a\');padding:4px" align="left">',
+    );
   });
 });
 
@@ -69,6 +81,7 @@ describe("dark and light mail", () => {
     ['<p style="color:#1f497d">Hi</p>', true],
     ['<p style="color:#ffffff">Hi</p>', true],
     ['<td bgcolor="#eef1ea">Hi</td>', true],
+    ['<td data-remote-background="https://p.example/a">Hi</td>', true],
     ['<div style="background:#222 none">Hi</div>', true],
     ['<div style="background: linear-gradient(red, blue)">Hi</div>', true],
   ])("%s has own colours: %s", (html, own) => expect(hasOwnColours(html)).toBe(own));
