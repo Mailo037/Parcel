@@ -118,6 +118,11 @@
     opacity var(--fast) var(--ease),
     filter var(--fast) var(--ease);
 }
+a.btn {
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
 .btn:hover {
   background: var(--raise2);
 }
@@ -138,6 +143,14 @@
 }
 .btn.danger:hover {
   background: var(--danger-up);
+}
+.btn.warn {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.btn.warn:hover {
+  background: var(--danger);
+  color: var(--on-danger);
 }
 .btn[data-out="true"] {
   opacity: 0;
@@ -216,6 +229,7 @@
 .empty {
   padding: var(--s8) var(--s4);
   text-align: center;
+  text-wrap: balance;
   color: var(--ink3);
 }
 .fld {
@@ -224,7 +238,8 @@
   gap: var(--s3);
   min-height: 40px;
 }
-.fld > span {
+.fld > span,
+.fld > label {
   flex: none;
   width: 60px;
   color: var(--ink3);
@@ -232,6 +247,103 @@
 .fld input {
   flex: 1;
   min-height: 40px;
+}
+.field > p {
+  color: var(--ink2);
+}
+.field > p.wrong {
+  color: var(--danger);
+  font-weight: 500;
+}
+/* Fields that belong together, each in a box. Their labels share a column, however long they are in a language. */
+.flds {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  gap: var(--s2) 0;
+}
+.flds .field,
+.flds .fld {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.flds .field > p {
+  grid-column: 1 / -1;
+  margin-top: var(--s1);
+  padding-inline: var(--s4);
+  font-size: var(--t-sm);
+}
+.flds .fld {
+  position: relative;
+  gap: 0;
+  min-height: 48px;
+  background: var(--field);
+  border-radius: var(--radius);
+}
+.flds .fld label {
+  width: auto;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding-block: var(--s2);
+  padding-inline: var(--s4) var(--s3);
+  line-height: 1.25;
+  color: var(--ink3);
+  overflow-wrap: break-word;
+}
+.flds .fld input {
+  min-height: 48px;
+  padding-inline-end: var(--s4);
+  border-radius: 0;
+}
+.flds .fld:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.flds .fld:has(.ib:focus-visible) {
+  outline: 0;
+}
+.flds .fld[data-wrong="true"] {
+  background: var(--danger-soft);
+}
+.flds .fld .ib {
+  position: absolute;
+  inset-inline-end: var(--s2);
+  top: calc(50% - 16px);
+}
+.flds .fld:has(.ib) input {
+  padding-inline-end: 48px;
+}
+[dir="rtl"] .flds .fld input:dir(ltr),
+[dir="ltr"] .flds .fld input:dir(rtl) {
+  padding-inline: var(--s4) 0;
+}
+[dir="rtl"] .flds .fld:has(.ib) input:dir(ltr) {
+  padding-inline: 48px 0;
+}
+[data-layout="phone"] .flds .fld,
+[data-layout="phone"] .flds .fld input {
+  min-height: 52px;
+}
+[data-layout="phone"][data-theme="light"] .flds .fld:not([data-wrong="true"]) {
+  background: var(--raise);
+}
+[data-layout="phone"] .flds .fld .ib {
+  inset-inline-end: var(--s1);
+  top: calc(50% - 22px);
+}
+/* Names, addresses and what somebody types can read in another direction than the language. They still start where the language starts. */
+[dir="rtl"] :is(input, .row *, .prow *, .card em, .boxrow em):dir(ltr),
+[dir="ltr"] :is(input, .row *, .prow *):dir(rtl) {
+  text-align: end;
+}
+.spin {
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 .file {
   display: inline-flex;
@@ -306,6 +418,7 @@ button.file:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--s2);
 }
 .mark {
@@ -755,6 +868,7 @@ mark {
   justify-items: center;
   gap: var(--s4);
   text-align: center;
+  text-wrap: balance;
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
@@ -879,15 +993,29 @@ mark {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* Only what has a transition of its own keeps one. A time for everything would also fade what is inherited. */
+  * {
+    transition-property: none;
+  }
   .app,
   * {
     transition-duration: 90ms !important;
     transition-delay: 0s !important;
   }
+  /* What opens has to be visible at once, or the keyboard cannot move into it. */
+  [data-open="true"] {
+    transition-property: opacity, transform, grid-template-rows !important;
+  }
   .swap .ic,
   [data-show],
   [data-out] {
     filter: none !important;
+  }
+  .step {
+    animation: none !important;
+  }
+  .spin {
+    animation-duration: 3s;
   }
 }
 

@@ -1,14 +1,24 @@
-import type { Extra, Feature, Folder, Page } from "$lib/feature";
+import type { Extra, Feature, Folder, Gate, Page } from "$lib/feature";
 import { inbox } from "./inbox";
+import { login } from "./login";
 import { mailboxes } from "./mailboxes";
 import { phone } from "./phone";
 import { settings } from "./settings";
 
 /** The only place that knows all features. Add or remove one here, nothing else has to change. */
-export const features: Feature[] = [inbox, mailboxes, phone, settings];
+export const features: Feature[] = [inbox, mailboxes, phone, settings, login];
 
 export const folders: Folder[] = features.flatMap((feature) => feature.folders ?? []).sort((a, b) => a.order - b.order);
 export const pages: Page[] = features.flatMap((feature) => feature.pages ?? []).sort((a, b) => a.order - b.order);
 export const extras: Extra[] = features.flatMap((feature) => feature.extras ?? []);
 export const main = features.find((feature) => feature.main)?.main;
 export const folder = (id: string): Folder => folders.find((entry) => entry.id === id) ?? folders[0]!;
+
+/** The page that comes before everything else, if a feature has one right now. */
+export async function gate(): Promise<Gate | null> {
+  for (const feature of features) {
+    const page = await feature.gate?.();
+    if (page) return page;
+  }
+  return null;
+}

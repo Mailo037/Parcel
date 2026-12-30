@@ -1,4 +1,3 @@
-import "./phone.css";
 import type { Feature } from "$lib/feature";
 import { access } from "./access.svelte";
 import PhoneSettings from "./PhoneSettings.svelte";

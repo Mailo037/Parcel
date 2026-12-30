@@ -23,6 +23,9 @@ import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.io.File
 import java.io.IOException
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.UnknownHostException
 import kotlin.concurrent.thread
 
 private const val NOTIFICATIONS = "notifications"
@@ -125,18 +128,35 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
   @PermissionCallback
   fun answered(invoke: Invoke) = allowed(invoke)
 
-  /** Android 17 asks before an app may reach a mail server in the home network. */
+  /** From Android 17 on, the person has to agree before Parcel may reach a mail server in the home network. */
   @Command
-  fun askLocalNetwork(invoke: Invoke) {
-    if (reachesLocalNetwork()) invoke.resolve(JSObject().put("allowed", true))
-    else requestPermissionForAlias(LOCAL_NETWORK, invoke, "answeredLocalNetwork")
+  fun allowServers(invoke: Invoke) {
+    val permission = Manifest.permission.ACCESS_LOCAL_NETWORK
+    if (Build.VERSION.SDK_INT < 37 || activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+      return invoke.resolve()
+    }
+    val hosts = invoke.getArgs().getJSONArray("hosts")
+    thread {
+      val home = (0 until hosts.length()).any { isAtHome(hosts.getString(it)) }
+      activity.runOnUiThread {
+        if (home) requestPermissionForAlias(LOCAL_NETWORK, invoke, "serversAnswered") else invoke.resolve()
+      }
+    }
   }
 
+  /** If the person said no, the connection fails and says so. */
   @PermissionCallback
-  fun answeredLocalNetwork(invoke: Invoke) = invoke.resolve(JSObject().put("allowed", reachesLocalNetwork()))
+  fun serversAnswered(invoke: Invoke) = invoke.resolve()
 
-  private fun reachesLocalNetwork() = Build.VERSION.SDK_INT < 37 ||
-    activity.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+  private fun isAtHome(host: String): Boolean = try {
+    InetAddress.getAllByName(host).any {
+      val uniqueLocal = it is Inet6Address && it.address[0].toInt() and 0xfe == 0xfc
+      it.isSiteLocalAddress || it.isLinkLocalAddress || uniqueLocal
+    }
+  } catch (_: UnknownHostException) {
+    // The lookup of these names goes through the home network already.
+    host.endsWith(".local", ignoreCase = true)
+  }
 
   /** Opens the page of Android where the person can allow something: `notifications` or `on_time`. */
   @Command

@@ -33,7 +33,7 @@ Each mailbox has its own channel, so the person can choose its sound or mute it 
 
 ## Servers at home
 
-From Android 17 on, an app needs a permission before it may reach a server in the home network. Call `host().phone?.askLocalNetwork()` before the first connection to such an address.
+From Android 17 on, the person has to agree before an app may reach a server in the home network. `host().phone?.allowServers(hosts)` asks when one of the servers is there, and does nothing for all others. The sheet that connects a mailbox calls it.
 
 ## Bars and the keyboard
 

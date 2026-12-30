@@ -18,7 +18,7 @@ export function demoPhone(): Phone {
       allowed.notifications = "on";
       return Promise.resolve({ ...allowed });
     },
-    askLocalNetwork: () => Promise.resolve(true),
+    allowServers: () => Promise.resolve(),
     openSettings(page) {
       if (page === "on_time") allowed.onTime = true;
     },

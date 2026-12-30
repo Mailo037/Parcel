@@ -13,11 +13,11 @@ npm install
 
 ## Running
 
-| Command                                        | What it does                                                                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `npm run demo`                                 | The interface with sample mail in the browser, no engine needed. `?platform=windows` shows the title bar of the app |
-| `npm run tauri dev`                            | The native app                                                                                                      |
-| `cargo run -p parcel-server` and `npm run dev` | The website with a real engine, at http://127.0.0.1:5173                                                            |
+| Command                                        | What it does                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run demo`                                 | The interface with sample mail in the browser, no engine needed. See [The demo](#the-demo) |
+| `npm run tauri dev`                            | The native app                                                                             |
+| `cargo run -p parcel-server` and `npm run dev` | The website with a real engine, at http://127.0.0.1:5173                                   |
 
 The native app is built from `native`. The website is `npm run build` plus `cargo build --release -p parcel-server`.
 
@@ -32,22 +32,34 @@ npm run tauri android build -- --debug --apk --target aarch64
 
 The same app is ready for download on GitHub: Actions, Android, the latest run, `parcel-debug-apk`. How it works inside is in [docs/ANDROID.md](docs/ANDROID.md).
 
-### Settings of the server
+### The demo
 
-| Variable      | Meaning                                                  | Default   |
-| ------------- | -------------------------------------------------------- | --------- |
-| `PARCEL_DATA` | Folder for the database and the vault with the passwords | `data`    |
-| `PARCEL_UI`   | Folder with the built interface                          | `ui/dist` |
-| `RUST_LOG`    | How much is logged                                       | `info`    |
+Everything works on sample data and nothing leaves the browser. These words behind the address show other states, together as `?trouble&platform=android` if needed:
 
-The server only answers this computer until it has a login.
+| Word                            | What it shows                                                     |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `platform=windows` or `android` | The title bar of the app, and what differs there                  |
+| `empty`                         | The first start without mailboxes                                 |
+| `loading`                       | The first download                                                |
+| `offline`                       | No connection                                                     |
+| `trouble`                       | A mailbox that needs a new sign-in, and one that gets no new mail |
+| `unregistered`                  | Outlook in a build without a client ID                            |
+| `login` or `setup`              | The pages of the website before the inbox                         |
+
+A mailbox connects with any password, and the login takes every password with ten characters. These words in the address or the password make something else happen: `wrong`, `apppass` (wants an app password), `noimap`, `noserver`, `nobridge`, `cert` (asks about the certificate), `slow` (takes three seconds). An address at a domain with `unknown` in it finds no servers.
+
+### The server
+
+[docs/SERVER.md](docs/SERVER.md) explains how to run the website, with Docker or without, and lists all settings. While you develop, none is needed: `cargo run -p parcel-server` only answers this computer, keeps its data in `data`, and shows the code for the first visit in the console. `cargo run -p parcel-server reset-password` shows a new one.
+
+`deploy` holds the files for Docker. They take the interface and the server from the folder as it is, so nothing has to be built before.
 
 ## Checks
 
 | Command                        | What it checks                                                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `npm run check`                | Types and Svelte warnings                                                                                          |
-| `npm run lint`                 | Formatting, complete languages, design rules                                                                       |
+| `npm run lint`                 | Formatting, languages, design rules                                                                                |
 | `npm test`                     | Tests of the interface                                                                                             |
 | `npm run shots`                | Takes pictures of the running demo in many sizes and looks, into `shots/`                                          |
 | `node scripts/phone.mjs <apk>` | Installs the debug app fresh on a connected phone or emulator and tries it, see [docs/ANDROID.md](docs/ANDROID.md) |

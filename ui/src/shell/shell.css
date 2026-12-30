@@ -266,6 +266,7 @@
 .strip button {
   flex: 1 0 auto;
   min-width: 60px;
+  max-width: 112px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -586,10 +587,43 @@
   align-self: stretch;
   align-items: center;
 }
-.num.trouble {
-  color: var(--danger);
+.boxnav {
+  flex: none;
+  position: relative;
 }
-.num.trouble .ic {
+/* A mailbox that needs help. The mark opens the sheet where it gets it. */
+.trouble {
+  position: absolute;
+  inset-inline-end: 2px;
+  top: calc(50% - 18px);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--danger);
+  transition: background var(--fast) var(--ease);
+}
+.trouble:hover {
+  background: var(--danger-soft);
+}
+.trouble .ic {
   width: 18px;
   height: 18px;
+}
+[data-side="false"][data-layout="desktop"] .trouble {
+  inset-inline-end: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  background: var(--ground);
+  border-radius: var(--radius-sm);
+}
+[data-side="false"][data-layout="desktop"] .trouble .ic {
+  width: 16px;
+  height: 16px;
+}
+.welcomes {
+  flex: 1;
+  display: flex;
+  overflow: auto;
 }

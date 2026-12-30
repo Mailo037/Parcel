@@ -190,8 +190,9 @@
   padding-top: var(--s6);
 }
 .text {
+  --side: var(--s6);
   max-width: 640px;
-  padding: var(--s6) var(--s6) 0;
+  padding: var(--s6) var(--side) 0;
   font-size: var(--t-lg);
   line-height: 1.6;
 }
@@ -388,6 +389,10 @@
   height: 60px;
   stroke: currentColor;
   opacity: 0.7;
+}
+/* The circle belongs under the date, which stands on the other side there. */
+[dir="rtl"] .mk {
+  transform: scaleX(-1);
 }
 .label time {
   position: absolute;
@@ -606,7 +611,8 @@
   font-size: min(12px, calc(54px * 1.42 / var(--letters)));
 }
 [data-layout="desktop"][data-density="compact"] .text {
-  padding: 18px var(--s4) 0;
+  --side: var(--s4);
+  padding-top: 18px;
 }
 [data-layout="desktop"][data-density="compact"] .text h2 {
   margin-bottom: var(--s3);
@@ -631,7 +637,8 @@
     padding: 0 var(--s3) var(--s4);
   }
   .text {
-    padding: var(--s4) var(--s2) 0;
+    --side: var(--s2);
+    padding-top: var(--s4);
   }
   .read > .acts {
     padding-inline: var(--s4);
@@ -652,6 +659,73 @@
 .pletter .plain p {
   margin-bottom: var(--s3);
   text-wrap: pretty;
+}
+.plain a {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+  text-underline-offset: 2px;
+}
+.plain blockquote {
+  margin: 0;
+}
+.plain blockquote p {
+  margin-inline-start: calc(var(--s4) * var(--depth));
+  color: var(--ink2);
+}
+/* The three dots that open an earlier mail. */
+.fold {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 28px;
+  margin-bottom: var(--s3);
+  color: var(--ink2);
+  background: var(--raise);
+  border-radius: var(--radius-sm);
+  transition: background var(--fast) var(--ease);
+}
+.fold:hover {
+  background: var(--raise2);
+}
+.fold .ic {
+  width: 20px;
+  height: 20px;
+}
+[data-layout="phone"] .fold {
+  width: 56px;
+  height: 44px;
+}
+.mailframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  contain: strict;
+}
+.mailframe[data-paper="card"],
+.mailframe[data-paper="turned"] {
+  border-radius: var(--radius);
+}
+/* A designed mail gets the whole width of the letter. */
+.text .mailframe:not([data-paper="open"]) {
+  width: calc(100% + 2 * var(--side));
+  margin-inline: calc(var(--side) * -1);
+}
+/* Not all the way, pure black would be a hole in the panel. */
+.mailframe[data-paper="turned"] {
+  filter: invert(0.92) hue-rotate(180deg);
+}
+.text .pictures,
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s1);
+  margin-bottom: var(--s3);
+  font-size: 14px;
+  color: var(--ink3);
+}
+[data-layout="phone"] .pictures .lnk {
+  min-height: 44px;
 }
 [data-selectable] {
   user-select: text;

@@ -50,10 +50,10 @@ export interface Phone {
   allowed(): Promise<Allowed>;
   askNotifications(): Promise<Allowed>;
   /**
-   * Asks for the way to servers in the home network, which newer versions of Android close.
-   * Call it before the first connection to such a server. Says whether Parcel may.
+   * Newer versions of Android ask the person before an app may reach the home network. Call it before the first
+   * connection to servers that somebody typed. It only asks when one of them really is there.
    */
-  askLocalNetwork(): Promise<boolean>;
+  allowServers(hosts: string[]): Promise<void>;
   /** Opens the page of Android for it. */
   openSettings(page: "notifications" | "on_time"): void;
 }
