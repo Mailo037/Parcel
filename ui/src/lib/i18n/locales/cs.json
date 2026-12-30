@@ -112,6 +112,7 @@
   "mail.from": "Od",
   "mail.to": "Komu",
   "mail.to_line": "komu: {people}",
+  "mail.more_people": { "one": "{n} další", "few": "{n} další", "many": "{n} dalšího", "other": "{n} dalších" },
   "mail.refused": "{name} nepřijala změnu, a proto byla vrácena zpět",
   "mail.star": "Označit hvězdičkou",
   "mail.unstar": "Odebrat hvězdičku",

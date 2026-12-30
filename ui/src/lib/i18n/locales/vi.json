@@ -102,6 +102,7 @@
   "mail.from": "Từ",
   "mail.to": "Đến",
   "mail.to_line": "đến {people}",
+  "mail.more_people": { "other": "{n} người nữa" },
   "mail.refused": "{name} không chấp nhận một thay đổi nên thay đổi đó đã được hoàn tác",
   "mail.star": "Gắn dấu sao",
   "mail.unstar": "Bỏ dấu sao",

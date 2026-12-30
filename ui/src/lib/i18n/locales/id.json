@@ -102,6 +102,7 @@
   "mail.from": "Dari",
   "mail.to": "Kepada",
   "mail.to_line": "kepada {people}",
+  "mail.more_people": { "other": "{n} lainnya" },
   "mail.refused": "{name} tidak menerima suatu perubahan, jadi perubahan itu diurungkan",
   "mail.star": "Bintangi",
   "mail.unstar": "Hapus bintang",

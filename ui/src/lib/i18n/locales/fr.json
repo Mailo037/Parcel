@@ -106,6 +106,7 @@
   "mail.from": "De",
   "mail.to": "À",
   "mail.to_line": "à {people}",
+  "mail.more_people": { "one": "{n} autre", "many": "{n} d’autres", "other": "{n} autres" },
   "mail.refused": "La boîte {name} n’a pas accepté une modification, qui a été annulée",
   "mail.star": "Suivre",
   "mail.unstar": "Ne plus suivre",

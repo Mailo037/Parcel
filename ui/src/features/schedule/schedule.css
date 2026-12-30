@@ -350,12 +350,6 @@
 .pread.outbox .pfoot {
   flex-wrap: wrap;
 }
-.pletter .label .one {
-  display: block;
-}
-.pletter .label .one + .one {
-  margin-top: var(--s1);
-}
 .pletter .everybody {
   grid-column: 1 / -1;
   justify-self: start;

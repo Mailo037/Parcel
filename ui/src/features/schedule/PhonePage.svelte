@@ -1,10 +1,10 @@
 <script lang="ts">
+  import Address from "$features/inbox/Address.svelte";
   import Files from "$features/inbox/Files.svelte";
   import { t } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds, menu } from "$lib/state/menu.svelte";
-  import { splitAddress } from "$lib/text";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Postmark from "$lib/ui/Postmark.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
@@ -62,15 +62,18 @@
             {#each lines as line (line.label)}
               <div>
                 <span>{line.label}</span>
-                <p>
-                  {#each unfolded === entry.key ? line.people : line.people.slice(0, FEW) as person, index (index)}
-                    {const [user, server] = $derived(splitAddress(person.address))}
-                    <span class="one">
-                      <b dir="auto">{person.name || person.address}</b>
-                      {#if person.name}<em><i>{user}</i><wbr /><i>{server}</i></em>{/if}
-                    </span>
+                <div>
+                  {#each unfolded === entry.key ? line.people : line.people.slice(0, FEW) as { name, address }, index (index)}
+                    <p>
+                      {#if name}
+                        <b dir="auto">{name}</b>
+                        <em><Address {address} /></em>
+                      {:else}
+                        <b><Address {address} /></b>
+                      {/if}
+                    </p>
                   {/each}
-                </p>
+                </div>
               </div>
             {/each}
             {#if lines.some((line) => line.people.length > FEW)}

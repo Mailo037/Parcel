@@ -102,6 +102,7 @@
   "mail.from": "भेजने वाला",
   "mail.to": "पाने वाला",
   "mail.to_line": "प्रति: {people}",
+  "mail.more_people": { "one": "{n} और", "other": "{n} और" },
   "mail.refused": "{name} ने एक बदलाव स्वीकार नहीं किया, इसलिए उसे वापस ले लिया गया",
   "mail.star": "तारा लगाएं",
   "mail.unstar": "तारा हटाएं",

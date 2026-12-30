@@ -102,6 +102,7 @@
   "mail.from": "发件人",
   "mail.to": "收件人",
   "mail.to_line": "发给 {people}",
+  "mail.more_people": { "other": "另外 {n} 人" },
   "mail.refused": "{name} 未接受更改，更改已撤销",
   "mail.star": "加星标",
   "mail.unstar": "取消星标",

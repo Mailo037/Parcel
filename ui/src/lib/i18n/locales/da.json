@@ -102,6 +102,7 @@
   "mail.from": "Fra",
   "mail.to": "Til",
   "mail.to_line": "til {people}",
+  "mail.more_people": { "one": "{n} mere", "other": "{n} mere" },
   "mail.refused": "{name} accepterede ikke en ændring, så den blev fortrudt",
   "mail.star": "Sæt stjerne",
   "mail.unstar": "Fjern stjerne",

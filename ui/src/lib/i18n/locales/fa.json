@@ -102,6 +102,7 @@
   "mail.from": "از",
   "mail.to": "به",
   "mail.to_line": "به {people}",
+  "mail.more_people": { "one": "{n} نفر دیگر", "other": "{n} نفر دیگر" },
   "mail.refused": "{name} تغییری را نپذیرفت و آن تغییر برگردانده شد",
   "mail.star": "ستاره‌دار کردن",
   "mail.unstar": "برداشتن ستاره",

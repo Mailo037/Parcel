@@ -1,10 +1,10 @@
 <script lang="ts">
+  import Address from "$features/inbox/Address.svelte";
   import Files from "$features/inbox/Files.svelte";
   import type { Person } from "$lib/api";
   import { longDate, t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds, menu } from "$lib/state/menu.svelte";
-  import { splitAddress } from "$lib/text";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Postmark from "$lib/ui/Postmark.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
@@ -60,8 +60,7 @@
               {#each to as person, index (index)}<span dir="auto">{addressed([person])}</span>{/each}
             {:else if main.some((person) => person.name)}
               {#each main as person, index (index)}
-                {const [user, server] = $derived(splitAddress(person.address))}
-                <span>{user}<wbr />{server}</span>
+                <span><Address address={person.address} /></span>
               {/each}
             {/if}
             {#if cc.length}<span dir="auto">{t("schedule.cc_line", { people: addressed(some(cc, entry.key)) })}</span>{/if}

@@ -102,6 +102,7 @@
   "mail.from": "보낸사람",
   "mail.to": "받는사람",
   "mail.to_line": "받는사람: {people}",
+  "mail.more_people": { "other": "외 {n}명" },
   "mail.refused": "{name}에서 변경을 받아들이지 않아 되돌렸어요",
   "mail.star": "별표 달기",
   "mail.unstar": "별표 해제",

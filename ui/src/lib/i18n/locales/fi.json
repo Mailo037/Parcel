@@ -102,6 +102,7 @@
   "mail.from": "Lähettäjä",
   "mail.to": "Vastaanottaja",
   "mail.to_line": "vastaanottaja: {people}",
+  "mail.more_people": { "one": "{n} muu", "other": "{n} muuta" },
   "mail.refused": "{name} ei hyväksynyt muutosta, joten se kumottiin",
   "mail.star": "Merkitse tähdellä",
   "mail.unstar": "Poista tähti",

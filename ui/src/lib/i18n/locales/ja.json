@@ -102,6 +102,7 @@
   "mail.from": "差出人",
   "mail.to": "宛先",
   "mail.to_line": "宛先: {people}",
+  "mail.more_people": { "other": "ほか{n}人" },
   "mail.refused": "{name}が変更を受け付けなかったため、元に戻しました",
   "mail.star": "スターを付ける",
   "mail.unstar": "スターを外す",

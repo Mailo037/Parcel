@@ -110,6 +110,7 @@
   "mail.from": "Šalje",
   "mail.to": "Prima",
   "mail.to_line": "prima: {people}",
+  "mail.more_people": { "one": "još {n}", "few": "još {n}", "other": "još {n}" },
   "mail.refused": "Sandučić {name} nije prihvatio promjenu pa je poništena",
   "mail.star": "Označi zvjezdicom",
   "mail.unstar": "Ukloni zvjezdicu",

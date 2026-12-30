@@ -102,6 +102,7 @@
   "mail.from": "Von",
   "mail.to": "An",
   "mail.to_line": "an {people}",
+  "mail.more_people": { "one": "{n} weitere Person", "other": "{n} weitere" },
   "mail.refused": "{name} hat eine Änderung nicht angenommen, sie wurde rückgängig gemacht",
   "mail.star": "Markieren",
   "mail.unstar": "Markierung entfernen",

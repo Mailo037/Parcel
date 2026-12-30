@@ -130,6 +130,14 @@
   "mail.from": "من",
   "mail.to": "إلى",
   "mail.to_line": "إلى {people}",
+  "mail.more_people": {
+    "zero": "{n} آخرون",
+    "one": "شخص آخر",
+    "two": "شخصان آخران",
+    "few": "{n} آخرون",
+    "many": "{n} آخرون",
+    "other": "{n} آخرون"
+  },
   "mail.refused": "لم يقبل {name} أحد التغييرات، لذلك تم التراجع عنه",
   "mail.star": "تمييز بنجمة",
   "mail.unstar": "إزالة النجمة",

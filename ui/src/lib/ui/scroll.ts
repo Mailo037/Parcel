@@ -17,9 +17,18 @@ export const fadeEdges: Attachment<HTMLElement> = (el) => {
   el.addEventListener("scroll", update, { passive: true });
   const size = new ResizeObserver(update);
   size.observe(el);
-  const content = new MutationObserver(update);
+  // What lies inside can grow without a change in the document, a picture for example, or the frame of a mail.
+  const seen = new WeakSet<Element>();
+  const look = () => {
+    for (const child of el.children) {
+      if (!seen.has(child)) size.observe(child);
+      seen.add(child);
+    }
+    update();
+  };
+  const content = new MutationObserver(look);
   content.observe(el, { childList: true, subtree: true, characterData: true });
-  update();
+  look();
   return () => {
     el.removeEventListener("scroll", update);
     size.disconnect();
