@@ -434,7 +434,8 @@ async fn a_reminder_comes_only_without_an_answer() {
 
 #[test]
 fn trying_again_gets_slower_and_ends() {
-    let minutes = |tries| pause(ErrorCode::Offline, tries).map(|pause| pause / 60_000);
+    let minutes = |tries| pause(ErrorCode::Offline, tries, 48 * HOUR).map(|pause| pause / 60_000);
     assert_eq!([1, 2, 3, 6, 7, 49, 50].map(minutes), [Some(1), Some(2), Some(5), Some(60), Some(60), Some(60), None]);
-    assert_eq!(pause(ErrorCode::RecipientRefused, 1), None);
+    assert_eq!(pause(ErrorCode::Offline, 80, 47 * HOUR), Some(HOUR), "a bad line uses up its tries quickly");
+    assert_eq!(pause(ErrorCode::RecipientRefused, 1, 0), None);
 }

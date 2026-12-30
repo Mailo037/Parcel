@@ -48,8 +48,10 @@ const FAREWELL: Duration = Duration::from_secs(15);
 const FAREWELL_PHONE: Duration = Duration::from_secs(7);
 /// Minutes until the next try. The last one repeats.
 const PAUSES: [i64; 6] = [1, 2, 5, 15, 30, 60];
-/// About two days.
+/// About two days with these pauses. A connection that comes and goes uses its tries up faster, and a mail whose time
+/// came while the device was off is old at its first try. So Parcel gives up only when both are over.
 const MOST_TRIES: u32 = 50;
+const LONGEST: i64 = 48 * 60 * 60_000;
 /// These go away when the connection comes back.
 const NO_CONNECTION: [ErrorCode; 3] = [ErrorCode::Offline, ErrorCode::Timeout, ErrorCode::ServerUnreachable];
 
@@ -366,8 +368,8 @@ impl Schedule {
         let (time, recipients) = (now(), refusal.recipients.clone());
         let noted = self.context.db.run(move |tx| {
             let Some(account) = store::account(tx, id)? else { return Ok(None) };
-            let (right_away, tries) = store::tries(tx, id)?;
-            let next = pause(code, tries).map(|pause| time + pause);
+            let (right_away, tries, send_at) = store::tries(tx, id)?;
+            let next = pause(code, tries, time - send_at).map(|pause| time + pause);
             store::fail(tx, id, code, &recipients, next)?;
             Ok(Some((account, right_away, tries, next.is_some())))
         });
@@ -400,8 +402,8 @@ impl Schedule {
     }
 }
 
-/// Milliseconds until the next try, if trying again can help at all.
-fn pause(code: ErrorCode, tries: u32) -> Option<i64> {
+/// Milliseconds until the next try, if trying again can help at all. `late` is how long the mail should be gone.
+fn pause(code: ErrorCode, tries: u32, late: i64) -> Option<i64> {
     let passing = NO_CONNECTION.contains(&code)
         || matches!(
             code,
@@ -411,7 +413,7 @@ fn pause(code: ErrorCode, tries: u32) -> Option<i64> {
             | ErrorCode::Storage
         );
     let pause = PAUSES.get(tries.saturating_sub(1) as usize).or(PAUSES.last())?;
-    (passing && tries < MOST_TRIES).then_some(pause * 60_000)
+    (passing && (tries < MOST_TRIES || late < LONGEST)).then_some(pause * 60_000)
 }
 
 #[async_trait]

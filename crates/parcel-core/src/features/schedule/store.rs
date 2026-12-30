@@ -153,9 +153,11 @@ pub fn account(tx: &Transaction<'_>, id: DraftId) -> Result<Option<AccountId>> {
     tx.query_row("SELECT account FROM schedule_outbox WHERE draft = ?1", [id], |row| row.get(0)).optional()
 }
 
-/// Whether the person wanted it to leave right away, and how often that was tried.
-pub fn tries(tx: &Transaction<'_>, id: DraftId) -> Result<(bool, u32)> {
-    tx.query_row("SELECT right_away, tries FROM schedule_outbox WHERE draft = ?1", [id], |row| Ok((row.get(0)?, row.get(1)?)))
+/// Whether the person wanted it to leave right away, how often that was tried, and when it should have left.
+pub fn tries(tx: &Transaction<'_>, id: DraftId) -> Result<(bool, u32, i64)> {
+    tx.query_row("SELECT right_away, tries, send_at FROM schedule_outbox WHERE draft = ?1", [id], |row| {
+        Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+    })
 }
 
 /// When the last mail that still waits for "Undo" leaves.
