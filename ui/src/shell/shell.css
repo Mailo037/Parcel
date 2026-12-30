@@ -369,6 +369,8 @@
   line-height: 16px;
   font-weight: 600;
   color: var(--ink2);
+  user-select: none;
+  -webkit-touch-callout: none;
   border-radius: calc(var(--radius-bar) - 6px);
   transition: color var(--slow) var(--ease);
 }

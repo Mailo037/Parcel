@@ -9,7 +9,7 @@
 - HTML mail with its own colours, also in the dark theme. Pictures from the web load only when you ask for them, and earlier mails are folded away.
 - Codes to sign in or to confirm something are found in every mail and are ready to be copied: in the list, above the text, on a card when they arrive, and in the notification.
 - On the phone, pull a mail to the left or right to archive or delete it. The settings offer other actions for each side.
-- Long press on the phone: choose several mails at once, copy an address, open or copy a link.
+- Long press on the phone: choose several mails at once, copy an address, open or copy a link, mark a whole folder as read from its tab.
 - Settings for the language, the theme, the view and the mailboxes.
 - 35 languages, with a mirrored interface for Arabic, Hebrew and Persian. All except English were translated by a machine.
 - Parcel for Windows, with an installer and notifications. The key to your passwords lies in the Windows Credential Manager.

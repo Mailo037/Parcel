@@ -1,6 +1,7 @@
 <script lang="ts">
   import { folders, main, pages } from "$features";
   import { t } from "$lib/i18n";
+  import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import Icon from "$lib/ui/Icon.svelte";
 
@@ -9,7 +10,7 @@
 
   const tabs = [
     ...folders.filter((folder) => folder.tab).map((folder) => ({ ...folder, page: "mail", go: () => place.go(folder.id) })),
-    ...pages.map((page) => ({ ...page, page: page.id, go: () => (place.page = page.id) })),
+    ...pages.map((page) => ({ ...page, menu: undefined, page: page.id, go: () => (place.page = page.id) })),
   ];
   const active = (tab: (typeof tabs)[number]) => place.page === tab.page && (tab.page !== "mail" || place.folder === tab.id);
 
@@ -46,7 +47,12 @@
   <div class="dock" bind:this={dock}>
     <span class="pon" aria-hidden="true"></span>
     {#each tabs as tab (tab.id)}
-      <button data-on={active(tab)} aria-current={active(tab) ? "page" : undefined} onclick={tab.go}>
+      <button
+        data-on={active(tab)}
+        aria-current={active(tab) ? "page" : undefined}
+        onclick={tab.go}
+        {@attach tab.menu && holds(() => tab.menu!(place.account))}
+      >
         <span class="tic"><Icon name={tab.icon} /></span><span>{t(tab.name)}</span>
       </button>
     {/each}
