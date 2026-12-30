@@ -45,14 +45,15 @@ A mailbox connects with any password, and the login takes every password with te
 
 ## Checks
 
-| Command                      | What it checks                                                            |
-| ---------------------------- | ------------------------------------------------------------------------- |
-| `npm run check`              | Types and Svelte warnings                                                 |
-| `npm run lint`               | Formatting, languages, design rules                                       |
-| `npm test`                   | Tests of the interface                                                    |
-| `npm run shots`              | Takes pictures of the running demo in many sizes and looks, into `shots/` |
-| `cargo test`                 | Tests of the engine and the server. Also writes the TypeScript types      |
-| `cargo clippy --all-targets` | Rust warnings                                                             |
+| Command                      | What it checks                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run check`              | Types and Svelte warnings                                                                 |
+| `npm run lint`               | Formatting, languages, design rules                                                       |
+| `npm test`                   | Tests of the interface                                                                    |
+| `npm run shots`              | Takes pictures of the running demo in many sizes and looks, into `shots/`                 |
+| `npm run e2e`                | Uses the real website with a real mail server in a browser. The script says what it needs |
+| `cargo test`                 | Tests of the engine and the server. Also writes the TypeScript types                      |
+| `cargo clippy --all-targets` | Rust warnings                                                                             |
 
 `cargo test` leaves out `native`, because it needs the webview of the system. Use `cargo check -p parcel-app` for it.
 
