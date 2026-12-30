@@ -7,6 +7,7 @@
 mod db;
 mod engine;
 pub mod features;
+pub mod net;
 mod secrets;
 
 pub use db::Db;
