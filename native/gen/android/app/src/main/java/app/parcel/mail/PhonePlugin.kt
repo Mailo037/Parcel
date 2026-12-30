@@ -6,6 +6,7 @@ import android.app.UiModeManager
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -128,16 +129,21 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
   @PermissionCallback
   fun answered(invoke: Invoke) = allowed(invoke)
 
-  /** From Android 17 on, the person has to agree before Parcel may reach a mail server in the home network. */
+  /**
+   * From Android 17 on, the person has to agree before Parcel may reach a mail server in the home network.
+   * Parcel remembers the servers, because the question can become necessary later: at home, or after an update.
+   */
   @Command
   fun allowServers(invoke: Invoke) {
+    val typed = invoke.getArgs().getJSONArray("hosts")
+    val hosts = notes(activity).getStringSet("servers", null).orEmpty() + List(typed.length()) { typed.getString(it) }
+    notes(activity).edit { putStringSet("servers", hosts) }
     val permission = Manifest.permission.ACCESS_LOCAL_NETWORK
     if (Build.VERSION.SDK_INT < 37 || activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
       return invoke.resolve()
     }
-    val hosts = invoke.getArgs().getJSONArray("hosts")
     thread {
-      val home = (0 until hosts.length()).any { isAtHome(hosts.getString(it)) }
+      val home = hosts.any { isAtHome(it) }
       activity.runOnUiThread {
         if (home) requestPermissionForAlias(LOCAL_NETWORK, invoke, "serversAnswered") else invoke.resolve()
       }
@@ -149,9 +155,13 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
   fun serversAnswered(invoke: Invoke) = invoke.resolve()
 
   private fun isAtHome(host: String): Boolean = try {
-    InetAddress.getAllByName(host).any {
-      val uniqueLocal = it is Inet6Address && it.address[0].toInt() and 0xfe == 0xfc
-      it.isSiteLocalAddress || it.isLinkLocalAddress || uniqueLocal
+    // Everything in the same Wi-Fi counts too, and with IPv6 those can be public addresses.
+    val network = activity.getSystemService(ConnectivityManager::class.java)
+    val near = network.getLinkProperties(network.activeNetwork)?.routes.orEmpty()
+      .filter { !it.hasGateway() && it.destination.prefixLength > 0 }
+    InetAddress.getAllByName(host).any { address ->
+      val uniqueLocal = address is Inet6Address && address.address[0].toInt() and 0xfe == 0xfc
+      address.isSiteLocalAddress || address.isLinkLocalAddress || uniqueLocal || near.any { it.matches(address) }
     }
   } catch (_: UnknownHostException) {
     // The lookup of these names goes through the home network already.

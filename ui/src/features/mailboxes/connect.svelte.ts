@@ -245,6 +245,7 @@ export class Connect {
   }
 
   async #signIn(account: Account, turn: number): Promise<void> {
+    if (account.provider === OTHER.id) await host().phone?.allowServers([]);
     await signInAgain({ id: account.id, password: cleanPassword(this.password, this.kind) });
     if (turn === this.#turn) await this.#arrived(account.id);
   }

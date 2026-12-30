@@ -40,6 +40,14 @@ class Access {
         if (mailboxes.all.length > 0 && layers.count === 0 && this.now?.notifications === "ask" && !localStorage.getItem(ASKED))
           void this.notifications();
       });
+      // Its server may be in the home network, and Android may want to ask about that by now.
+      const lost = $derived(mailboxes.all.some((account) => account.provider === "other" && account.state.kind === "offline"));
+      let asked = false;
+      $effect(() => {
+        if (asked || !lost || layers.count > 0 || document.hidden) return;
+        asked = true;
+        void phone.allowServers([]);
+      });
     });
   }
 
@@ -69,6 +77,8 @@ class Access {
     }
     place.only(null);
     place.go("inbox");
+    // The list loads at the same time and must not choose another one.
+    box.mail = mail;
     await box.show(mail);
   }
 }

@@ -31,7 +31,7 @@
     return () => size.disconnect();
   });
   $effect(() => {
-    if (settingsSheet.open && screen.phone) return layers.push(close, page);
+    if (settingsSheet.open && screen.phone) return layers.push(close, page, true);
   });
 
   /** Marks the part that is on top. At the very end it is the last one, however short it is. */
@@ -56,7 +56,7 @@
     <main class="sheetbox"><div class="scroll setbody" {@attach fadeEdges}><SettingsBody /></div></main>
   </section>
 {:else}
-  <Sheet open={settingsSheet.open} label={t("settings.title")} look={tall ? "settings tall" : "settings"} onclose={close}>
+  <Sheet open={settingsSheet.open} label={t("settings.title")} look={tall ? "settings tall" : "settings"} lowest onclose={close}>
     <header>
       <h2 tabindex="-1" data-autofocus>{t("settings.title")}</h2>
       <IconButton icon="x" label={t("common.close")} onclick={close} />

@@ -13,12 +13,17 @@ class Layers {
   #stack: Layer[] = [];
   count = $state(0);
 
-  /** Registers an open layer and moves the keyboard into it. Returns what to do when it closes. */
-  push(close: () => void, el?: HTMLElement): () => void {
+  /**
+   * Registers an open layer and moves the keyboard into it. Returns what to do when it closes.
+   * `lowest` is for a page that others open from. When the window turns and it is drawn anew, it stays below them.
+   */
+  push(close: () => void, el?: HTMLElement, lowest = false): () => void {
     const layer: Layer = { close, before: document.activeElement };
-    this.#stack.push(layer);
+    const covered = lowest && this.#stack.length > 0;
+    if (lowest) this.#stack.unshift(layer);
+    else this.#stack.push(layer);
     this.count = this.#stack.length;
-    if (el) {
+    if (el && !covered) {
       void tick().then(() => {
         const first =
           el.querySelector<HTMLElement>("[data-autofocus]") ?? el.querySelector<HTMLElement>("input:not(:disabled), button:not(:disabled)");

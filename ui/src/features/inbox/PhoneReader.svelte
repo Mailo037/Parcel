@@ -21,7 +21,7 @@
   let el: HTMLElement;
 
   $effect(() => {
-    if (box.reading) return layers.push(() => (box.reading = false), el);
+    if (box.reading) return layers.push(() => (box.reading = false), el, true);
   });
 </script>
 

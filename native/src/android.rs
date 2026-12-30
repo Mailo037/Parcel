@@ -22,12 +22,14 @@ use tauri::tao::platform::android::prelude::{JClass, JNIEnv, JString, android_fn
 use tauri::{AppHandle, Manager, Wry};
 use tokio::sync::Mutex;
 use tokio::sync::broadcast::error::RecvError;
+use tokio::time::Instant;
 
 /// Android guarantees an urgent job three minutes. What is not done by then waits for the next run.
 const BACKGROUND_LIMIT: Duration = Duration::from_secs(2 * 60);
 /// After a run in the background only goodbyes are left. A server that does not answer must not hold it up.
 const GOODBYE_LIMIT: Duration = Duration::from_secs(2);
-/// When the window closes, mail that could still be undone goes out first. Android allows about ten seconds.
+/// When the window closes, mail that could still be undone goes out first. A window that is opened again in this
+/// time ends together with the process, so it can not be long.
 const CLOSING_LIMIT: Duration = Duration::from_secs(8);
 
 android_fn!(app_parcel, mail, Native, unlock, [JString<'local>, JString<'local>]);
@@ -80,8 +82,9 @@ async fn stop(engine: &Engine, limit: Duration) {
 
 /// The window is closed, and Tauri ends the process with it. A background run may finish first.
 pub async fn leave(engine: &Engine) {
-    let _run = tokio::time::timeout(CLOSING_LIMIT, RUN.lock()).await;
-    stop(engine, CLOSING_LIMIT).await;
+    let end = Instant::now() + CLOSING_LIMIT;
+    let _run = tokio::time::timeout_at(end - GOODBYE_LIMIT, RUN.lock()).await;
+    stop(engine, end - Instant::now()).await;
 }
 
 /// `Native.catchUp` in Kotlin: does what waited while Parcel was closed. Blocks until it is done.

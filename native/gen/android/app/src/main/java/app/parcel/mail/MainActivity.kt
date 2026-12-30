@@ -92,6 +92,11 @@ class MainActivity : TauriActivity() {
     super.onNewIntent(intent)
   }
 
+  /** Back behaves like Home. The process would end otherwise, and a window that is opened again at once with it. */
+  override fun finishAfterTransition() {
+    if (!moveTaskToBack(true)) super.finishAfterTransition()
+  }
+
   /**
    * The page lies behind the bars and learns how far they reach, because what `env(safe-area-inset-*)` says
    * depends on the version of the WebView. The keyboard makes the page smaller.

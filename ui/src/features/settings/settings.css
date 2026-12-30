@@ -149,6 +149,7 @@
 }
 /* The page of the phone. */
 .pset {
+  inset: 0 var(--edge-right) 0 var(--edge-left);
   z-index: 28;
   transform: translateX(calc(100% * var(--dir)));
   visibility: hidden;
@@ -268,6 +269,7 @@
   bottom: 0;
   width: 100%;
   max-height: calc(100% - var(--sb) - var(--s2));
+  padding: var(--s6) calc(var(--s4) + var(--edge-right)) 0 calc(var(--s4) + var(--edge-left));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   transform: translateY(100%);
   opacity: 1;
@@ -277,6 +279,9 @@
 }
 [data-layout="phone"] .langs[data-open="true"] {
   transform: none;
+}
+[data-layout="phone"] .langbox .scroll {
+  padding-bottom: calc(var(--s4) + var(--edge-bottom));
 }
 [data-layout="phone"] .langbox .mi {
   min-height: 56px;

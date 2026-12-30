@@ -255,6 +255,15 @@ check("another app can not open a mail", (await toast()) === "", await toast());
 start(tapped(stamp));
 check("a tapped notification reaches an open Parcel", Boolean(await until(toast, 10)), await toast());
 
+// Android would close a window that a notification has started, and the process with it.
+await again(tapped(stamp));
+const same = running();
+back();
+await until(() => !inFront());
+start();
+await sleep(3000);
+check("back behaves like Home", running() === same && (await state()).page === "Inbox", [same, running()]);
+
 // Without a window
 const root = quiet(() => adb("root"));
 await sleep(3000);

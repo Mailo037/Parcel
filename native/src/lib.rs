@@ -19,15 +19,19 @@ fn platform() -> &'static str {
     std::env::consts::OS
 }
 
+/// The interface can call before the engine is open, on Android even for a while. Its calls wait here.
+#[derive(Default)]
+struct Ready(tokio::sync::SetOnce<Engine>);
+
 #[tauri::command]
-async fn call(engine: State<'_, Engine>, call: Call) -> ApiResult<serde_json::Value> {
-    engine.call(call).await
+async fn call(engine: State<'_, Ready>, call: Call) -> ApiResult<serde_json::Value> {
+    engine.0.wait().await.call(call).await
 }
 
 /// Saves a file from a mail in the downloads folder.
 #[tauri::command]
-async fn save_file(app: AppHandle, engine: State<'_, Engine>, mail: i64, part: u32) -> ApiResult<()> {
-    let file = engine.file(mail, part).await?;
+async fn save_file(app: AppHandle, engine: State<'_, Ready>, mail: i64, part: u32) -> ApiResult<()> {
+    let file = engine.0.wait().await.file(mail, part).await?;
     let name = safe_name(&file.name);
     #[cfg(target_os = "android")]
     return android::save(&app, file, name).await;
@@ -84,7 +88,7 @@ pub fn run() {
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
         .init();
 
-    let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+    let builder = tauri::Builder::default().manage(Ready::default()).plugin(tauri_plugin_opener::init());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(android::plugin());
 
@@ -112,7 +116,7 @@ pub fn run() {
                     }
                 }
             });
-            app.manage(engine);
+            let _ = app.state::<Ready>().0.set(engine);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![platform, call, save_file])
@@ -120,11 +124,13 @@ pub fn run() {
         .expect("the window of Parcel could not be created");
 
     app.run(|app, event| {
-        if let tauri::RunEvent::Exit = event {
+        if let tauri::RunEvent::Exit = event
+            && let Some(engine) = app.state::<Ready>().0.get()
+        {
             #[cfg(target_os = "android")]
-            tauri::async_runtime::block_on(android::leave(&app.state::<Engine>()));
+            tauri::async_runtime::block_on(android::leave(engine));
             #[cfg(not(target_os = "android"))]
-            tauri::async_runtime::block_on(app.state::<Engine>().stop());
+            tauri::async_runtime::block_on(engine.stop());
         }
     });
 }

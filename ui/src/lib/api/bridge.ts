@@ -51,7 +51,8 @@ export interface Phone {
   askNotifications(): Promise<Allowed>;
   /**
    * Newer versions of Android ask the person before an app may reach the home network. Call it before the first
-   * connection to servers that somebody typed. It only asks when one of them really is there.
+   * connection to servers that somebody typed, and without any when a mailbox of that kind has no connection.
+   * It only asks when one of them, or one from before, really is at home.
    */
   allowServers(hosts: string[]): Promise<void>;
   /** Opens the page of Android for it. */

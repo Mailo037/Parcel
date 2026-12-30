@@ -61,22 +61,29 @@ object Notifications {
     )
   }
 
-  /** [news] is a list of `News` from `native/src/android.rs`. Window and background may report the same mail. */
+  /**
+   * Mail that this process has announced already, or that arrived while the person was looking. Window and background
+   * can report the same one. A new process needs no memory, because the engine reports every mail only once.
+   */
+  private val told = HashSet<Long>()
+
+  /** [news] is a list of `News` from `native/src/android.rs`. */
   @Synchronized
   fun show(context: Context, news: JSONArray) {
     // Whoever is looking at Parcel sees new mail in the list.
-    if (MainActivity.visible || !manager(context).areNotificationsEnabled()) return
-    for (mailbox in news.objects()) show(context, mailbox)
+    val quiet = MainActivity.visible || !manager(context).areNotificationsEnabled()
+    for (mailbox in news.objects()) {
+      val fresh = mailbox.getJSONArray("mails").objects().filter { told.add(it.getLong("id")) }
+      if (!quiet && fresh.isNotEmpty()) show(context, mailbox, fresh)
+    }
   }
 
-  private fun show(context: Context, news: JSONObject) {
+  private fun show(context: Context, news: JSONObject, fresh: List<JSONObject>) {
     val manager = manager(context)
     val channel = news.getString("account")
     val most = (MOST / manager.notificationChannels.size.coerceAtLeast(1) - 1).coerceIn(1, MOST_PER_MAILBOX)
     val old = manager.activeNotifications.filter { it.notification.channelId == channel && it.tag.orEmpty().startsWith(MAIL) }
-    val there = old.map { it.tag }.toSet()
-    val mails = news.getJSONArray("mails").objects().take(most).filter { MAIL + it.getLong("id") !in there }
-    if (mails.isEmpty()) return
+    val mails = fresh.take(most)
     old.sortedByDescending { it.notification.`when` }.drop(most - mails.size).forEach { manager.cancel(it.tag, it.id) }
 
     val hidden = builder(context, channel).setContentTitle(word(context, "newMail", "New mail")).build()
