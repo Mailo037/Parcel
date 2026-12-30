@@ -1,10 +1,15 @@
 // Keeps the design rules of DESIGN.md: tokens instead of loose colours and radii, no gradients, no shadows,
-// and logical directions, so that right-to-left languages work by themselves.
+// and logical directions, so that right-to-left languages work by themselves. Also looks at the names of the files.
 import { readFileSync, readdirSync } from "node:fs";
 
 const root = new URL("../ui/src/", import.meta.url);
-const files = readdirSync(root, { recursive: true }).filter((file) => /\.(css|svelte)$/.test(file) && !file.endsWith("tokens.css"));
+const all = readdirSync(root, { recursive: true });
+const files = all.filter((file) => /\.(css|svelte)$/.test(file) && !file.endsWith("tokens.css"));
 const problems = [];
+
+// Windows does not tell capitals from small letters: "./sheets.svelte" would find Sheets.svelte instead of sheets.svelte.ts.
+const names = Map.groupBy(all, (file) => file.replace(/\.ts$/, "").toLowerCase());
+for (const same of names.values()) if (same.length > 1) problems.push(`${same.join(", ")}: the same name on Windows`);
 
 /** What is forbidden and what to use instead. A line with an "allowed:" comment may stay. */
 const rules = [

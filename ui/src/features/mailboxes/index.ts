@@ -8,7 +8,7 @@ import { place } from "$lib/state/place.svelte";
 import { removeAccount } from "./api";
 import { connect } from "./connect.svelte";
 import MailboxPage from "./MailboxPage.svelte";
-import { edit } from "./sheets.svelte";
+import { edit } from "./editing.svelte";
 import Sheets from "./Sheets.svelte";
 
 /** Opens the sheet that connects a mailbox, with a provider picked already if there is one. */
