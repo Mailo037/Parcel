@@ -95,7 +95,7 @@ async function tap(selector) {
 async function calm() {
   const load = () => parseFloat(shell("cat /proc/loadavg"));
   console.log(`load ${load()}`);
-  await until(() => load() < 3, 150);
+  await until(() => load() < 6, 90);
   const blocked = () => /mCurrentFocus=.*Not Responding/.test(shell("dumpsys window"));
   await until(() => {
     if (!blocked()) return true;

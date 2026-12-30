@@ -76,6 +76,8 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: parcel-debug-apk
+      # The emulator needs about 12 GB and stops in the middle of a test without them.
+      - run: sudo rm -rf /usr/local/lib/android/sdk/ndk
       - name: Let the emulator use the processor directly
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -88,7 +90,12 @@ jobs:
           arch: x86_64
           profile: pixel_7
           ram-size: 4096M
-          script: node scripts/phone.mjs app-universal-debug.apk shots
+          # The processor draws everything here. A quarter of the pixels at the same size is a lot faster.
+          script: |
+            adb shell wm size 540x1200
+            adb shell wm density 210
+            node scripts/phone.mjs app-universal-debug.apk shots
+            df -h /
       - uses: actions/upload-artifact@v7
         if: always()
         with:
