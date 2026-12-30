@@ -1,0 +1,373 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CallError, use, type Account, type Draft, type ErrorCode } from "$lib/api";
+import { mailboxes } from "$lib/state/mailboxes.svelte";
+import { notices } from "$lib/state/notices.svelte";
+import { place } from "$lib/state/place.svelte";
+import { desk } from "./desk.svelte";
+import { FILES_LIMIT } from "./uploads.svelte";
+
+const addMailbox = vi.hoisted(() => vi.fn());
+vi.mock("$features/mailboxes", () => ({ addMailbox }));
+vi.mock("$features/schedule", () => ({ whenInText: () => "soon" }));
+
+const calls: [string, any][] = [];
+/** Calls that fail, and answers that are not empty. */
+let refuse: Record<string, ErrorCode> = {};
+let answers: Record<string, unknown> = {};
+/** Calls that wait until they are released. */
+let held: Record<string, Promise<void>> = {};
+
+const draft = (more: Partial<Draft> = {}): Draft => ({
+  id: 7,
+  account: "home",
+  to: [],
+  cc: [],
+  bcc: [],
+  subject: "",
+  text: "",
+  files: [],
+  ...more,
+});
+const names = () => calls.map(([method]) => method);
+const settle = () => vi.advanceTimersByTimeAsync(50);
+const hold = (method: string) => {
+  let release = () => {};
+  held[method] = new Promise((done) => (release = done));
+  return release;
+};
+const letter = () => desk.letter!;
+const later = () => Date.now() + 3_600_000;
+
+async function open(more: Partial<Draft> = {}) {
+  answers["compose.start"] = draft(more);
+  desk.write({});
+  await settle();
+  calls.length = 0;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  mailboxes.loaded = true;
+  mailboxes.all = [{ id: "home", name: "Personal" } as Account];
+  answers = { "compose.close": { kept: true }, "compose.get": draft({ text: "Saved" }) };
+  use({
+    platform: "web",
+    async call(method, params) {
+      calls.push([method, JSON.parse(JSON.stringify(params))]);
+      await held[method];
+      if (refuse[method]) throw new CallError({ code: refuse[method] });
+      return structuredClone(answers[method]);
+    },
+    listen: () => () => {},
+    openLink: () => Promise.resolve(),
+    saveFile: () => Promise.resolve(),
+  });
+});
+
+afterEach(async () => {
+  refuse = {};
+  held = {};
+  desk.open = false;
+  desk.letter = null;
+  place.account = null;
+  notices.toast = { text: "", undo: null };
+  notices.questionOpen = false;
+  if (vi.isFakeTimers()) await vi.runAllTimersAsync();
+  vi.useRealTimers();
+  calls.length = 0;
+});
+
+describe("opening", () => {
+  it("writes from the selected mailbox, but answers from the one that got the mail", async () => {
+    answers["compose.start"] = draft();
+    place.account = "studio";
+    desk.write({});
+    await settle();
+    desk.write({ answer: { mail: 1, how: "reply" } });
+    await settle();
+    const starts = calls.filter(([method]) => method === "compose.start").map(([, params]) => params);
+    expect(starts).toEqual([{ account: "studio" }, { answer: { mail: 1, how: "reply" } }]);
+  });
+
+  it("offers to add a mailbox when there is none", () => {
+    mailboxes.all = [];
+    desk.write({});
+    expect(addMailbox).toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
+  it("puts the first mail away when a second one is opened", async () => {
+    await open();
+    letter().text = "One";
+    answers["compose.open"] = draft({ id: 8 });
+    desk.goOn({ id: 3 } as never);
+    await settle();
+    expect(names()).toEqual(["compose.open", "compose.save", "compose.close"]);
+    expect([desk.open, letter().id]).toEqual([true, 8]);
+  });
+});
+
+describe("saving", () => {
+  it("waits for a pause, never runs twice at once, and ends with the newest text", async () => {
+    await open();
+    const release = hold("compose.save");
+    letter().text = "a";
+    letter().saver.soon();
+    await vi.advanceTimersByTimeAsync(700);
+    letter().text = "ab";
+    letter().saver.soon();
+    await vi.advanceTimersByTimeAsync(700);
+    expect(calls).toEqual([]);
+    await vi.advanceTimersByTimeAsync(200);
+    letter().text = "abc";
+    void letter().saver.now();
+    await settle();
+    expect(calls.map(([, params]) => params.text)).toEqual(["ab"]);
+    release();
+    await settle();
+    expect(calls.map(([, params]) => params.text)).toEqual(["ab", "abc"]);
+    await letter().saver.now();
+    expect(calls.length).toBe(2);
+  });
+
+  it("complains once until it works again", async () => {
+    await open();
+    const fail = vi.spyOn(notices, "fail");
+    const change = async (text: string) => {
+      letter().text = text;
+      letter().saver.soon();
+      await vi.advanceTimersByTimeAsync(900);
+    };
+    refuse["compose.save"] = "storage";
+    await change("a");
+    await change("ab");
+    expect(fail).toHaveBeenCalledTimes(1);
+    refuse = {};
+    await change("abc");
+    refuse["compose.save"] = "storage";
+    await change("abcd");
+    expect(fail).toHaveBeenCalledTimes(2);
+    fail.mockRestore();
+  });
+});
+
+describe("closing", () => {
+  it("throws an empty mail away without a word", async () => {
+    await open();
+    answers["compose.close"] = { kept: false };
+    desk.close();
+    expect(desk.open).toBe(false);
+    await settle();
+    expect([names(), notices.toast.text]).toEqual([["compose.close"], ""]);
+  });
+
+  it("saves, also people who are still typed, and opens again on undo", async () => {
+    await open();
+    const at = later();
+    letter().at = at;
+    letter().typed.to = "Jonas <jonas@x.example>, half";
+    desk.close();
+    await settle();
+    expect(names()).toEqual(["compose.save", "compose.close"]);
+    expect(calls[0]![1].to).toEqual([
+      { name: "Jonas", address: "jonas@x.example" },
+      { name: "", address: "half" },
+    ]);
+    expect(notices.toast.text).toBe("Saved in drafts");
+    notices.undo();
+    await settle();
+    expect([desk.open, letter().text, letter().at]).toEqual([true, "Saved", at]);
+  });
+
+  it("comes back when it fails, and offers a way out the second time", async () => {
+    await open();
+    letter().text = "Precious";
+    refuse["compose.save"] = "offline";
+    desk.close();
+    await settle();
+    expect([desk.open, letter().text, notices.toast.text, notices.questionOpen]).toEqual([
+      true,
+      "Precious",
+      "No connection. Check your internet",
+      false,
+    ]);
+    desk.close();
+    await settle();
+    expect([desk.open, notices.questionOpen]).toEqual([true, true]);
+    notices.answer(true);
+    expect(desk.open).toBe(false);
+  });
+
+  it("does not push another mail aside when it fails later", async () => {
+    await open();
+    letter().text = "First";
+    const first = letter();
+    const release = hold("compose.save");
+    refuse["compose.save"] = "offline";
+    desk.close();
+    answers["compose.start"] = draft({ id: 8 });
+    desk.write({});
+    await settle();
+    release();
+    await settle();
+    expect(letter().id).toBe(8);
+    refuse = {};
+    notices.undo();
+    await settle();
+    expect(letter()).toBe(first);
+  });
+
+  it("plans a planned mail again while its time is still ahead", async () => {
+    const at = later();
+    desk.resume(7, at);
+    await settle();
+    desk.close();
+    await settle();
+    expect(calls.slice(1)).toEqual([["schedule.add", { id: 7, at }]]);
+    expect([notices.toast.text, notices.toast.undo]).toEqual(["Leaves soon", null]);
+  });
+
+  it("makes a planned mail a draft when its time has passed", async () => {
+    desk.resume(7, later());
+    await settle();
+    vi.setSystemTime(Date.now() + 7_200_000);
+    desk.close();
+    await settle();
+    expect(names()).toEqual(["compose.get", "schedule.take_back", "compose.close"]);
+  });
+});
+
+describe("sending", () => {
+  const jonas = { name: "", address: "jonas@x.example" };
+
+  it("stops without a recipient or with a wrong one, and points at the field", async () => {
+    await open();
+    desk.send();
+    expect([desk.wanted, notices.toast.text]).toEqual(["to", "Add a recipient first"]);
+    letter().add("to", [jonas]);
+    letter().typed.cc = "wrong";
+    desk.send();
+    expect([desk.wanted, notices.toast.text]).toEqual(["cc", "One of the addresses has a mistake in it"]);
+    expect([desk.open, calls]).toEqual([true, []]);
+  });
+
+  it("saves and leaves, and undo brings everything back", async () => {
+    await open({ to: [jonas] });
+    const mail = letter();
+    mail.at = later();
+    desk.send();
+    await settle();
+    expect(names()).toEqual(["compose.save", "schedule.add"]);
+    expect([desk.open, calls[1]![1].at, notices.toast.text]).toEqual([false, mail.at, "Leaves soon"]);
+    notices.undo();
+    await settle();
+    expect(names().at(-1)).toBe("schedule.take_back");
+    expect([desk.open, letter()]).toEqual([true, mail]);
+  });
+
+  it("sends right away when the chosen time has passed", async () => {
+    await open({ to: [jonas] });
+    letter().at = Date.now() - 1000;
+    desk.send();
+    await settle();
+    expect([calls[1], notices.toast.text]).toEqual([["schedule.add", { id: 7 }], "Sent from Personal"]);
+  });
+
+  it("comes back when the engine refuses", async () => {
+    await open({ to: [jonas] });
+    refuse["schedule.add"] = "sender_refused";
+    desk.send();
+    await settle();
+    expect(desk.open).toBe(true);
+  });
+
+  it("waits for the files, but not when the window closes meanwhile", async () => {
+    vi.useRealTimers();
+    const rest = () => new Promise((done) => setTimeout(done, 30));
+    answers["compose.start"] = draft({ to: [jonas] });
+    answers["compose.attach"] = { id: 70 };
+    desk.write({});
+    await rest();
+    const release = hold("compose.upload");
+    letter().files.add([new File(["x"], "a.txt")]);
+    desk.send();
+    await rest();
+    expect([desk.open, letter().sending]).toEqual([true, true]);
+    desk.close();
+    release();
+    await rest();
+    expect(names()).toEqual(["compose.start", "compose.attach", "compose.upload", "compose.close"]);
+  });
+});
+
+describe("files", () => {
+  const file = (name: string, size: number, type = "") => new File([new Uint8Array(size).fill(65)], name, { type });
+  const files = () => letter().files;
+
+  beforeEach(async () => {
+    await open();
+    vi.useRealTimers();
+    answers["compose.attach"] = { id: 70 };
+  });
+
+  it("travel in pieces, one after the other", async () => {
+    files().add([file("a.png", 750_001, "image/png"), file("b.pdf", 3)]);
+    await files().settled();
+    expect(names()).toEqual(["compose.attach", "compose.upload", "compose.upload", "compose.attach", "compose.upload"]);
+    expect(calls[0]![1]).toEqual({ id: 7, name: "a.png", mime: "image/png", size: 750_001 });
+    expect(
+      calls.filter(([method]) => method === "compose.upload").map(([, piece]) => [piece.file, piece.offset, atob(piece.data).length]),
+    ).toEqual([
+      [70, 0, 750_000],
+      [70, 750_000, 1],
+      [70, 0, 3],
+    ]);
+    expect(files().list.map(({ kind, state, sent }) => [kind, state, sent])).toEqual([
+      ["image", "done", 750_001],
+      ["document", "done", 3],
+    ]);
+  });
+
+  it("must fit into the mail together", async () => {
+    const big = Object.defineProperty(file("big.zip", 1), "size", { value: FILES_LIMIT - 5 });
+    files().add([big, file("over.txt", 6), file("fits.txt", 5)]);
+    expect(files().list.map(({ name }) => name)).toEqual(["big.zip", "fits.txt"]);
+    expect(notices.toast.text).toBe("1 file does not fit. All files of a mail together can have 25 MB");
+    await files().remove(files().list[0]!);
+    await files().settled();
+  });
+
+  it("can be tried again, without the rest of the failed try", async () => {
+    refuse["compose.upload"] = "offline";
+    files().add([file("a.txt", 3)]);
+    await files().settled();
+    const [failed] = files().failed;
+    expect(failed?.name).toBe("a.txt");
+    refuse = {};
+    calls.length = 0;
+    files().retry(failed!);
+    await files().settled();
+    expect([names(), files().failed]).toEqual([["compose.detach", "compose.attach", "compose.upload"], []]);
+  });
+
+  it("stop when they are removed on their way", async () => {
+    const release = hold("compose.attach");
+    files().add([file("a.txt", 3)]);
+    await Promise.resolve();
+    await files().remove(files().list[0]!);
+    release();
+    await new Promise((done) => setTimeout(done, 20));
+    expect([names(), files().list]).toEqual([["compose.attach", "compose.detach"], []]);
+  });
+
+  it("come back when the engine does not let them go", async () => {
+    files().add([file("a.txt", 3)]);
+    await files().settled();
+    refuse["compose.detach"] = "offline";
+    await files().remove(files().list[0]!);
+    expect(files().list.length).toBe(1);
+    refuse["compose.detach"] = "not_found";
+    await files().remove(files().list[0]!);
+    expect(files().list.length).toBe(0);
+  });
+});
