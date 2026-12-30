@@ -16,7 +16,8 @@
 //!
 //! `role` is NULL when the mail shows nowhere: it is being erased, or it is lost.
 
-pub const STEPS: &[&str] = &["
+pub const STEPS: &[&str] = &[
+    "
 CREATE TABLE mail_boxes (account TEXT PRIMARY KEY) STRICT, WITHOUT ROWID;
 
 CREATE TABLE mail_folders (
@@ -142,4 +143,14 @@ CREATE TABLE mail_words (
   PRIMARY KEY (word, person)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX mail_words_person ON mail_words (person);
-"];
+",
+    "
+-- What the server refuses is tried again later. `since` is the time of the first refusal, `due` the time of the
+-- next try. Both are 0 when there is no trouble. The `tries` of the queue are only the refusals that were meant.
+ALTER TABLE mail_queue ADD COLUMN since INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE mail_rest ADD COLUMN since INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE mail_rest ADD COLUMN due INTEGER NOT NULL DEFAULT 0;
+-- When the newest mail came in, by the clock of the server. Much older mail that turns up later is no news.
+ALTER TABLE mail_folders ADD COLUMN newest INTEGER NOT NULL DEFAULT 0;
+",
+];

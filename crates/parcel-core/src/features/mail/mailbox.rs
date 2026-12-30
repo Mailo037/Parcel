@@ -16,7 +16,7 @@ use super::keeper::{Ask, Load, Pace, Shared, now};
 use super::store::{self, Folder};
 use super::wire::{self, Can, Opened};
 use super::{queue, watch};
-use crate::net::imap::{self, Session, exec};
+use crate::net::imap::{Session, exec};
 
 /// Pauses that get longer, with a little randomness so that not everybody comes back at the same time.
 pub struct Pause {
@@ -26,8 +26,13 @@ pub struct Pause {
 }
 
 impl Pause {
-    pub fn new(pace: &Pace) -> Self {
-        Self { first: pace.pause, longest: pace.longest_pause, current: pace.pause }
+    pub fn new(first: Duration, longest: Duration) -> Self {
+        Self { first, longest, current: first }
+    }
+
+    /// After a lost connection.
+    pub fn to_connect(pace: &Pace) -> Self {
+        Self::new(pace.pause, pace.longest_pause)
     }
 
     pub fn next(&mut self) -> Duration {
@@ -55,6 +60,8 @@ pub struct Todo {
     pub peeks: BTreeSet<MailId>,
     /// Mails whose text the server does not hand out.
     pub unreadable: HashSet<MailId>,
+    /// Mails with a change that was given up, and that nobody was told about yet.
+    pub refused: Vec<MailId>,
 }
 
 impl Todo {
@@ -90,7 +97,7 @@ pub async fn run(
     mut asks: mpsc::UnboundedReceiver<Ask>,
 ) {
     let mut todo = Todo::default();
-    let mut pause = Pause::new(&shared.pace);
+    let mut pause = Pause::to_connect(&shared.pace);
     // Failures since the last good connection.
     let mut failures = 0;
     loop {
@@ -112,9 +119,8 @@ pub async fn run(
             // Providers end a connection when its token runs out. That is nothing to tell anybody.
             continue;
         }
-        let state = state_after(&error);
-        let give_up = state == AccountState::SignInNeeded;
-        set_state(&shared, &account, state).await;
+        let give_up = sign_in_refused(&error);
+        set_state(&shared, &account, state_after(&error)).await;
         todo.fail(&error);
         let mut wait = std::pin::pin!(sleep(pause.next()));
         loop {
@@ -132,6 +138,11 @@ pub async fn run(
             }
         }
     }
+}
+
+/// Whether only the person can help, with a new sign-in.
+pub fn sign_in_refused(error: &ApiError) -> bool {
+    state_after(error) == AccountState::SignInNeeded
 }
 
 fn state_after(error: &ApiError) -> AccountState {
@@ -158,8 +169,7 @@ async fn session(
     todo: &mut Todo,
     signed_in: &mut bool,
 ) -> ApiResult<Infallible> {
-    let access = shared.mailboxes.access(account).await?;
-    let mut session = imap::sign_in(&access.servers, &access.proof, access.trusted_certificate.as_deref()).await?;
+    let (access, mut session) = shared.sign_in(account).await?;
     let can = wire::greet(&mut session, access.needs_id).await?;
     *signed_in = true;
     let watching = AtomicBool::new(false);
@@ -180,6 +190,7 @@ async fn session(
         open: None,
         renewed: None,
         closed: vec![],
+        trouble: Pause::new(shared.pace.refusal, shared.pace.round),
         round: VecDeque::new(),
         round_started: 0,
         next_round: Instant::now(),
@@ -192,12 +203,17 @@ async fn session(
     let news = async {
         // The first look at the inbox is more important than a second connection.
         ready.notified().await;
-        watch::watch(shared, account, line, &watching).await;
+        let started = Instant::now();
+        if watch::watch(shared, account, line, &watching).await.is_err() && started.elapsed() >= shared.pace.steady {
+            // The password may have changed. This connection does not notice, but a new one does.
+            return Err(ApiError::with(ErrorCode::Offline, "the second connection was refused"));
+        }
+        // Otherwise the same sign-in worked a moment ago, so the server only wants one connection.
         std::future::pending().await
     };
     tokio::select! {
         end = worker.serve() => end,
-        never = news => never,
+        end = news => end,
     }
 }
 
@@ -228,8 +244,10 @@ pub struct Worker<'a> {
     pub open: Option<i64>,
     /// A folder in which all numbers changed. It has to be read again before anything else.
     renewed: Option<i64>,
-    /// Folders that the server does not open.
+    /// Folders that the server does not open, or does not hand out mail from. The next look tries it again.
     pub closed: Vec<i64>,
+    /// Until that look.
+    pub trouble: Pause,
     /// Folders that still have to be looked at.
     pub round: VecDeque<i64>,
     /// When all folders were started to be looked at, in milliseconds since 1970.
@@ -287,13 +305,13 @@ impl Worker<'_> {
     }
 
     async fn wait(&mut self) -> ApiResult<()> {
-        let account = self.account.clone();
-        let due = self.shared.db(move |tx| queue::next_due(tx, &account)).await?;
+        let (account, closed) = (self.account.clone(), self.closed.clone());
+        let due = self.shared.db(move |tx| Ok([queue::next_due(tx, &account)?, store::next_due(tx, &account, &closed)?]));
         let mut until = self.next_round;
         if !self.watching.load(Ordering::Relaxed) {
             until = until.min(self.next_look);
         }
-        if let Some(due) = due {
+        if let Some(due) = due.await?.into_iter().flatten().min() {
             until = until.min(Instant::now() + Duration::from_millis(due.saturating_sub(now()).max(0) as u64));
         }
         let since = Instant::now();
@@ -320,6 +338,7 @@ impl Worker<'_> {
         self.open = None;
         match wire::open(&mut self.session, &folder.name, self.can).await? {
             Ok(opened) => {
+                self.closed.retain(|id| *id != folder.id);
                 if folder.validity == Some(opened.validity) {
                     self.open = Some(folder.id);
                 }
@@ -328,10 +347,24 @@ impl Worker<'_> {
             Err(refusal) if folder.name.eq_ignore_ascii_case("INBOX") => Err(refusal.error),
             Err(refusal) => {
                 tracing::warn!(account = %self.account, folder = folder.role.as_str(), error = %refusal.error, "a folder does not open");
-                self.closed.push(folder.id);
+                self.leave_out(folder.id);
                 Ok(None)
             }
         }
+    }
+
+    /// Goes on without this folder for a while.
+    pub fn leave_out(&mut self, folder: i64) {
+        if !self.closed.contains(&folder) {
+            self.closed.push(folder);
+        }
+        self.next_round = self.next_round.min(Instant::now() + self.trouble.next());
+    }
+
+    /// Like [`Worker::at`], but also tries a folder again that did not open before.
+    pub async fn at_last(&mut self, folder: &Folder) -> ApiResult<At> {
+        self.closed.retain(|id| *id != folder.id);
+        self.at(folder).await
     }
 
     /// Makes sure that commands with numbers of this folder mean what they should.
@@ -367,6 +400,10 @@ impl Worker<'_> {
         let mail = load.mail();
         let (folder, uid) = match self.shared.db(move |tx| store::place_of(tx, mail)).await? {
             Some((folder, Some(uid))) => (folder, uid),
+            Some((folder, None)) if self.closed.contains(&folder) => {
+                load.fail(ApiError::with(ErrorCode::Timeout, "the folder does not open right now"));
+                return Ok(true);
+            }
             Some((_, None)) => {
                 self.wait_for_number(load);
                 return Ok(true);
@@ -377,7 +414,7 @@ impl Worker<'_> {
             }
         };
         let folder = self.folder(folder).await?;
-        let at = match self.at(&folder).await {
+        let at = match self.at_last(&folder).await {
             Ok(at) => at,
             Err(error) => {
                 // Probably an old connection. One more try with a new one.
