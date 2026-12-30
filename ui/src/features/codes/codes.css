@@ -94,10 +94,6 @@
 .codeblock:hover {
   background: var(--raise2);
 }
-.codeblock .digits,
-.codecard .digits {
-  flex-wrap: wrap;
-}
 .codecopy {
   flex: none;
   display: flex;
@@ -116,6 +112,7 @@
 .codecard {
   position: absolute;
   z-index: 45;
+  container-type: inline-size;
   left: 50%;
   bottom: var(--s6);
   width: min(400px, calc(100% - 32px));
@@ -143,17 +140,28 @@
 .codewho {
   flex: 1;
   display: grid;
+  justify-items: start;
   padding: var(--s1) var(--s2);
   font-size: 22px;
   line-height: 1.25;
   text-align: start;
 }
 .codewho > span {
+  max-width: 100%;
   overflow: hidden;
   font-size: var(--t-sm);
   color: var(--on-head2);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* On a small phone the code needs the room of the word. */
+@container (max-width: 320px) {
+  .codecard .codecopy > span:last-child {
+    display: none;
+  }
+  .codecard .codecopy {
+    padding-inline: var(--s4);
+  }
 }
 .codecard .codecopy {
   background: var(--on-head);

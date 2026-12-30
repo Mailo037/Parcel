@@ -21,7 +21,7 @@
 <aside class="codecard" role="status" data-open={codes.open} data-above={notices.toastOpen} inert={!codes.open}>
   {#if mail?.code}
     <button class="codewho" onclick={read}>
-      <span dir="auto">{t("code.from", { name: mail.from.name || mail.from.address })}</span>
+      <span><bdi>{t("code.from", { name: mail.from.name || mail.from.address })}</bdi></span>
       <CodeText code={mail.code} />
     </button>
     <button
@@ -30,7 +30,7 @@
       aria-label={copied ? t("common.copied") : t("code.copy_this", { code: spelled(mail.code) })}
       onclick={() => codes.copy(mail)}
     >
-      <Swap active={copied} on="check" off="copy" />{copied ? t("common.copied") : t("common.copy")}
+      <Swap active={copied} on="check" off="copy" /><span>{copied ? t("common.copied") : t("common.copy")}</span>
     </button>
     <IconButton icon="x" label={t("common.close")} onclick={() => codes.close()} />
   {/if}
