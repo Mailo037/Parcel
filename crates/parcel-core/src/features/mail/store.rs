@@ -457,7 +457,7 @@ pub fn insert(tx: &Transaction<'_>, mail: &NewMail<'_>, envelope: &Envelope) -> 
             .execute(params![hash(reference), id])?;
     }
     if !matches!(mail.role, FolderRole::Spam | FolderRole::Bin) {
-        let to = envelope.to.iter().chain(&envelope.cc);
+        let to = envelope.to.iter().chain(&envelope.cc).chain(&envelope.bcc);
         if mail.outgoing {
             people::count(tx, mail.account, mail.date, to, people::WRITTEN_TO)?;
         } else {

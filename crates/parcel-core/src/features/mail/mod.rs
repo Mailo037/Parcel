@@ -52,6 +52,7 @@ mod words;
 pub use keeper::{Mailboxes, Pace};
 
 use changes::Touched;
+use content::Envelope;
 use keeper::{Ask, Shared, now};
 use wire::Flags;
 
@@ -100,7 +101,8 @@ impl MailFeature {
             lists::mail(tx, id)
         });
         let row = row.await?.ok_or_else(missing)?;
-        Ok(Mail { row, cc: content.envelope.cc, reply_to: content.envelope.reply_to, body: content.body, files: content.files })
+        let Envelope { cc, bcc, reply_to, .. } = content.envelope;
+        Ok(Mail { row, cc, bcc, reply_to, body: content.body, files: content.files })
     }
 
     /// A file from a mail, for saving and forwarding.
@@ -172,6 +174,13 @@ impl MailFeature {
         Ok(id)
     }
 
+    /// Erases a draft for good, here and at the provider. Mail in any other folder stays.
+    pub async fn erase(&self, draft: MailId) -> ApiResult<()> {
+        let touched = self.shared.db(move |tx| changes::erase_draft(tx, draft)).await?;
+        self.shared.sent_later(touched).await;
+        Ok(())
+    }
+
     /// Notes that the person answered a mail, here and at the provider.
     pub async fn mark_answered(&self, id: MailId) -> ApiResult<()> {
         let touched = self.shared.db(move |tx| changes::mark_answered(tx, id)).await?;
@@ -211,7 +220,7 @@ impl MailFeature {
         Ok(())
     }
 
-    async fn erase(&self, EraseMail { ids }: EraseMail) -> ApiResult<()> {
+    async fn erase_all(&self, EraseMail { ids }: EraseMail) -> ApiResult<()> {
         let result = self.shared.db(move |tx| {
             if changes::not_erasable(tx, &ids)? > 0 {
                 return Ok(None);
@@ -255,7 +264,7 @@ impl Feature for MailFeature {
             "get" => answer(self.get(read::<GetMail>(params)?.id).await?),
             "mark" => answer(self.mark(read(params)?).await?),
             "move" => answer(self.shift(read(params)?).await?),
-            "erase" => answer(self.erase(read(params)?).await?),
+            "erase" => answer(self.erase_all(read(params)?).await?),
             "read_all" => answer(self.read_all(read(params)?).await?),
             "empty" => answer(self.empty(read(params)?).await?),
             "refresh" => answer(self.shared.look(read::<RefreshMail>(params)?.account.as_ref()).await?),
