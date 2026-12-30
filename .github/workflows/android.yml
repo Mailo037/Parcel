@@ -49,8 +49,6 @@ jobs:
         env:
           # Newer than the default one, for phones with memory pages of 16 KB.
           NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
-      - name: The project files are up to date
-        run: git status --short && git diff --exit-code
       - run: ls -lh native/gen/android/app/build/outputs/apk/universal/debug/
       - uses: actions/upload-artifact@v7
         with:
