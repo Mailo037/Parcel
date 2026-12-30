@@ -1,5 +1,5 @@
 import { DIRECTED, ICONS, type IconName } from "../icons";
-import { MOTIONS, morph, type Drawing, type Rest } from "./motions";
+import { MOTIONS, morph, settle, type Drawing, type Rest } from "./motions";
 import { read, write } from "./path";
 import { goals, type Channel } from "./spring";
 
@@ -27,6 +27,16 @@ export const still = (name: IconName, on = false): Lines => ({
 type Take = "play" | "on" | "off";
 
 const endOf = (channels: Partial<Record<string, Channel>>) => Math.max(0, ...Object.values(channels).map((channel) => channel?.end ?? 0));
+
+/**
+ * When an icon may be pushed again while it still moves. Pressing it again and again pushes its springs again, but not so often
+ * that the lid flies off. What falls or is drawn once has to be there first.
+ */
+export function readyAfter(name: IconName): number {
+  const { play } = MOTIONS[name];
+  const once = Object.fromEntries(Object.entries(play).filter(([, channel]) => !channel.adds));
+  return Math.max(endOf(once), Math.min(450, endOf(play) * 0.45));
+}
 
 /** How an icon looks a while after its movements began. Also used by the gallery and the tests. */
 export function pose(name: IconName, runs: { take: Take; time: number }[], on = 0): Drawing {
@@ -73,12 +83,23 @@ const FADE = 110;
 /** Whoever only passes by with the mouse does not set everything in motion. */
 const PASSING = 40;
 
+/** The focus that comes this soon after a key was moved by it. */
+const STEP = 100;
+
 /** Whoever pressed the button of an icon within this time wanted what happens to it. */
 const PRESSED = 700;
 
-/** The gallery slows it down to look at details. */
-export const time = { speed: 1 };
-const clock = () => performance.now() * time.speed;
+/** The clock of all icons. The gallery slows it down to look at details, and it goes on from where it is. */
+const pace = { speed: 1, since: 0, from: 0 };
+const clock = () => pace.from + (performance.now() - pace.since) * pace.speed;
+export const time = {
+  get speed() {
+    return pace.speed;
+  },
+  set speed(speed) {
+    Object.assign(pace, { from: clock(), since: performance.now(), speed });
+  },
+};
 
 const calm = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 const all = new WeakMap<Element, Live>();
@@ -87,7 +108,16 @@ let ticking = 0;
 
 function tick(): void {
   const now = clock();
-  for (const icon of moving) if (!icon.step(now)) moving.delete(icon);
+  for (const icon of moving) {
+    let more = false;
+    try {
+      more = icon.step(now);
+    } catch (error) {
+      // One broken drawing must not stop all the others.
+      reportError(error);
+    }
+    if (!more) moving.delete(icon);
+  }
   ticking = moving.size > 0 ? requestAnimationFrame(tick) : 0;
 }
 
@@ -113,7 +143,7 @@ export class Live {
     all.set(svg, this);
     listen();
     const enter = MOTIONS[name].enter;
-    if (enter !== undefined && !isSign(svg)) this.play("play", enter);
+    if (enter !== undefined && !isSign(svg) && !svg.closest("[inert]")) this.play("play", enter);
   }
 
   /** The icon gets another meaning. It never jumps, it turns into the new one. */
@@ -123,7 +153,11 @@ export class Live {
     const [before, switched] = [this.#name, this.#on !== undefined && on !== undefined && on !== this.#on];
     this.#name = name;
     this.#on = on;
-    if (calm?.matches) return this.#blend();
+    if (calm?.matches) {
+      this.#filled = new Level(on ? 1 : 0);
+      if (name !== before || MOTIONS[name].on) this.#blend();
+      return;
+    }
     if (name === before) {
       this.#filled.to(on ? 1 : 0, now);
       // Another mail with a star only fills the icon. The sparks are for the person who gives one.
@@ -140,7 +174,9 @@ export class Live {
       if (!draw) return this.#blend();
       const part = new Level(0);
       part.to(1, now);
-      this.#morph = { from: before, to: name, draw: (at) => draw(restOf, at), part };
+      const moved = this.#runs.length > 0 && this.#shown === before ? pose(before, this.#times(now)) : undefined;
+      const from = (at: number) => (it: IconName) => (moved && it === before ? settle(moved, restOf(it), at) : restOf(it));
+      this.#morph = { from: before, to: name, draw: (at) => draw(from(at), at), part };
     }
     this.#runs = [];
     this.#go();
@@ -161,26 +197,35 @@ export class Live {
     if (calm?.matches || this.#morph || this.#fade) return;
     const now = clock();
     const last = this.#runs.at(-1);
-    // Pressing it again and again pushes the springs again, but not so often that the lid flies off.
-    if (last && take === "play" && now - last.start < Math.min(450, (last.end - last.start) * 0.45)) return;
+    if (last && take === "play" && now - last.start < readyAfter(this.#shown)) return;
     this.#runs.push({ take, start: now - skip, end: now - skip + endOf(MOTIONS[this.#shown][take] ?? {}) });
     this.#go();
   }
 
   /** Draws one picture. False when nothing moves any more. */
   step(now: number): boolean {
-    this.#runs = this.#runs.filter(({ end }) => now < end);
+    // They end together, because a run may rest somewhere else than it began, such as after a quarter turn.
+    if (this.#runs.every(({ end }) => now >= end)) this.#runs = [];
     if (this.#morph) {
       const { draw, part } = this.#morph;
       if (!part.resting(now)) return this.#draw(draw(part.at(now)));
       this.#morph = undefined;
       this.#shown = this.#name;
     } else if (this.#runs.length > 0 || !this.#filled.resting(now)) {
-      const runs = this.#runs.map(({ take, start }) => ({ take, time: now - start }));
-      return this.#draw(pose(this.#shown, runs, this.#filled.at(now)));
+      return this.#draw(pose(this.#shown, this.#times(now), this.#filled.at(now)));
     }
     this.#rest();
     return false;
+  }
+
+  /** Moves what tells something, such as a warning. Its place has just been opened. */
+  greet(): void {
+    const enter = MOTIONS[this.#shown].enter;
+    if (enter !== undefined) this.play("play", enter);
+  }
+
+  #times(now: number) {
+    return this.#runs.map(({ take, start }) => ({ take, time: now - start }));
   }
 
   end(): void {
@@ -238,7 +283,7 @@ const isSign = (svg: Element) => svg.closest(".ico") !== null;
 
 const button = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("button, a, summary") : null);
 
-function playAll(icons: Iterable<Element>, how: "play" | "press" = "play"): void {
+function playAll(icons: Iterable<Element>, how: "play" | "press" | "greet" = "play"): void {
   for (const svg of icons) if (!isSign(svg)) all.get(svg)?.[how]();
 }
 
@@ -246,8 +291,11 @@ function playIn(place: Element | null, how?: "play" | "press"): void {
   if (place && !place.matches(":disabled, [aria-disabled='true']")) playAll(place.querySelectorAll("svg.ic"), how);
 }
 
-/** Moves every icon with this name, because something happened behind it: a new mail for the inbox. */
-export const nudge = (name: IconName): void => playAll(document.querySelectorAll(`svg.ic[data-icon="${name}"]`));
+/** Moves the icon of a place in the navigation, because something happened there: a new mail for the inbox. */
+export const nudge = (name: IconName): void => playAll(document.querySelectorAll(`nav svg.ic[data-icon="${name}"]`));
+
+/** A sheet opens: warnings and check marks in it move once, as those do that show up on an open page. */
+export const greet = (place: Element): void => playAll(place.querySelectorAll("svg.ic"), "greet");
 
 let listening = false;
 
@@ -269,9 +317,12 @@ function listen(): void {
     over = null;
     clearTimeout(soon);
   });
+  // The focus also moves by itself, back to its button when a sheet closes. Then nobody reached for the button.
+  let stepped = -Infinity;
+  document.addEventListener("keydown", ({ key }) => void (/^(Tab|Arrow)/.test(key) && (stepped = performance.now())), { capture: true });
   document.addEventListener("focusin", ({ target }) => {
     if (target instanceof HTMLInputElement) playAll(target.parentElement?.querySelectorAll(":scope > svg.ic") ?? []);
-    else if (target instanceof Element && target.matches(":focus-visible")) playIn(button(target));
+    else if (performance.now() - stepped < STEP) playIn(button(target));
   });
   // Before the button does its work, because then its icon may already be another one.
   document.addEventListener("click", (event) => playIn(button(event.target), "press"), { capture: true });

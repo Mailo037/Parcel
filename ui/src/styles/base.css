@@ -167,11 +167,18 @@ a.btn {
 .ib.starb[data-on="true"] {
   background: none;
 }
+.ib[data-on="true"]:active,
+.ib.starb[data-on="true"]:active {
+  background: var(--raise2);
+}
 .ib.danger {
   color: var(--danger);
 }
 .ib.danger:hover {
   background: var(--danger-soft);
+}
+.ib.danger:active {
+  background: color-mix(in srgb, var(--danger) 26%, var(--panel));
 }
 .ib.sm {
   width: 32px;
@@ -318,23 +325,31 @@ a.btn {
 [dir="ltr"] :is(input, .row *, .prow *):dir(rtl) {
   text-align: end;
 }
-/* The front end of the line runs ahead, the back end catches up. The line has the length 1. */
+/* The line runs around and gets longer and shorter on the way. One of the two is always fast while the other one is slow. The line has the length 1. */
 .spin .l {
-  animation: chase 1500ms cubic-bezier(0.5, 0.1, 0.4, 0.95) infinite;
+  animation:
+    run 1500ms -1125ms cubic-bezier(0.5, 0.25, 0.5, 0.75) infinite,
+    stretch 750ms ease-in-out infinite alternate;
 }
-@keyframes chase {
+@keyframes run {
   from {
-    stroke-dasharray: 0.06 0.94;
     stroke-dashoffset: 0;
   }
-  45% {
-    stroke-dasharray: 0.72 0.28;
-    stroke-dashoffset: -0.24;
-  }
   to {
-    stroke-dasharray: 0.06 0.94;
     stroke-dashoffset: -2;
   }
+}
+@keyframes stretch {
+  from {
+    stroke-dasharray: 0.06 0.94;
+  }
+  to {
+    stroke-dasharray: 0.7 0.3;
+  }
+}
+/* What is folded away keeps its last content, but nobody waits there. */
+[inert] .spin .l {
+  animation-play-state: paused;
 }
 .file {
   display: inline-flex;
@@ -477,10 +492,27 @@ button.file:hover {
 }
 /* The mail is stamped when it opens: first the ring, then one wave after the other. */
 .mk path {
-  animation: stamped 420ms var(--ease) backwards;
+  animation: stamped 420ms var(--wait, 0ms) var(--ease) backwards;
 }
 .mk path + path {
-  animation: stamped 620ms 160ms var(--ease) backwards;
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+.mk path:nth-child(2) {
+  animation-delay: calc(var(--wait, 0ms) + 200ms);
+}
+.mk path:nth-child(3) {
+  animation-delay: calc(var(--wait, 0ms) + 270ms);
+}
+.mk path:nth-child(4) {
+  animation-delay: calc(var(--wait, 0ms) + 340ms);
+}
+.mk path:nth-child(5) {
+  animation-delay: calc(var(--wait, 0ms) + 410ms);
+}
+/* On the phone the mail slides in first. */
+.post .mk {
+  --wait: 120ms;
 }
 @keyframes stamped {
   from {
@@ -1015,7 +1047,8 @@ mark {
     animation: none !important;
   }
   .spin .l {
-    animation-duration: 3s;
+    animation-duration: 3s, 1.5s;
+    animation-delay: -2250ms, 0s;
   }
   .mk path {
     animation: none;

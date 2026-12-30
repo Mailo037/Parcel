@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ICONS, type IconName } from "../icons";
-import { pose, restOf, still } from "./live";
-import { morph, MOTIONS, type Drawing } from "./motions";
+import { pose, readyAfter, restOf, still } from "./live";
+import { morph, MOTIONS, settle, type Drawing } from "./motions";
 import { cut, line, mix, pointAt, read, write, type Point, type Stroke } from "./path";
 import { goals, SPRINGS, swing, way } from "./spring";
 
@@ -45,11 +45,14 @@ function reach(from: Way[], to: Way[]): number {
   return Math.sqrt(far);
 }
 const apart = (a: Drawing, b: Drawing) => Math.max(reach(ways(a), ways(b)), reach(ways(b), ways(a)));
-/** The same for two pictures in a row. What is still small may come and go. */
+/** The same for two pictures in a row. What stands still needs no look, and what is still small may come and go. */
 const jump = (a: Drawing, b: Drawing) => {
-  const [one, two] = [ways(a), ways(b)];
-  const big = (way: Way) => extent(way) > 2.2;
-  return Math.max(reach(one.filter(big), two), reach(two.filter(big), one));
+  const moved = (it: Drawing, other: Drawing) => {
+    const same = new Set([...other.l, ...other.f]);
+    const left = (strokes: Stroke[]) => strokes.filter((stroke) => !same.has(stroke));
+    return ways({ l: left(it.l), f: left(it.f) }).filter((way) => extent(way) > 2.2);
+  };
+  return Math.max(reach(moved(a, b), ways(b)), reach(moved(b, a), ways(a)));
 };
 const resting = (name: IconName, on = false): Drawing => ({ l: read(still(name, on).l), f: read(still(name, on).f) });
 
@@ -76,6 +79,8 @@ describe("the drawing as points", () => {
     expect(() => read("M1 1T4 4")).toThrow();
     expect(() => read("M1 1L4")).toThrow();
   });
+
+  it("reads very small numbers", () => expect(read("M9 -5e-7L15 1e-7")[0]!.at.slice(-2)).toEqual([15, 1e-7]));
 
   it("cuts a stroke by its length, also past the start of a closed one", () => {
     const [x, y] = cut(line(0, 0, 10, 0), 0.25, 0.75).at.filter((_, i, at) => i === 0 || i === at.length - 2) as [number, number];
@@ -135,10 +140,30 @@ describe("every icon", () => {
         `${time} ms`,
       ).toBe(true);
       expect(jump(last, now), `${time} ms`).toBeLessThan(5);
-      far = Math.max(far, apart(start, now));
+      if (time % 80 === 0) far = Math.max(far, apart(start, now));
       last = now;
     }
     expect(far).toBeGreaterThan(1);
+  });
+
+  it.each(names)("%s: stays whole when it is pushed again on its way", (name) => {
+    const end = endOf(name, "play");
+    // The largest step from one picture to the next one, after one or two pushes.
+    const largest = (second = 0) => {
+      const at = (time: number) => {
+        const runs = [...new Set([0, second])].map((start) => ({ take: "play" as const, time: time - start }));
+        return pose(name, runs.every(({ time: gone }) => gone >= end) ? [] : runs.filter(({ time: gone }) => gone >= 0));
+      };
+      let [step, last] = [0, at(Math.max(0, second - 24))];
+      for (let time = second; time < end + second + 40; time += 24) {
+        const now = at(time);
+        step = Math.max(step, jump(last, now));
+        last = now;
+      }
+      return step;
+    };
+    const alone = largest();
+    for (let second = readyAfter(name); second < end; second += 140) expect(largest(second), `${second} ms`).toBeLessThan(alone + 2);
   });
 
   it.each([
@@ -154,6 +179,20 @@ describe("every icon", () => {
       expect(apart(draw(restOf, 0), resting(one))).toBeLessThan(0.1);
       expect(apart(draw(restOf, 1), resting(two))).toBeLessThan(0.1);
     }
+  });
+
+  it("comes to rest from where it was while it turns into another one", () => {
+    const moving = pose("show", [{ take: "play", time: 440 }]);
+    const from = (part: number) => settle(moving, restOf("show"), part);
+    expect(apart(from(0) as unknown as Drawing, moving)).toBeLessThan(0.1);
+    expect(apart(from(1) as unknown as Drawing, resting("show"))).toBeLessThan(0.1);
+    const draw = morph("show", "hide")!;
+    expect(
+      jump(
+        moving,
+        draw((name) => (name === "show" ? from(0) : restOf(name)), 0),
+      ),
+    ).toBeLessThan(0.1);
   });
 
   it("does not turn into something unrelated", () => expect(morph("bin", "sun")).toBeUndefined());

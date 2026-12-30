@@ -3,6 +3,7 @@
   import { layers } from "$lib/state/layers.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import { greet } from "$lib/ui/motion/live";
   import { fadeEdges } from "$lib/ui/scroll";
   import Sheet from "$lib/ui/Sheet.svelte";
   import LanguageSheet from "./LanguageSheet.svelte";
@@ -31,7 +32,9 @@
     return () => size.disconnect();
   });
   $effect(() => {
-    if (settingsSheet.open && screen.phone) return layers.push(close, page);
+    if (!settingsSheet.open || !screen.phone || !page) return;
+    greet(page);
+    return layers.push(close, page);
   });
 
   /** Marks the part that is on top. At the very end it is the last one, however short it is. */

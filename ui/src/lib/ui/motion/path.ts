@@ -14,7 +14,7 @@ export const NOTHING: Stroke = { at: [], closed: false };
 
 const NUMBERS: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, A: 7, Z: 0 };
 
-/** Reads the `d` of a path. Each part that starts with "M" becomes one stroke, everything in it becomes curves. */
+/** Reads the `d` of a path. Each part that starts with "M" becomes one stroke, everything in it becomes curves. The "e" in 1e-7 is no command. */
 export function read(d: string): Stroke[] {
   const strokes: Stroke[] = [];
   let at: number[] = [];
@@ -32,7 +32,7 @@ export function read(d: string): Stroke[] {
     curve(x + (toX - x) / 3, y + (toY - y) / 3, x + ((toX - x) * 2) / 3, y + ((toY - y) * 2) / 3, toX, toY);
   let [startX, startY] = [0, 0];
 
-  for (const [, letter = "", rest = ""] of d.matchAll(/([a-z])([^a-z]*)/gi)) {
+  for (const [, letter = "", rest = ""] of d.matchAll(/([a-df-z])([^a-df-z]*)/gi)) {
     const kind = letter.toUpperCase();
     const own = letter !== kind;
     const need = NUMBERS[kind];

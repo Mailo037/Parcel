@@ -8,10 +8,10 @@
   let { name, on }: { name: IconName; on?: boolean } = $props();
 
   // Only the first drawing is written here. After that the two paths belong to `Live`, which moves them.
-  const first = untrack(() => ({ ...still(name, on), flip: DIRECTED.has(name) }));
+  const first = untrack(() => ({ name, on, ...still(name, on), flip: DIRECTED.has(name) }));
 
   const alive: Attachment<SVGSVGElement> = (svg) => {
-    const live = untrack(() => new Live(svg, name, on));
+    const live = new Live(svg, first.name, first.on);
     $effect(() => live.become(name, on));
     return () => live.end();
   };

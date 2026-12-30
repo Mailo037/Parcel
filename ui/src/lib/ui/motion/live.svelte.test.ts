@@ -2,6 +2,9 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Icon from "../Icon.svelte";
 import { ICONS, type IconName } from "../icons";
+import { greet, nudge, time } from "./live";
+import { MOTIONS } from "./motions";
+import { read } from "./path";
 
 /** Whether the computer of this test asks for reduced motion. `live.ts` reads it once, but looks at it again each time. */
 const wishes = vi.hoisted(() => {
@@ -10,12 +13,12 @@ const wishes = vi.hoisted(() => {
   return reduced;
 });
 
-let app: Record<string, unknown> | undefined;
+const apps: Record<string, unknown>[] = [];
 
-function show(name: IconName, on?: boolean, place = "button") {
-  const target = document.body.appendChild(document.createElement(place));
+function show(name: IconName, on?: boolean, parent: Element = document.body) {
+  const target = parent.appendChild(document.createElement("button"));
   const props = $state({ name, on });
-  app = mount(Icon, { target, props });
+  apps.push(mount(Icon, { target, props }));
   flushSync();
   const svg = target.querySelector("svg")!;
   const paths = () => [...svg.children].map((path) => path.getAttribute("d"));
@@ -24,14 +27,15 @@ function show(name: IconName, on?: boolean, place = "button") {
 const wait = (ms: number) => vi.advanceTimersByTime(ms);
 /** Where the first part of a drawing begins, from above. */
 const corner = (d: string) => Number(/^M\S+ (\S+)C/.exec(d)?.[1]);
+/** The highest point of a drawing. */
+const highest = (d: string) => Math.min(...read(d).flatMap(({ at }) => at.filter((_, i) => i % 2)));
 const drawn = (name: IconName) => [ICONS[name].l, ICONS[name].f];
 
 beforeEach(
   () => void vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance", "requestAnimationFrame", "cancelAnimationFrame"] }),
 );
 afterEach(() => {
-  if (app) void unmount(app);
-  app = undefined;
+  for (const app of apps.splice(0)) void unmount(app);
   // The last picture that was asked for, so that the next test starts with a clock that stands still.
   wait(50);
   wishes.matches = false;
@@ -131,5 +135,103 @@ describe("an icon on the screen", () => {
     expect(paths()).toEqual(drawn("send"));
     expect(svg.dataset.icon).toBe("send");
     expect(svg.hasAttribute("data-flip")).toBe(true);
+  });
+
+  it("goes on from where it is when somebody clicks after pointing at it", () => {
+    const { target, props, paths } = show("show");
+    target.click();
+    wait(432);
+    const pointed = paths();
+    expect(pointed).not.toEqual(drawn("show"));
+    props.name = "hide";
+    flushSync();
+    // The lids are still nearly closed.
+    expect(highest(paths()[0]!)).toBeCloseTo(highest(pointed[0]!), 0);
+    wait(3000);
+    expect(paths()).toEqual(drawn("hide"));
+  });
+
+  it("does not fade for people who want less motion when nothing changes", () => {
+    wishes.matches = true;
+    const { props, svg } = show("filter", false);
+    const fade = vi.fn();
+    svg.animate = fade;
+    props.on = true;
+    flushSync();
+    expect(fade).not.toHaveBeenCalled();
+  });
+
+  it("is still full when motion is allowed again", () => {
+    wishes.matches = true;
+    const { target, props, paths } = show("star", false);
+    props.on = true;
+    flushSync();
+    wishes.matches = false;
+    target.dispatchEvent(Object.assign(new Event("pointerover", { bubbles: true }), { pointerType: "mouse" }));
+    wait(200);
+    expect(paths()[0]).not.toBe(ICONS.star.l);
+    expect(paths()[1]).not.toBe("");
+  });
+
+  it("moves when the keyboard reaches it, but not when the focus comes back by itself", () => {
+    const { target, paths } = show("gear");
+    target.focus();
+    wait(150);
+    expect(paths()).toEqual(drawn("gear"));
+    target.blur();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+    target.focus();
+    wait(150);
+    expect(paths()).not.toEqual(drawn("gear"));
+  });
+
+  it("tells about news only in the navigation", () => {
+    const button = show("inbox");
+    const place = show("inbox", undefined, document.body.appendChild(document.createElement("nav")));
+    nudge("inbox");
+    wait(200);
+    expect(button.paths()).toEqual(drawn("inbox"));
+    expect(place.paths()).not.toEqual(drawn("inbox"));
+  });
+
+  it("warns when it can be seen, not behind a closed sheet", () => {
+    const sheet = document.body.appendChild(document.createElement("section"));
+    sheet.setAttribute("inert", "");
+    const { paths } = show("alert", undefined, sheet);
+    wait(100);
+    expect(paths()).toEqual(drawn("alert"));
+    sheet.removeAttribute("inert");
+    greet(sheet);
+    wait(100);
+    expect(paths()).not.toEqual(drawn("alert"));
+  });
+
+  it("keeps the others moving when one of them breaks", () => {
+    const report = vi.fn();
+    vi.stubGlobal("reportError", report);
+    const [broken, fine] = [show("moon"), show("bin")];
+    const draw = vi.spyOn(MOTIONS.moon, "draw");
+    broken.target.click();
+    fine.target.click();
+    draw.mockImplementation(() => {
+      throw new Error("broken");
+    });
+    wait(200);
+    expect(report).toHaveBeenCalledOnce();
+    wait(3000);
+    expect(fine.paths()).toEqual(drawn("bin"));
+    draw.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("goes on moving when the gallery changes the speed", () => {
+    const { target, paths } = show("bin");
+    wait(60_000);
+    target.click();
+    wait(100);
+    time.speed = 0.5;
+    wait(6000);
+    expect(paths()).toEqual(drawn("bin"));
+    time.speed = 1;
   });
 });

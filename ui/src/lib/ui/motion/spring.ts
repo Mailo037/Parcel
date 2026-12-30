@@ -43,7 +43,7 @@ export interface Channel {
   value(time: number): number;
   /** When it rests. */
   end: number;
-  /** Two runs that overlap are added up, as with a real spring that is pushed twice. A path is only gone once. */
+  /** Two runs that overlap are added up, as with a real spring that is pushed twice. What is drawn or gone once is not. */
   adds: boolean;
 }
 
@@ -60,6 +60,9 @@ export function goals(name: SpringName | Spring, ...steps: (readonly [at: number
     adds: true,
   };
 }
+
+/** For a spring that ends at 1 and tells how much of something is there. Pushed twice, there is still only one of it. */
+export const once = (channel: Channel): Channel => ({ ...channel, adds: false });
 
 /** Ways to go from 0 to 1 once, for things that come and go. None of them is even. */
 export const PACE = {

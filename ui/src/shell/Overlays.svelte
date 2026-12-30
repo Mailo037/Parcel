@@ -45,22 +45,25 @@
   style:top="{top}px"
   onkeydown={arrows}
 >
-  {#each menu.groups as group, index (index)}
-    {#if index > 0}<i class="space"></i>{/if}
-    {#each group as item, line (line)}
-      <button
-        class="mi"
-        role="menuitem"
-        data-danger={item.danger}
-        onclick={() => {
-          menu.close();
-          item.act();
-        }}
-      >
-        <Icon name={item.icon} /><span>{item.text}</span>
-      </button>
+  <!-- Every menu gets its own icons. Otherwise those of the last one would turn into them while it opens. -->
+  {#key menu.groups}
+    {#each menu.groups as group, index (index)}
+      {#if index > 0}<i class="space"></i>{/if}
+      {#each group as item, line (line)}
+        <button
+          class="mi"
+          role="menuitem"
+          data-danger={item.danger}
+          onclick={() => {
+            menu.close();
+            item.act();
+          }}
+        >
+          <Icon name={item.icon} /><span>{item.text}</span>
+        </button>
+      {/each}
     {/each}
-  {/each}
+  {/key}
 </div>
 
 <Sheet

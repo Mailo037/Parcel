@@ -10,7 +10,7 @@
  */
 import type { IconName } from "../icons";
 import { bend, cut, finer, line, mix, move, NOTHING, pointAt, read, size, spotAt, turn, type Point, type Stroke } from "./path";
-import { goals, way, type Channel } from "./spring";
+import { goals, once, way, type Channel } from "./spring";
 
 type Parts = readonly [Stroke, Stroke, Stroke, Stroke, Stroke, Stroke, Stroke, Stroke, Stroke, Stroke];
 
@@ -55,14 +55,23 @@ const arriving = (fallen: number) => clamp(2.4 * Math.sqrt(fallen));
 /** What falls shut hits something and jumps back instead of going through it. */
 const shut = Math.abs;
 
-/** An arrow head made of two lines. The point goes first, the ends follow, so it gets sharper on the way. */
+/** An arrow head made of two lines. The point shoots forward, and its arms are pressed back like wings. They never change their length. */
 const chevron = (to: Point) =>
   motion({
-    play: { tip: goals("bouncy", [0, -1], [90, 3.4], [230, 0]), ends: goals("bouncy", [40, -1], [140, 2.8], [290, 0]) },
-    draw: ({ l: [head] }, { tip, ends }) => ({ l: [arrowHead(head, to, 5, tip, ends)], f: [] }),
+    play: { tip: goals("bouncy", [0, -1], [90, 2.8], [230, 0]), fold: goals("bouncy", [30, -4], [110, 9], [250, 0]) },
+    draw: ({ l: [head] }, { tip, fold }) => {
+      const point: Point = [head.at[6]!, head.at[7]!];
+      const wing = (side: 1 | -1) => turn(head, -side * fold, point).at;
+      const at = head.at.flatMap((_, i) => {
+        if (i % 2) return [];
+        const side = (head.at[i]! - point[0]) * to[1] - (head.at[i + 1]! - point[1]) * to[0] < 0 ? -1 : 1;
+        return wing(side).slice(i, i + 2);
+      });
+      return { l: [move({ at, closed: false }, tip * to[0], tip * to[1])], f: [] };
+    },
   });
 
-/** `deep` is how far the ends of the head lie behind its point. */
+/** The head of an arrow with a shaft. `deep` is how far the ends of the head lie behind its point. */
 function arrowHead(head: Stroke, [dx, dy]: Point, deep: number, tip: number, ends: number): Stroke {
   const front = Math.max(...pairs(head).map(([x, y]) => x * dx + y * dy));
   return bend(head, (x, y) => {
@@ -93,18 +102,27 @@ const answer = (side: 1 | -1) =>
 const STAR: Point = [12, 12.9];
 const letter = read("M9.4 -2.6h5.2a1.1 1.1 0 0 1 1.1 1.1v3a1.1 1.1 0 0 1-1.1 1.1h-5.2a1.1 1.1 0 0 1-1.1-1.1v-3a1.1 1.1 0 0 1 1.1-1.1z")[0]!;
 const spark = read("M12.8 -0.6v2a.8.8 0 0 1-1.6 0v-2a.8.8 0 0 1 1.6 0z")[0]!;
-const contrail = read("M9.4 14.4a5.4 5.4 0 1 0-.8-10.8 5.4 5.4 0 0 0 .8 10.8z")[0]!;
+const WIND = [line(8, 16, 3, 21), line(4.6, 13.8, 1.4, 17)] as const;
 const squiggle = read("M4.7 19.4c.9-1.9 2-2.1 2.2-.8s.9 1.6 1.7 0 1.9-2 2.1-.7.8 1.7 2.2 1.2")[0]!;
-const rings = [read("M5.2 4.2A9.4 9.4 0 0 0 2.6 9.4")[0]!, read("M18.8 4.2a9.4 9.4 0 0 1 2.6 5.2")[0]!];
+const rings = [read("M4.1 3.4A10.4 10.4 0 0 0 1.4 9")[0]!, read("M19.9 3.4a10.4 10.4 0 0 1 2.7 5.6")[0]!];
 const glint = read("M7.2 11.4a3.7 3.7 0 0 1 3.7-4.1")[0]!;
 const sheet = read("M8.4 14.2V9.6a1.2 1.2 0 0 1 1.2-1.2h4.8a1.2 1.2 0 0 1 1.2 1.2v4.6")[0]!;
 
+/** The corners of a window in the order in which its line passes them. */
+const CORNERS = [
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+  [-1, -1],
+] as const;
 /** Where the middle of the upper edge of the tray lies on its line. */
 const TRAY_TOP = 0.2572;
 /** One of the two curved lines of the globe. The other one is its mirror image. */
-const meridian = read("M12 4.5c2.2 2 3.3 4.5 3.3 7.5s-1.1 5.5-3.3 7.5")[0]!;
+const meridian = read("M12 4.3a7.7 7.7 0 0 1 0 15.4")[0]!;
 /** How far around the globe these lines stand, in degrees. */
 const REST_LINE = (Math.asin(3.3 / 7.7) * 180) / Math.PI;
+/** All lines of the globe. Those at the sides lie on its rim while it rests. */
+const LINES = [-90, -REST_LINE, REST_LINE, 90, 180 - REST_LINE, 180 + REST_LINE];
 /** Which ray of the sun comes when, counted clockwise from the top. In icons.ts the straight ones stand first. */
 const CLOCKWISE = [0, 4, 6, 2, 7, 3, 1, 5];
 const RAYS = ["ray0", "ray1", "ray2", "ray3", "ray4", "ray5", "ray6", "ray7"] as const;
@@ -213,7 +231,6 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     },
     draw: ({ l: [frame, left, right, mark], f: [head] }, now) => {
       const y = 20 - now.page * 11;
-      const out = 1.5 * hill(now.page);
       const curl = 2.6 * hill(now.page);
       const turning = now.page > 0 && now.page < 1;
       return {
@@ -222,35 +239,39 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
           move(left, 0, now.left),
           move(right, 0, now.right),
           stretched(mark, 1 + now.mark),
-          turning ? read(`M${4 - out} ${y}C${8 - out} ${y - curl} ${16 + out} ${y - curl} ${20 + out} ${y}`)[0]! : NOTHING,
+          turning ? read(`M4 ${y}C8 ${y - curl} 16 ${y - curl} 20 ${y}`)[0]! : NOTHING,
         ],
         f: [head],
       };
     },
   }),
 
-  // Backs up, flies a loop and leaves a trail that dissolves behind it.
+  // Backs up, darts away and leaves two lines of wind behind it.
   send: motion({
     play: {
-      loop: goals({ beat: 800, calm: 0.7 }, [0, 14], [150, -360]),
-      trail: goals({ beat: 900, calm: 1 }, [260, -360]),
+      fly: goals("bouncy", [0, -1.6], [130, 3.4], [330, 0]),
+      nose: goals("bouncy", [0, 5], [130, -7], [330, 0]),
+      one: way("thrown", 190, 560),
+      two: way("thrown", 230, 620),
     },
-    draw: ({ l: [plane], f: [wing] }, { loop, trail }) => {
-      const [from, to] = [clamp(-trail / 345), clamp(-loop / 360)];
-      return { l: [turn(plane, loop, [9, 9]), cut(contrail, from, to)], f: [turn(wing, loop, [9, 9])] };
+    draw: ({ l: [plane], f: [wing] }, { fly, nose, one, two }) => {
+      const flying = (it: Stroke) => move(turn(it, nose, MIDDLE), 0.71 * fly, -0.71 * fly);
+      const wind = (it: Stroke, t: number) => cut(it, clamp(t * 2 - 1), clamp(t * 2));
+      return { l: [flying(plane), wind(WIND[0], one), wind(WIND[1], two)], f: [flying(wing)] };
     },
   }),
 
-  // The corner is lifted, and the two lines are written again.
+  // The corner is lifted, and the two lines are written again, one after the other.
   draft: motion({
     play: {
-      corner: goals("bouncy", [0, 0.42], [230, 0]),
-      gone: way("thrown", 0, 170),
-      first: goals("heavy", [170, 1]),
-      second: goals("heavy", [330, 1]),
+      corner: goals("bouncy", [0, 0.2], [230, 0]),
+      gone: way("thrown", 0, 140),
+      first: way("gentle", 140, 380),
+      goneToo: way("thrown", 200, 330),
+      second: way("gentle", 330, 540),
     },
     draw: ({ l: [page, first, second], f: [corner] }, now) => ({
-      l: [page, again(first, now.gone, now.first), again(second, now.gone, now.second)],
+      l: [page, again(first, now.gone, now.first), again(second, now.goneToo, now.second)],
       f: [bend(corner, (x, y) => folded(x, y, now.corner))],
     }),
   }),
@@ -265,8 +286,8 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     },
     draw: ({ l: [box, label], f: [lid] }, { lid: open, gone, sheet: fallen, dip }) => {
       const left = 1 - fallen;
-      const wide = gone < 1 ? 1 - gone : (1 + left) * arriving(fallen);
-      const paper = move(size(label, [wide, 1], [12, 13]), gone < 1 ? 0 : -2.6 * left, gone < 1 ? 0 : -17 * left);
+      const wide = gone < 1 ? 1 - gone : (1 + 0.3 * left) * arriving(fallen);
+      const paper = move(size(label, [wide, 1], [12, 13]), gone < 1 ? 0 : -12 * left, gone < 1 ? 0 : -10 * left - 13 * left * fallen);
       return { l: [move(box, 0, dip), move(paper, 0, dip)], f: [turn(move(lid, 0, dip), shut(open), [20, 9.2])] };
     },
   }),
@@ -309,7 +330,7 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
 
   // Both arms make a quarter turn, one after the other.
   plus: motion({
-    play: { first: goals("bouncy", [0, -12], [90, 90]), second: goals("bouncy", [50, -12], [150, 90]) },
+    play: { first: goals("bouncy", [0, -12], [90, 90]), second: goals("bouncy", [25, -12], [115, 90]) },
     draw: ({ l: [up, across] }, { first, second }) => ({ l: [turn(up, first, MIDDLE), turn(across, second, MIDDLE)], f: [] }),
   }),
 
@@ -334,7 +355,7 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
 
   // Closes and opens like scissors.
   x: motion({
-    play: { snip: goals("bouncy", [0, -8], [80, 24], [220, 0]) },
+    play: { snip: goals("bouncy", [0, -7], [80, 14], [220, 0]) },
     draw: ({ l: [a, b] }, { snip }) => ({ l: [turn(a, -snip, MIDDLE), turn(b, snip, MIDDLE)], f: [] }),
   }),
 
@@ -343,9 +364,13 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     play: { drop: goals("bouncy", [0, -1.4], [90, 5], [240, 0]), short: goals("bouncy", [90, -0.45], [240, 0]) },
     draw: ({ l: [bar] }, { drop, short }) => ({ l: [move(size(bar, [1 + short, 1], MIDDLE), 0, drop)], f: [] }),
   }),
+  // The four corners jump apart.
   max: motion({
-    play: { grow: goals("bouncy", [0, -0.16], [100, 0.24], [250, 0]) },
-    draw: ({ l: [window] }, { grow }) => ({ l: [size(window, 1 + grow, MIDDLE)], f: [] }),
+    play: { out: goals("bouncy", [0, -0.6], [90, 1.6], [240, 0]) },
+    draw: ({ l: [window] }, { out }) => ({
+      l: CORNERS.map(([dx, dy], n) => move(cut(window, 0.0863 + n / 4, 0.3363 + n / 4), dx * out, dy * out)),
+      f: [],
+    }),
   }),
   restore: motion({
     play: { front: goals("bouncy", [0, -0.7], [100, 1.4], [240, 0]), back: goals("bouncy", [50, -0.7], [150, 1.4], [290, 0]) },
@@ -356,8 +381,8 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
   back: motion({
     play: {
       tip: goals("bouncy", [0, -1.4], [100, 3.4], [260, 0]),
-      fins: goals("bouncy", [30, -1.4], [140, 3.2], [300, 0]),
-      end: goals("bouncy", [80, -1], [190, 5], [350, 0]),
+      fins: goals("bouncy", [10, -1.4], [110, 3.3], [270, 0]),
+      end: goals("bouncy", [50, -1], [130, 2.6], [290, 0]),
     },
     draw: ({ l: [shaft, head] }, { tip, fins, end }) => ({
       l: [bend(shaft, (x, y) => [x - tip - ((end - tip) * (x - 6)) / 13, y]), arrowHead(head, [-1, 0], 5.5, tip, fins)],
@@ -385,7 +410,7 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
 
   // Runs out at its end and is drawn again with a flick.
   check: motion({
-    play: { gone: way("thrown", 0, 170), drawn: goals("bouncy", [170, 1]) },
+    play: { gone: way("thrown", 0, 170), drawn: once(goals("bouncy", [170, 1])) },
     enter: 170,
     draw: ({ l: [tick] }, { gone, drawn }) => ({ l: [again(tick, gone, drawn)], f: [] }),
   }),
@@ -395,7 +420,7 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     play: {
       ink: way("gentle", 60, 520),
       dry: way("gentle", 330, 760),
-      home: goals("bouncy", [540, 1]),
+      home: once(goals("bouncy", [540, 1])),
       wrist: goals({ beat: 420, calm: 0.3 }, [0, 7], [200, -7], [400, 5], [560, 0]),
     },
     draw: ({ l: [body], f: [cap] }, { ink, dry, home, wrist }) => {
@@ -419,7 +444,7 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
   mailopen: motion({
     play: {
       roof: goals("bouncy", [0, 1.75], [190, 0]),
-      sheet: goals("bouncy", [230, 1], [520, 0]),
+      sheet: goals("bouncy", [230, 0.66], [520, 0]),
       dip: goals("bouncy", [160, 1.1], [260, 0]),
     },
     draw: ({ l: [back], f: [pocket] }, { roof, sheet: up, dip }) => ({
@@ -438,8 +463,8 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
   // Swings on its hook. The clapper is late, and the sound goes off to both sides.
   bell: motion({
     play: {
-      swing: goals("loose", [0, -15], [140, 17], [330, 0]),
-      clapper: goals("loose", [70, -26], [220, 27], [410, 0]),
+      swing: goals({ beat: 420, calm: 0.26 }, [0, -9], [140, 9], [330, 0]),
+      clapper: goals({ beat: 420, calm: 0.26 }, [60, -14], [200, 14], [390, 0]),
       sound: way("thrown", 150, 700),
     },
     draw: ({ l: [bell], f: [clapper] }, { swing, clapper: late, sound }) => ({
@@ -450,7 +475,7 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
 
   // The bar is struck through once more.
   stop: motion({
-    play: { gone: way("thrown", 0, 140), drawn: goals("bouncy", [140, 1]), jolt: goals("bouncy", [230, 12], [320, 0]) },
+    play: { gone: way("thrown", 0, 140), drawn: way("gentle", 140, 320), jolt: goals("bouncy", [230, 12], [320, 0]) },
     draw: ({ l: [ring, bar] }, { gone, drawn, jolt }) => ({ l: [ring, turn(again(bar, gone, drawn), jolt, MIDDLE)], f: [] }),
   }),
 
@@ -502,27 +527,27 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     }),
   }),
 
-  // One more letter lands on the pile.
+  // One more letter lands on the pile, and what lay on top slides behind the envelope.
   all: motion({
     play: {
-      pile: goals("bouncy", [0, -0.7], [90, 0.9], [230, 0]),
-      second: goals("bouncy", [0, 1.4], [110, -2.2], [290, 0]),
-      third: goals("bouncy", [120, 1], [330, 0]),
-      flap: goals("bouncy", [60, 0.3], [260, 0]),
+      slide: way("gentle", 0, 190),
+      next: way("fall", 90, 260),
+      pile: goals("bouncy", [0, -0.6], [190, 1.6], [290, 0]),
+      flap: goals("bouncy", [190, 0.18], [310, 0]),
     },
-    draw: ({ l: [front, second], f: [top] }, now) => ({
+    draw: ({ l: [front, second], f: [top] }, { slide, next, pile, flap: open }) => ({
       l: [
-        move(front, 0, now.pile),
-        move(second, 0, now.second),
-        now.third > 0.1 ? line(12 - 2.4 * now.third, 5 - 4 * now.third, 12 + 2.4 * now.third, 5 - 4 * now.third) : NOTHING,
+        move(front, 0, pile),
+        move(second, 0, 3.5 * slide + pile * slide),
+        next > 0 ? move(size(second, [arriving(next), 1], [12, 5]), 0, -5.5 * (1 - next) + 0.7 * pile * next) : NOTHING,
       ],
-      f: [move(flap(top, 9.6, shut(now.flap)), 0, now.pile)],
+      f: [move(flap(top, 9.6, shut(open)), 0, pile)],
     }),
   }),
 
   // Winds up, makes half a turn and comes to rest between its teeth.
   gear: motion({
-    play: { turn: goals({ beat: 760, calm: 0.5 }, [0, -16], [140, 180]), hub: goals("bouncy", [0, -0.35], [180, 0.35], [330, 0]) },
+    play: { turn: goals({ beat: 760, calm: 0.5 }, [0, -16], [140, 180]), hub: goals("bouncy", [0, -0.3], [200, 0]) },
     draw: ({ l: [ring, cog], f: [hub] }, now) => ({ l: [ring, turn(cog, now.turn, MIDDLE)], f: [size(hub, 1 + now.hub, MIDDLE)] }),
   }),
 
@@ -555,9 +580,9 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
       l: [
         rim,
         middle,
-        ...[-REST_LINE, REST_LINE, 180 - REST_LINE, 180 + REST_LINE].map((at) => {
+        ...LINES.map((at) => {
           const angle = ((at + by) * Math.PI) / 180;
-          return Math.cos(angle) > 0 ? size(meridian, [Math.sin(angle) * (7.7 / 3.3), 1], MIDDLE) : NOTHING;
+          return Math.cos(angle) > 0 ? size(meridian, [Math.sin(angle), 1], MIDDLE) : NOTHING;
         }),
       ],
       f: [],
@@ -636,7 +661,7 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     },
   }),
   hide: motion({
-    play: { lid: goals("bouncy", [0, -0.55], [230, 0]), gone: way("thrown", 0, 150), drawn: goals("bouncy", [150, 1]) },
+    play: { lid: goals("bouncy", [0, -0.55], [230, 0]), gone: way("thrown", 0, 150), drawn: once(goals("bouncy", [150, 1])) },
     draw: ({ l: [eye, bar] }, { lid, gone, drawn }) => ({ l: [lids(eye, 1 + lid), again(bar, gone, drawn)], f: [] }),
   }),
 
@@ -649,8 +674,8 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     },
     enter: 0,
     draw: ({ l: [sign, mark], f: [dot] }, { shake, mark: up, dot: late }) => ({
-      l: [turn(sign, shake, [12, 18.8]), move(mark, 0, up)],
-      f: [move(dot, 0, late)],
+      l: [sign, move(mark, 0, up)].map((it) => turn(it, shake, [12, 18.8])),
+      f: [turn(move(dot, 0, late), shake, [12, 18.8])],
     }),
   }),
 };
@@ -687,8 +712,8 @@ const MORPHS: Morph[] = [
   {
     from: "show",
     to: "hide",
-    draw: ({ l: [eye], f: [pupil] }, { l: [, bar] }, part) => {
-      const [outline, ball] = eyeOf(eye, pupil, 1 - 0.75 * hill(part));
+    draw: ({ l: [open], f: [pupil] }, { l: [shut, bar] }, part) => {
+      const [outline, ball] = eyeOf(mix(open, shut, clamp(part)), pupil, 1 - 0.75 * hill(part));
       return { l: [outline, again(bar, 1, clamp(part, 0, 1.3))], f: [size(ball, clamp(1 - 1.4 * part), MIDDLE)] };
     },
   },
@@ -702,6 +727,16 @@ const halves = [
   "M5 16.5V17.5A1.5 1.5 0 0 0 6.5 19h11A1.5 1.5 0 0 0 19 17.5V16.5",
 ].map((d) => read(d)[0]!);
 const EDGES = [5, 10, 14, 19];
+
+/** Somebody pressed a button while its icon was moving: what moved comes to rest while the icon turns into the other one. */
+export const settle = (moving: Drawing, rest: Rest, part: number): Rest => {
+  const calm = (kind: "l" | "f") =>
+    rest[kind].map((stroke, n) => {
+      const last = moving[kind][n];
+      return last?.at.length === stroke.at.length ? mix(last, stroke, clamp(part)) : stroke;
+    }) as unknown as Parts;
+  return { l: calm("l"), f: calm("f") };
+};
 
 /** How one icon turns into another, or nothing if the two have nothing in common. */
 export function morph(from: IconName, to: IconName): ((rest: (name: IconName) => Rest, part: number) => Drawing) | undefined {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
   import { layers } from "$lib/state/layers.svelte";
+  import { greet } from "./motion/live";
 
   interface Props {
     open: boolean;
@@ -24,6 +25,9 @@
       2,
     );
     return layers.push(() => onclose(), el);
+  });
+  $effect(() => {
+    if (open && el) greet(el);
   });
 
   /** Tab stays inside the sheet, because everything behind it is out of reach. */

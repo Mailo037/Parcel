@@ -16,6 +16,9 @@
 .brand .ib:hover {
   background: var(--panel);
 }
+.brand .ib:active {
+  background: var(--raise);
+}
 .word {
   font-size: 17px;
   font-weight: 700;
@@ -43,9 +46,15 @@
 .wb:hover {
   background: var(--panel);
 }
+.wb:active {
+  background: var(--raise);
+}
 .wb.close:hover {
   background: var(--danger);
   color: var(--on-danger);
+}
+.wb.close:active {
+  background: var(--danger-up);
 }
 .body {
   flex: 1;
