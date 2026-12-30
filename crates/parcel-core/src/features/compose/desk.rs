@@ -12,6 +12,8 @@ use crate::features::mail::MailFeature;
 pub trait Desk: Send + Sync {
     async fn accounts(&self) -> ApiResult<Vec<Account>>;
     async fn access(&self, id: &AccountId) -> ApiResult<Access>;
+    /// The server refused the token from [`Desk::access`]. The next one is a new one.
+    async fn forget_token(&self, id: &AccountId);
     /// A token for sending through Microsoft Graph, if the mailbox has such a sign-in.
     async fn graph_token(&self, id: &AccountId) -> ApiResult<Option<String>>;
     async fn mail(&self, id: MailId) -> ApiResult<Mail>;
@@ -38,8 +40,11 @@ impl Desk for Office {
     async fn access(&self, id: &AccountId) -> ApiResult<Access> {
         self.accounts.access(id).await
     }
-    async fn graph_token(&self, _id: &AccountId) -> ApiResult<Option<String>> {
-        Ok(None)
+    async fn forget_token(&self, id: &AccountId) {
+        self.accounts.forget_token(id).await;
+    }
+    async fn graph_token(&self, id: &AccountId) -> ApiResult<Option<String>> {
+        self.accounts.graph_token(id).await
     }
     async fn mail(&self, id: MailId) -> ApiResult<Mail> {
         self.mail.get(id).await

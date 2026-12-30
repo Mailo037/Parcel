@@ -11,7 +11,7 @@ import {
   type ViewCount,
 } from "$lib/api";
 import { emit, type Demo } from "$lib/api/demo";
-import { accounts } from "$features/mailboxes/demo";
+import { accounts, onLoaded, samples } from "$features/mailboxes/demo";
 import { SAMPLES } from "./samples";
 
 const VIEWS: View[] = ["inbox", "starred", "drafts", "sent", "archive", "spam", "bin"];
@@ -26,7 +26,7 @@ function when(days: number, clock: string): number {
 }
 
 export const mails: Mail[] = SAMPLES.map((sample, index) => {
-  const own = accounts.find((account) => account.id === sample.account)!;
+  const own = samples.find((account) => account.id === sample.account)!;
   const me = { name: own.sender_name, address: own.address };
   const other = { name: sample.name, address: sample.address };
   const lines = sample.text.split("\n\n");
@@ -46,7 +46,7 @@ export const mails: Mail[] = SAMPLES.map((sample, index) => {
     has_files: sample.files.length > 0,
     cc: [],
     reply_to: [],
-    body: { text: sample.text, html: sample.html, remote_images: false },
+    body: { text: sample.text, html: sample.html, remote_images: sample.html?.includes("data-remote-src") ?? false },
     files: sample.files.map((file, part) => ({
       part,
       name: file.name,
@@ -55,6 +55,15 @@ export const mails: Mail[] = SAMPLES.map((sample, index) => {
       kind: IMAGE.test(file.name) ? "image" : "document",
     })),
   };
+});
+
+/** A mailbox that was just connected gets two mails of its own. */
+onLoaded.push((account) => {
+  const me = { name: account.sender_name, address: account.address };
+  const first = mails.filter((mail) => ["home", "club"].includes(mail.account) && mail.folder === "inbox").slice(0, 2);
+  for (const mail of first)
+    mails.push({ ...structuredClone(mail), id: Math.max(...mails.map(({ id }) => id)) + 1, account: account.id, to: [me], unread: true });
+  changed(mails.map((mail) => mail.id));
 });
 
 const has = (mail: Mail, view: View) =>

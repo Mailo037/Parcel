@@ -7,6 +7,7 @@ mod account;
 mod compose;
 mod error;
 mod event;
+mod login;
 mod mail;
 mod schedule;
 
@@ -14,6 +15,7 @@ pub use account::*;
 pub use compose::*;
 pub use error::*;
 pub use event::*;
+pub use login::*;
 pub use mail::*;
 pub use schedule::*;
 

@@ -1,9 +1,12 @@
 import type { Mail, MailRow } from "$lib/api";
 import { t } from "$lib/i18n";
-import type { MenuGroups } from "$lib/state/menu.svelte";
+import type { MenuGroups, MenuItem } from "$lib/state/menu.svelte";
 import { notices } from "$lib/state/notices.svelte";
+import { screen } from "$lib/state/screen.svelte";
 import { features } from "$features";
 import { box } from "./box.svelte";
+import { looks } from "./looks.svelte";
+import { hasOwnColours, paperFor } from "./mailDoc";
 
 const safely = (work: Promise<unknown>) => void work.catch((error: unknown) => notices.fail(error));
 
@@ -15,6 +18,20 @@ export function archiveOrReturn(mail: MailRow): void {
 
 /** Mail that the person wrote stays where it is. Only received mail can be archived or be spam. */
 const received = (mail: MailRow) => mail.folder !== "drafts" && mail.folder !== "sent";
+
+/** In the dark theme a designed mail stays on light paper, and every mail can be turned around. */
+function turnAround(mail: MailRow | Mail): MenuItem[] {
+  if (screen.theme !== "dark" || !("body" in mail) || !mail.body.html) return [];
+  const turned = looks.turned.has(mail.id);
+  const light = paperFor(hasOwnColours(mail.body.html), true, turned).paper === "card";
+  return [
+    {
+      text: light ? t("mail.look_dark") : t("mail.look_light"),
+      icon: light ? "moon" : "sun",
+      act: () => void (turned ? looks.turned.delete(mail.id) : looks.turned.add(mail.id)),
+    },
+  ];
+}
 
 /** Right click, long press and the three dots show these. */
 export function mailMenu(mail: MailRow | Mail): MenuGroups {
@@ -44,6 +61,7 @@ export function mailMenu(mail: MailRow | Mail): MenuGroups {
           ]
         : []),
     ],
+    turnAround(mail),
     [{ text: t("common.delete"), icon: "bin", danger: true, act: () => box.remove(mail) }],
   ];
 }

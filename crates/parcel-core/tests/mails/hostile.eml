@@ -1,0 +1,18 @@
+From: Prize <prize@evil.example>
+To: mara@studio.example
+Subject: You won
+Date: Sun, 15 Mar 2026 09:00:00 +0000
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><head><base href="https://evil.invalid/"><meta http-equiv="refresh" content="0;url=https://host.invalid/mr"><link rel="stylesheet" href="https://host.invalid/css">
+<style>@import url(https://host.invalid/imp); .h{color:#123456;background:url(https://host.invalid/bg)} .c{--u:url(https://host.invalid/v);background:var(--u)} a[href*="x"]{background:url(https://host.invalid/attr)} .hero{background-image:image-set("https://host.invalid/is" 1x)} #ov{position:fixed;inset:0;z-index:9}</style></head>
+<body bgcolor="#fafafa" background="https://host.invalid/bodybg" onload="alert(1)">
+<div class=h>Hello</div><div class=c>Card</div><div class=hero>hero</div><div id=ov>overlay</div>
+<img src="https://host.invalid/img" onerror=alert(1) width=600><img src="data:image/svg+xml;base64,AAAA"><img srcset="https://host.invalid/ss 1x"><picture><source srcset="https://host.invalid/src"></picture>
+<table background="https://host.invalid/tbg"><tr><td style="height:100vh;margin-left:-20px;background:#fff url('https://host.invalid/tdbg') no-repeat">cell</td></tr></table>
+<svg><animate attributeName=style by="x"/><style><img src=x onerror=alert(1)></style><image href="https://host.invalid/svg"/></svg>
+<a href=" JaVaScRiPt:alert(1)">js</a><a href="https://ok.example/" target=_top ping="https://host.invalid/ping" onclick=x>ok</a><a href="//rel.example/x">rel</a>
+<form action="https://host.invalid/form"><input name=u><button formaction=x>b</button><select><option>o</select><label for=x>l</label></form>
+<p style="width:expression(alert(1));background:u\72l(https://host.invalid/esc)">esc</p><video src="https://host.invalid/vid" poster="https://host.invalid/post"></video><iframe src="https://host.invalid/if"></iframe>
+<math><mtext><table><mglyph><style><!--</style><img title="--&gt;&lt;img src=1 onerror=alert(1)&gt;"></body></html>

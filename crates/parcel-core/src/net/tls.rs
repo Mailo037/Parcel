@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use parcel_model::{ApiError, ApiResult, Endpoint, ErrorCode};
+use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use rustls::client::WebPkiServerVerifier;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::CryptoProvider;
@@ -163,12 +164,116 @@ pub async fn encrypt(plain: Stream, host: &str, trusted: Option<&str>) -> ApiRes
 /// For web requests of the engine: sign-in pages of providers and looking up mail servers.
 /// Follows no redirects and gives up after 20 seconds.
 pub fn http() -> ApiResult<reqwest::Client> {
+    web().build().map_err(ApiError::internal)
+}
+
+/// Like [`http`], but only reaches public addresses. For names that somebody else chose, so that nobody
+/// can use the server behind the website to look around in its own network.
+///
+/// A web address with a bare IP does not ask for a name and gets past this, refuse it before.
+pub fn http_public() -> ApiResult<reqwest::Client> {
+    // A proxy would look up the name itself, and nobody would check its answer.
+    web().no_proxy().dns_resolver(PublicOnly).build().map_err(ApiError::internal)
+}
+
+fn web() -> reqwest::ClientBuilder {
     reqwest::Client::builder()
         .tls_backend_preconfigured(config(public_verifier()))
         .redirect(reqwest::redirect::Policy::none())
         .timeout(CONNECT_LIMIT)
         // Its own limit, so that `is_connect` tells a server out of reach from an answer that got lost.
         .connect_timeout(CONNECT_LIMIT)
-        .build()
-        .map_err(ApiError::internal)
+}
+
+/// Finds addresses as the system does and leaves out the ones that are not public. The connection goes
+/// to an address from this list, so a second answer cannot change it after the check.
+struct PublicOnly;
+
+impl Resolve for PublicOnly {
+    fn resolve(&self, name: Name) -> Resolving {
+        Box::pin(async move {
+            let found: Vec<_> =
+                tokio::net::lookup_host((name.as_str(), 0)).await?.filter(|address| is_public(address.ip())).collect();
+            if found.is_empty() {
+                return Err("the name has no public address".into());
+            }
+            Ok(Box::new(found.into_iter()) as Addrs)
+        })
+    }
+}
+
+/// Whether an address belongs to the internet, and not to this computer or a network around it.
+pub fn is_public(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => {
+            let [a, b, c, _] = ip.octets();
+            !(ip.is_private()
+                || ip.is_loopback()
+                || ip.is_link_local()
+                || ip.is_multicast()
+                || ip.is_documentation()
+                || a == 0
+                || a >= 240
+                || (a == 100 && (64..128).contains(&b)) // shared by the customers of one provider
+                || (a, b, c) == (192, 0, 0)
+                || (a == 198 && (b == 18 || b == 19)))
+        }
+        IpAddr::V6(ip) => {
+            let [a, b, c, d, e, f, g, h] = ip.segments();
+            let inside = |high: u16, low: u16| {
+                let ([a, b], [c, d]) = (high.to_be_bytes(), low.to_be_bytes());
+                is_public(IpAddr::from([a, b, c, d]))
+            };
+            match a {
+                // These carry an IPv4 address that the packet ends up at.
+                0x64 if (b, c, d, e, f) == (0xff9b, 0, 0, 0, 0) => inside(g, h),
+                0x2002 => inside(b, c),
+                0x2001 if b == 0 || b == 0xdb8 => false,
+                _ => (0x2000..0x4000).contains(&a),
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_addresses_of_the_internet_are_public() {
+        for ip in ["9.9.9.9", "172.32.0.1", "100.128.0.1", "2a00:1450::1", "64:ff9b::909:909", "2002:909:909::1"] {
+            assert!(is_public(ip.parse().unwrap()), "{ip}");
+        }
+        for ip in [
+            "0.0.0.0",
+            "10.1.2.3",
+            "100.64.0.1",
+            "127.0.0.1",
+            "169.254.169.254",
+            "172.16.0.1",
+            "192.168.1.1",
+            "198.18.0.1",
+            "224.0.0.1",
+            "255.255.255.255",
+            "::",
+            "::1",
+            "::ffff:127.0.0.1",
+            "::ffff:9.9.9.9",
+            "64:ff9b::a00:1",
+            "2002:7f00:1::1",
+            "2001:db8::1",
+            "fc00::1",
+            "fe80::1",
+            "ff02::1",
+        ] {
+            assert!(!is_public(ip.parse().unwrap()), "{ip}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_name_that_leads_inside_is_not_followed() {
+        let name = "localhost".parse().unwrap();
+        assert!(PublicOnly.resolve(name).await.is_err());
+        assert!(http_public().unwrap().get("https://localhost:1/").send().await.unwrap_err().is_connect());
+    }
 }

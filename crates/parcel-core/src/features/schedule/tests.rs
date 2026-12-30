@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use super::store::{self, Step};
 use super::{Feature, Schedule, now, pause};
 use crate::Context;
+use crate::features::accounts::Proof;
 use crate::features::compose::Compose;
 use crate::features::compose::testing::{FakeDesk, Mood, ask, compose, person};
 
@@ -184,6 +185,16 @@ async fn without_a_connection_a_mail_waits_for_one() {
     office.context.emit(Event::AccountsChanged);
     soon(|| office.arrived() == 1).await;
     office.schedule.stop().await;
+}
+
+#[tokio::test]
+async fn a_refused_token_is_renewed_once() {
+    let office = Office::new().await;
+    *office.desk.proof.lock().unwrap() = Proof::Token("stale".into());
+    let id = office.write("jonas@weber.example", |_| {}).await;
+    office.call::<Planned>("add", json!({ "id": id })).await.unwrap();
+    office.schedule.stop().await;
+    assert_eq!(office.arrived(), 1);
 }
 
 #[tokio::test]

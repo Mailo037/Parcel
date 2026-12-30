@@ -45,6 +45,7 @@ pub struct FakeDesk {
     pub arrived: Mutex<Vec<(Vec<String>, String)>>,
     pub mood: Mutex<Mood>,
     pub port: Mutex<u16>,
+    pub proof: Mutex<Proof>,
 }
 
 pub fn account(id: &str, address: &str) -> Account {
@@ -74,6 +75,7 @@ impl FakeDesk {
             arrived: Mutex::default(),
             mood: Mutex::new(Mood::Friendly),
             port: Mutex::new(0),
+            proof: Mutex::new(Proof::Password("secret".into())),
         });
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         *desk.port.lock().unwrap() = listener.local_addr().unwrap().port();
@@ -120,6 +122,8 @@ async fn serve(listener: TcpListener, desk: Arc<FakeDesk>) {
                 let word = line.split([' ', ':']).next().unwrap_or_default().to_uppercase();
                 let answer = match word.as_str() {
                     "EHLO" => "250-hello\r\n250 AUTH PLAIN\r\n",
+                    // The sign-in with the token "stale".
+                    "AUTH" if line.contains("IHN0YWxl") => "535 5.7.3 no\r\n",
                     "AUTH" => "235 welcome\r\n",
                     "RCPT" => {
                         let address = line.split(['<', '>']).nth(1).unwrap_or_default().to_owned();
@@ -169,8 +173,12 @@ impl Desk for FakeDesk {
             self.accounts().await?.into_iter().find(|account| account.id == *id).ok_or_else(|| ApiError::not_found("no"))?;
         let port = *self.port.lock().unwrap();
         let smtp = Endpoint { host: "127.0.0.1".into(), port, security: Security::None };
-        let servers = ServerSettings { imap: smtp.clone(), smtp, user_name: account.address.clone() };
-        Ok(Access { account, servers, proof: Proof::Password("secret".into()), trusted_certificate: None })
+        let servers = ServerSettings { imap: smtp.clone(), smtp, user_name: account.address.clone(), smtp_user_name: None };
+        Ok(Access { account, servers, proof: self.proof.lock().unwrap().clone(), trusted_certificate: None, needs_id: false })
+    }
+
+    async fn forget_token(&self, _id: &AccountId) {
+        *self.proof.lock().unwrap() = Proof::Token("fresh".into());
     }
 
     async fn graph_token(&self, _id: &AccountId) -> ApiResult<Option<String>> {

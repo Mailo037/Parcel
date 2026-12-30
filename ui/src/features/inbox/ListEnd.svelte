@@ -1,9 +1,11 @@
 <script lang="ts">
   import type { Attachment } from "svelte/attachments";
-  import { addMailbox } from "$features/mailboxes";
+  import type { View } from "$lib/api";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
+  import { place } from "$lib/state/place.svelte";
   import Button from "$lib/ui/Button.svelte";
+  import Spinner from "$lib/ui/Spinner.svelte";
   import { box } from "./box.svelte";
 
   /** What stands below the rows: older mail that loads by itself, or why there is nothing. */
@@ -16,15 +18,22 @@
     observer.observe(el);
     return () => observer.disconnect();
   };
+
+  const PLACES: View[] = ["inbox", "sent", "archive", "drafts", "spam", "bin"];
+  /** Not one mail anywhere yet, so this is the first download and no short look for new mail. */
+  const first = $derived(
+    mailboxes.all.some((account) => account.state.kind === "syncing" && (!place.account || account.id === place.account)) &&
+      PLACES.every((view) => mailboxes.total(view, place.account) === 0),
+  );
 </script>
 
 {#if box.next}
   {#key box.next}<div class="further" {@attach whenSeen}></div>{/key}
-{:else if box.ready && box.rows.length === 0}
-  {#if mailboxes.loaded && mailboxes.all.length === 0}
-    <div class="nofind">
-      <p>{t("mailboxes.none")}</p>
-      <Button kind="main" icon="plus" onclick={() => addMailbox()}>{t("mailboxes.add")}</Button>
+{:else if box.ready && box.rows.length === 0 && mailboxes.loaded}
+  {#if first}
+    <div class="nofind" role="status">
+      <Spinner />
+      <p>{t("mailboxes.loading")}</p>
     </div>
   {:else if box.failed}
     <div class="nofind"><Button icon="refresh" onclick={() => box.load()}>{t("common.try_again")}</Button></div>

@@ -222,7 +222,7 @@ mod tests {
     }
 
     fn servers(imap: Endpoint) -> ServerSettings {
-        ServerSettings { smtp: imap.clone(), imap, user_name: "ana@x.example".into() }
+        ServerSettings { smtp: imap.clone(), imap, user_name: "ana@x.example".into(), smtp_user_name: None }
     }
 
     #[tokio::test]

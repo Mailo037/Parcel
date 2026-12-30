@@ -26,6 +26,7 @@ const PIECE: usize = 16 * 1024;
 const ANSWER_SIZE: u64 = 64 * 1024;
 
 /// What goes on the envelope, and the mail itself.
+#[derive(Clone, Copy)]
 pub struct Letter<'a> {
     pub from: &'a str,
     /// Every recipient, also the hidden ones.
@@ -208,7 +209,7 @@ impl Connection {
             };
         };
         let knows_plain = ways.split(' ').any(|way| way == "PLAIN");
-        let user = &servers.user_name;
+        let user = servers.smtp_user();
         let mut answer = match proof {
             Proof::Token(token) => {
                 let first = BASE64.encode(format!("user={user}\x01auth=Bearer {token}\x01\x01"));
@@ -314,8 +315,9 @@ impl Connection {
             Ok(Ok(true)) => return Err(closed()),
             Ok(Err(error)) => return Err(lost(error)),
         }
-        self.write(b".\r\n").await?;
-        let answer = self.answer(limit).await.map_err(|error| ApiError::with(ErrorCode::SendUnclear, error))?;
+        let unclear = |error| ApiError::with(ErrorCode::SendUnclear, error);
+        self.write(b".\r\n").await.map_err(unclear)?;
+        let answer = self.answer(limit).await.map_err(unclear)?;
         self.quit();
         match answer.code / 100 {
             2 => Ok(()),
@@ -582,7 +584,12 @@ mod tests {
                 }
             });
             let endpoint = Endpoint { host: "127.0.0.1".into(), port, security };
-            let servers = ServerSettings { imap: endpoint.clone(), smtp: endpoint, user_name: "ana@x.example".into() };
+            let servers = ServerSettings {
+                imap: endpoint.clone(),
+                smtp: endpoint,
+                user_name: "ana@x.example".into(),
+                smtp_user_name: None,
+            };
             Self { servers, trusted, talks }
         }
 

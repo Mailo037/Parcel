@@ -1,5 +1,6 @@
 <script lang="ts">
   import { folder } from "$features";
+  import MailboxNote from "$features/mailboxes/MailboxNote.svelte";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds } from "$lib/state/menu.svelte";
@@ -17,6 +18,7 @@
 </script>
 
 <div class="scroll prows" data-out={!box.ready} {@attach fadeEdges}>
+  <MailboxNote />
   {#each groups as group (group.label)}
     <section>
       <h2>{group.label}</h2>

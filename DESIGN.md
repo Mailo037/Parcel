@@ -7,7 +7,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - **Feel**: a friendly mail desk. Every mailbox is a stamp with its own paper colour.
 - **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head.
 - **Shape**: 16 px radius, 8 px for small things, 26 px for the sheets on the phone. Fully round only for the phone's tab bar, the unread dot, the switch knob and the postmark.
-- **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first.
+- **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
 - **Icons**: own rounded set, 1.75 px line, outline when off and filled when on.
 - **Motion**: 160 to 280 ms ease-out. Things fade, slide or fold out. Reduced motion is respected.
@@ -102,6 +102,14 @@ Spacious is the default. The app remembers the choice per device.
 - Filters: Unread, Starred, With files. The selected mailbox limits the search too.
 - No match: one line, and a button that searches everywhere when a filter or mailbox was set.
 - Desktop keys: `/` starts a search, the arrow keys step through the results, Escape ends it.
+
+## Mail with its own look
+
+- Mail without own colours lies on the panel and takes the text colour of the theme. Black on white counts as no colour, because mail programs write it by themselves.
+- Designed mail keeps its colours on a sheet of its own, as wide as the address label. In the dark theme the mail menu turns any mail around.
+- Mail that is wider than the window gets smaller, down to half its size.
+- Pictures from the web wait behind one quiet line. Until then their place shows their description.
+- Earlier mails are folded behind a button with three dots.
 
 ## Exceptions
 

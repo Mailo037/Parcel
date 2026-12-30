@@ -1,0 +1,16 @@
+# For Proton Mail Bridge on the same server. The Bridge only answers on 127.0.0.1 of the server,
+# so Parcel and Caddy share the network of the server instead of having their own.
+services:
+  parcel:
+    network_mode: host
+    networks: !reset []
+    environment:
+      PARCEL_LISTEN: 127.0.0.1:4600
+      PARCEL_TRUSTED_PROXY: 127.0.0.1
+
+  caddy:
+    network_mode: host
+    networks: !reset []
+    ports: !reset []
+    environment:
+      PARCEL_ADDRESS: 127.0.0.1:4600

@@ -1,0 +1,29 @@
+Return-Path: <>
+From: Mail Delivery System <MAILER-DAEMON@mx.example>
+To: mara@studio.example
+Subject: Undelivered Mail Returned to Sender
+Date: Fri, 13 Mar 2026 09:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/report; report-type=delivery-status; boundary=rep
+
+--rep
+Content-Description: Notification
+Content-Type: text/plain; charset=us-ascii
+
+Your message could not be delivered.
+
+<nobody@studio.example>: unknown user
+--rep
+Content-Description: Delivery report
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mx.example
+Status: 5.1.1
+--rep
+Content-Type: message/rfc822
+
+From: mara@studio.example
+Subject: Hello
+
+Hello
+--rep--

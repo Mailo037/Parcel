@@ -35,6 +35,7 @@ mail-builder = { version = "2.1", default-features = false }
 ammonia = "4.2.8"
 css-inline = { version = "1.0", default-features = false }
 cssparser = "0.38"
+html5ever = "0.40"
 lol_html = "3"
 linkify = "0.12"
 

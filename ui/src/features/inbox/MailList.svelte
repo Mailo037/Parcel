@@ -1,5 +1,6 @@
 <script lang="ts">
   import { folder } from "$features";
+  import MailboxNote from "$features/mailboxes/MailboxNote.svelte";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds } from "$lib/state/menu.svelte";
@@ -45,6 +46,7 @@
       <Swap active={prefs.density === "compact"} on="roomy" off="dense" />
     </IconButton>
   </div>
+  <MailboxNote />
   <div class="scroll rows" data-out={!box.ready} {@attach fadeEdges}>
     {#each groups as group (group.label)}
       <section>

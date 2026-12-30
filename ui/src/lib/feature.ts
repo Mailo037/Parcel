@@ -12,6 +12,8 @@ export interface Feature {
   id: string;
   /** Runs once after the mail engine is connected. */
   start?: () => void | Promise<void>;
+  /** Asked before anything starts. A page that it returns, such as a login, comes first. */
+  gate?: () => Promise<Gate | null>;
   folders?: Folder[];
   /** The one main button: "Write" in the sidebar and beside the tab bar. */
   main?: MainAction;
@@ -40,6 +42,9 @@ export interface Feature {
   /** Shortcuts of the desktop. They are off while somebody types or a sheet is open. */
   keys?: Record<string, () => void>;
 }
+
+/** Parcel starts when the page calls `onpass`. */
+export type Gate = Component<{ onpass: () => void }>;
 
 export interface Folder {
   id: string;

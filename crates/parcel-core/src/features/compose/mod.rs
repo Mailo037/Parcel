@@ -19,6 +19,7 @@ use tokio::task::JoinHandle;
 use self::desk::Desk;
 use self::message::{Bcc, Outgoing, OutgoingFile, Quoted};
 use self::store::{NewDraft, Original, Row, State, Thread};
+use super::accounts::{Access, Proof};
 use super::{Feature, answer, read, unknown_method};
 use crate::Context;
 use crate::net::graph;
@@ -453,12 +454,21 @@ impl Compose {
         let row = self.row(id).await.map_err(refused)?;
         let account = row.content.account.clone();
         let mail = self.outgoing(row, date, false).await.map_err(refused)?;
-        let access = self.desk.access(&account).await.map_err(refused)?;
         let to: Vec<String> =
             [&mail.to, &mail.cc, &mail.bcc].into_iter().flatten().map(|person| person.address.clone()).collect();
         let raw = message::build(&mail, Bcc::Left).map_err(refused)?;
         let letter = Letter { from: &mail.from.address, to: &to, raw: &raw };
-        match smtp::hand_over(&access.servers, &access.proof, access.trusted_certificate.as_deref(), letter).await {
+        let mut access = self.desk.access(&account).await.map_err(refused)?;
+        let mut result = give(&access, letter).await;
+        // A token can end before its time, for example after a new password.
+        if matches!(&result, Err(refusal) if refusal.error.code == ErrorCode::SignInFailed)
+            && matches!(access.proof, Proof::Token(_))
+        {
+            self.desk.forget_token(&account).await;
+            access = self.desk.access(&account).await.map_err(refused)?;
+            result = give(&access, letter).await;
+        }
+        match result {
             Err(refusal) if refusal.error.code == ErrorCode::SendingDisabled => {
                 let Ok(Some(token)) = self.desk.graph_token(&account).await else { return Err(refusal) };
                 let raw = message::build(&mail, Bcc::Shown).map_err(refused)?;
@@ -482,6 +492,10 @@ impl Compose {
         }
         Ok(Some(mail))
     }
+}
+
+async fn give(access: &Access, letter: Letter<'_>) -> Result<Parting, Refusal> {
+    smtp::hand_over(&access.servers, &access.proof, access.trusted_certificate.as_deref(), letter).await
 }
 
 /// The state after the person changed something.

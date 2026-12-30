@@ -1,0 +1,58 @@
+# Parcel behind Caddy, which takes care of HTTPS. docs/SERVER.md explains every step.
+name: parcel
+
+services:
+  parcel:
+    image: parcel
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      PARCEL_PUBLIC_URL: https://${PARCEL_DOMAIN:?Write PARCEL_DOMAIN=mail.example.com into the file .env, with your own name}
+      # The network at the end of this file. Only Caddy calls from there.
+      PARCEL_TRUSTED_PROXY: 172.30.46.0/24
+      PARCEL_KEY:
+      PARCEL_GOOGLE_CLIENT_ID:
+      PARCEL_GOOGLE_CLIENT_SECRET:
+      PARCEL_MICROSOFT_CLIENT_ID:
+      PARCEL_MICROSOFT_CLIENT_SECRET:
+    volumes:
+      - data:/data
+    networks:
+      - web
+    stop_grace_period: 20s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - parcel
+    environment:
+      PARCEL_DOMAIN: ${PARCEL_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    networks:
+      - web
+
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 172.30.46.0/24
+
+volumes:
+  data:
+  caddy:
