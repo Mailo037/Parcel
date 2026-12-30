@@ -6,8 +6,13 @@
 
 That is all. Parcel finds the file, shows the language under its own name in the settings and picks it when the system uses it. Right-to-left languages mirror the interface.
 
+English and German were checked by people who build Parcel. All other languages were translated and read again by a machine, so corrections by native speakers are very welcome: change the text in the file, nothing else is needed.
+
 Good to know:
 
+- Signing in means a mailbox at its provider, logging in means the website of Parcel. A language with one word for both uses it for both.
+- `{name}` is the name of a mailbox under `mailboxes`, and of a file under `files`. Build the sentence so that it stays correct for every name.
+- `mailboxes.connected` counts mailboxes, `list.unread` counts mails. The stamps are pictures on a postage stamp: a house, a padlock, a pencil, a boat, mountains.
 - Buttons and folder names have little room. Pick the short word that mail apps in this language use.
 - Texts end without a full stop unless they have more than one sentence.
 - "Parcel" and names of providers stay as they are.
