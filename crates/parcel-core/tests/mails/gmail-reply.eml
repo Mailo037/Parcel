@@ -1,0 +1,23 @@
+From: Mara Lind <mara@studio.example>
+To: Jonas Reiter <jonas@studio.example>
+Subject: Re: Lunch
+Date: Wed, 4 Mar 2026 12:00:00 +0100
+Message-ID: <CA+abc@mail.example>
+In-Reply-To: <lunch@studio.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="000000000000a1"
+
+--000000000000a1
+Content-Type: text/plain; charset="UTF-8"
+
+Friday works, see you at noon!
+
+On Wed, Mar 4, 2026 at 11:02 AM Jonas Reiter <jonas@studio.example> wrote:
+
+> Lunch on Friday?
+>
+--000000000000a1
+Content-Type: text/html; charset="UTF-8"
+
+<div dir="ltr">Friday works, see you at noon!</div><br><div class="gmail_quote gmail_quote_container"><div dir="ltr" class="gmail_attr">On Wed, Mar 4, 2026 at 11:02 AM Jonas Reiter &lt;<a href="mailto:jonas@studio.example">jonas@studio.example</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex"><div dir="ltr">Lunch on Friday?</div></blockquote></div>
+--000000000000a1--

@@ -1,0 +1,44 @@
+From: Calendar <calendar@studio.example>
+Sender: robot@calendar.example
+To: mara@studio.example
+Subject: Invitation: Layout review
+Date: Sat, 7 Mar 2026 10:00:00 GMT
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=outer
+
+--outer
+Content-Type: multipart/alternative; boundary=inner
+
+--inner
+Content-Type: text/plain; charset=UTF-8
+
+Layout review
+Tuesday at 10:00
+--inner
+Content-Type: text/x-amp-html; charset=UTF-8
+
+<!doctype html><html amp4email><body>Layout review</body></html>
+--inner
+Content-Type: text/html; charset=UTF-8
+
+<h2>Layout review</h2><p>Tuesday at 10:00</p>
+--inner
+Content-Type: text/calendar; charset=UTF-8; method=REQUEST
+
+BEGIN:VCALENDAR
+METHOD:REQUEST
+BEGIN:VEVENT
+SUMMARY:Layout review
+DTSTART:20260310T090000Z
+END:VEVENT
+END:VCALENDAR
+--inner--
+--outer
+Content-Type: application/ics; name="invite.ics"
+Content-Disposition: attachment; filename="invite.ics"
+Content-Transfer-Encoding: base64
+
+QkVHSU46VkNBTEVOREFSDQpNRVRIT0Q6UkVRVUVTVA0KQkVHSU46VkVWRU5UDQpTVU1NQVJZOkxh
+eW91dCByZXZpZXcNCkRUU1RBUlQ6MjAyNjAzMTBUMDkwMDAwWg0KRU5EOlZFVkVOVA0KRU5EOlZD
+QUxFTkRBUg0K
+--outer--
