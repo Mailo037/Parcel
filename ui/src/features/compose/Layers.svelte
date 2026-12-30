@@ -1,0 +1,103 @@
+<script lang="ts">
+  import { t } from "$lib/i18n";
+  import { layers } from "$lib/state/layers.svelte";
+  import { mailboxes } from "$lib/state/mailboxes.svelte";
+  import { screen } from "$lib/state/screen.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import Sheet from "$lib/ui/Sheet.svelte";
+  import { desk } from "./desk.svelte";
+  import DesktopLetter from "./DesktopLetter.svelte";
+  import PhoneLetter from "./PhoneLetter.svelte";
+  import SenderMenu from "./SenderMenu.svelte";
+
+  let page: HTMLElement | undefined = $state();
+  let dragging = $state(false);
+  const letter = $derived(desk.letter);
+  const tone = $derived((letter && mailboxes.get(letter.account)?.stamp) ?? "other");
+
+  $effect(() => {
+    if (screen.phone && desk.open) return layers.push(() => desk.close(), page);
+  });
+
+  $effect(() => {
+    if (!letter || !desk.open) return;
+    void letter.content;
+    letter.saver.soon();
+  });
+
+  // The mailbox may be removed while somebody writes from it.
+  $effect(() => {
+    const first = mailboxes.all[0];
+    if (letter && desk.open && first && !mailboxes.get(letter.account)) letter.account = first.id;
+  });
+
+  function saveNow() {
+    if (desk.open) void letter?.saver.now().catch(() => {});
+  }
+
+  function keys(event: KeyboardEvent) {
+    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    desk.send();
+  }
+
+  /** Text from a program such as a spreadsheet comes with a picture of itself. Then only the text counts. */
+  function paste(event: ClipboardEvent) {
+    const files = [...(event.clipboardData?.files ?? [])];
+    if (files.length === 0 || event.clipboardData?.types.includes("text/plain")) return;
+    event.preventDefault();
+    letter?.files.add(files);
+  }
+
+  const holdsFiles = (event: DragEvent) => desk.open && event.dataTransfer?.types.includes("Files");
+
+  function dragOver(event: DragEvent) {
+    if (!holdsFiles(event)) return;
+    event.preventDefault();
+    dragging = true;
+  }
+
+  function drop(event: DragEvent) {
+    dragging = false;
+    if (!holdsFiles(event)) return;
+    event.preventDefault();
+    letter?.files.add([...event.dataTransfer!.files]);
+  }
+</script>
+
+<svelte:window
+  onpagehide={saveNow}
+  ondragover={dragOver}
+  ondragleave={(event) => event.relatedTarget === null && (dragging = false)}
+  ondrop={drop}
+/>
+<svelte:document onvisibilitychange={() => document.hidden && saveNow()} />
+
+{#snippet content()}
+  {#if letter}
+    <div class="cpage" role="presentation" onkeydown={keys} onpaste={paste}>
+      {#key letter}
+        {#if screen.phone}<PhoneLetter {letter} />{:else}<DesktopLetter {letter} />{/if}
+      {/key}
+      <p class="cdrop" data-show={dragging}><Icon name="clip" />{t("compose.drop")}</p>
+    </div>
+  {/if}
+{/snippet}
+
+{#if screen.phone}
+  <div
+    class="pg pcomp paper"
+    bind:this={page}
+    role="dialog"
+    aria-modal="true"
+    aria-label={t("compose.window")}
+    data-tone={tone}
+    data-open={desk.open}
+    inert={!desk.open}
+  >
+    {@render content()}
+  </div>
+{:else}
+  <Sheet open={desk.open} label={t("compose.window")} look="compose" onclose={() => desk.close()}>{@render content()}</Sheet>
+  <SenderMenu />
+{/if}

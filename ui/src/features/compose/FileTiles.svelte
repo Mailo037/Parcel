@@ -1,0 +1,34 @@
+<script lang="ts">
+  import { fade } from "svelte/transition";
+  import { fileSize, t } from "$lib/i18n";
+  import Icon from "$lib/ui/Icon.svelte";
+  import IconButton from "$lib/ui/IconButton.svelte";
+  import { fold } from "./motion";
+  import type { Uploads } from "./uploads.svelte";
+
+  let { files }: { files: Uploads } = $props();
+</script>
+
+{#if files.list.length > 0}
+  <div class="cfiles" transition:fold>
+    {#each files.list as file (file)}
+      {const failed = $derived(file.state === "failed")}
+      <div class="file" data-failed={failed} transition:fade={{ duration: 160 }}>
+        <i
+          class="arrived"
+          data-show={file.state === "loading"}
+          role="progressbar"
+          aria-label={t("compose.uploading", { name: file.name })}
+          aria-valuenow={Math.round((100 * file.sent) / Math.max(1, file.size))}
+          style:width="{(100 * file.sent) / Math.max(1, file.size)}%"
+        ></i>
+        <Icon name={file.kind === "image" ? "image" : "draft"} />
+        <span title={file.name}><b><bdi>{file.name}</bdi></b>{failed ? t("compose.file_failed") : fileSize(file.size)}</span>
+        {#if failed}
+          <IconButton size="sm" icon="refresh" label={t("compose.retry_file", { name: file.name })} onclick={() => files.retry(file)} />
+        {/if}
+        <IconButton size="sm" icon="x" label={t("compose.remove_file", { name: file.name })} onclick={() => files.remove(file)} />
+      </div>
+    {/each}
+  </div>
+{/if}
