@@ -134,74 +134,8 @@ div.says .btn {
   font-size: 13px;
   letter-spacing: -0.02em;
 }
-/* Labels of one group share a column, however long they are in a language. */
-.flds {
-  display: grid;
-  grid-template-columns: fit-content(45%) minmax(0, 1fr);
-  gap: var(--s2) 0;
-}
 .step > .flds + .flds {
   margin-top: calc(var(--s2) * -1);
-}
-.flds .field,
-.flds .fld {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-}
-.flds .field > p {
-  grid-column: 1 / -1;
-  margin-top: var(--s1);
-  padding-inline: var(--s4);
-  font-size: var(--t-sm);
-}
-.conn .fld {
-  position: relative;
-  gap: 0;
-  min-height: 48px;
-  background: var(--field);
-  border-radius: var(--radius);
-}
-.conn .fld label {
-  width: auto;
-  display: flex;
-  align-items: center;
-  align-self: stretch;
-  padding-block: var(--s2);
-  padding-inline: var(--s4) var(--s3);
-  line-height: 1.25;
-  color: var(--ink3);
-  overflow-wrap: break-word;
-}
-.conn .fld input {
-  min-height: 48px;
-  padding-inline-end: var(--s4);
-  border-radius: 0;
-}
-.conn .fld:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-.conn .fld:has(.ib:focus-visible) {
-  outline: 0;
-}
-.conn .fld[data-wrong="true"] {
-  background: var(--danger-soft);
-}
-.conn .fld .ib {
-  position: absolute;
-  inset-inline-end: var(--s2);
-  top: calc(50% - 16px);
-}
-.conn .fld:has(.ib) input {
-  padding-inline-end: 48px;
-}
-[dir="rtl"] .conn .fld input:dir(ltr),
-[dir="ltr"] .conn .fld input:dir(rtl) {
-  padding-inline: var(--s4) 0;
-}
-[dir="rtl"] .conn .fld:has(.ib) input:dir(ltr) {
-  padding-inline: 48px 0;
 }
 .conn fieldset {
   margin: 0;
@@ -538,17 +472,6 @@ button.mbnote .ic:first-child {
 }
 [data-layout="phone"] .conn .grow > div {
   padding-inline: var(--s4);
-}
-[data-layout="phone"] .conn .fld,
-[data-layout="phone"] .conn .fld input {
-  min-height: 52px;
-}
-[data-layout="phone"][data-theme="light"] .conn .fld:not([data-wrong="true"]) {
-  background: var(--raise);
-}
-[data-layout="phone"] .conn .fld .ib {
-  inset-inline-end: var(--s1);
-  top: calc(50% - 22px);
 }
 [data-layout="phone"] .conn .lnk,
 [data-layout="phone"] .more {

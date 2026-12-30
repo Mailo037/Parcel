@@ -33,18 +33,15 @@ Everything works on sample data and nothing leaves the browser. These words behi
 | `offline`                       | No connection                                                     |
 | `trouble`                       | A mailbox that needs a new sign-in, and one that gets no new mail |
 | `unregistered`                  | Outlook in a build without a client ID                            |
+| `login` or `setup`              | The pages of the website before the inbox                         |
 
-A mailbox connects with any password. These words in the address or the password make something else happen: `wrong`, `apppass` (wants an app password), `noimap`, `noserver`, `nobridge`, `cert` (asks about the certificate), `slow` (takes three seconds). An address at a domain with `unknown` in it finds no servers.
+A mailbox connects with any password, and the login takes every password with ten characters. These words in the address or the password make something else happen: `wrong`, `apppass` (wants an app password), `noimap`, `noserver`, `nobridge`, `cert` (asks about the certificate), `slow` (takes three seconds). An address at a domain with `unknown` in it finds no servers.
 
-### Settings of the server
+### The server
 
-| Variable      | Meaning                                                  | Default   |
-| ------------- | -------------------------------------------------------- | --------- |
-| `PARCEL_DATA` | Folder for the database and the vault with the passwords | `data`    |
-| `PARCEL_UI`   | Folder with the built interface                          | `ui/dist` |
-| `RUST_LOG`    | How much is logged                                       | `info`    |
+[docs/SERVER.md](docs/SERVER.md) explains how to run the website, with Docker or without, and lists all settings. While you develop, none is needed: `cargo run -p parcel-server` only answers this computer, keeps its data in `data`, and shows the code for the first visit in the console. `cargo run -p parcel-server reset-password` shows a new one.
 
-The server only answers this computer until it has a login.
+`deploy` holds the files for Docker. They take the interface and the server from the folder as it is, so nothing has to be built before.
 
 ## Checks
 

@@ -5,7 +5,8 @@
 
   interface Props extends Omit<HTMLInputAttributes, "value" | "type"> {
     label: string;
-    value: string;
+    /** Left out, the browser keeps it, and the form is read when it is sent. */
+    value?: string;
     /** What is wrong with it. Stands right below. */
     wrong?: string;
     /** A quiet explanation below. */

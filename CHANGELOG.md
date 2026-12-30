@@ -7,3 +7,4 @@
 - Rename a mailbox, change its stamp, sign in again or remove it. Mailboxes that get no new mail say so.
 - Settings for the language, the theme, the view and the mailboxes.
 - HTML mail with its own colours, also in the dark theme. Pictures from the web load only when you ask for them, and earlier mails are folded away.
+- Parcel as a website on your own server: with a password, on every device in the browser. [docs/SERVER.md](docs/SERVER.md) shows how to set it up.
