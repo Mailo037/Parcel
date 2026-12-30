@@ -38,7 +38,7 @@ use self::discover::{Found, Lookup};
 use self::oauth::{Authority, Flows};
 use self::providers::{Company, Entry, OTHER, Quirk, Table};
 use self::store::Mailbox;
-use self::tokens::Tokens;
+use self::tokens::{Refusal, Tokens};
 use super::{Feature, answer, read, unknown_method};
 use crate::{Context, Platform};
 
@@ -151,6 +151,31 @@ impl Accounts {
                 proof,
                 trusted_certificate: mailbox.certificate,
             })
+        })
+        .await
+    }
+
+    /// A token for sending through Microsoft Graph, for Outlook mailboxes that the SMTP server refuses.
+    /// Nothing when the mailbox has no sign-in at Microsoft, or when nobody agreed to this.
+    pub async fn graph_token(&self, id: &AccountId) -> ApiResult<Option<String>> {
+        let (me, id) = (self.shared(), id.clone());
+        whole(async move {
+            me.mailbox(&id).await?;
+            let gate = me.gate(&id);
+            let mut tokens = gate.lock().await;
+            let mailbox = me.mailbox(&id).await?;
+            let company = me.world.table.by_id(&mailbox.account.provider).and_then(|entry| entry.oauth);
+            if !mailbox.oauth || company != Some(Company::Microsoft) {
+                return Ok(None);
+            }
+            match me.renew(&mailbox, &mut tokens, tokens::GRAPH_SCOPE).await {
+                Ok(token) => Ok(Some(token)),
+                Err(Refusal::No(word)) => {
+                    tracing::info!(%word, "no token for Microsoft Graph");
+                    Ok(None)
+                }
+                Err(Refusal::Broken(error)) => Err(error),
+            }
         })
         .await
     }

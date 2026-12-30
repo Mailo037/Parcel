@@ -1,6 +1,7 @@
 //! The mail providers that Parcel knows. The list itself is `providers.json`, the ones shown as tiles first.
 //!
 //! To add one, copy an entry. `mx` holds the endings of the mail servers of customers with a domain of their own.
+//! Some of these endings come from the list of emails-help (https://emails.help, CC BY 4.0).
 
 use std::sync::Arc;
 
@@ -72,6 +73,8 @@ pub(super) enum Quirk {
     ImapId,
     /// Shows app passwords in groups of four letters. The spaces are not part of them.
     SpacedAppPassword,
+    /// The SMTP server refuses some new mailboxes. Those can still send through Microsoft Graph.
+    GraphSend,
 }
 
 impl UserName {
@@ -230,7 +233,8 @@ mod tests {
                 }
             }
             assert_eq!(entry.sign_in.contains(&SignInKind::Oauth), entry.oauth.is_some(), "{id}");
-            assert!(matches!(entry.smtp_user, UserName::Full | UserName::Local), "{id}: sending is not tried out");
+            let sure = matches!(entry.smtp_user, UserName::Full | UserName::Local);
+            assert!(sure || entry.smtp_user == entry.imap_user, "{id}: only reading is tried out");
         }
     }
 

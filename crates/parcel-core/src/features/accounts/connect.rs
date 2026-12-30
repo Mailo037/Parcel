@@ -76,7 +76,8 @@ impl Accounts {
             (Some(given), _) if given.smtp_user_name.is_some() => given.smtp_user_name.clone(),
             // Somebody who types a user name of their own means it for both.
             (_, Some(name)) if !usual.contains(name) => None,
-            _ => entry.map(|entry| entry.smtp_user.of(&address).remove(0)),
+            // Left out, the name for sending is the one that turns out to work for reading.
+            _ => entry.filter(|entry| entry.smtp_user != entry.imap_user).map(|entry| entry.smtp_user.of(&address).remove(0)),
         };
         let names = match typed {
             Some(name) if usual.contains(&name) => {

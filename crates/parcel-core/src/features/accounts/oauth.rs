@@ -19,7 +19,7 @@ use url::Url;
 
 use super::address::Address;
 use super::connect::{Attempt, New, Secret};
-use super::providers::{Company, Kind};
+use super::providers::{Company, Kind, Quirk};
 use super::store::SignIn;
 use super::tokens::{self, Grant, Refusal};
 use super::{Accounts, Proof, loopback, new_id, random, store};
@@ -29,7 +29,7 @@ use crate::{OauthClient, Platform};
 pub(super) const LIMIT: Duration = Duration::from_secs(10 * 60);
 
 /// The tenant that holds every personal Microsoft account.
-const MICROSOFT_PEOPLE: &str = "9188040d-6c67-4c5b-b112-36a304b66dad";
+pub(super) const MICROSOFT_PEOPLE: &str = "9188040d-6c67-4c5b-b112-36a304b66dad";
 
 /// Where a company answers.
 pub(super) struct Authority {
@@ -161,7 +161,11 @@ impl Accounts {
         let mut url = Url::parse(&self.world.authority(company).authorize).map_err(ApiError::internal)?;
         let scope = match company {
             Company::Google => format!("openid email {}", company.mail_scope()),
-            Company::Microsoft => format!("openid email profile offline_access {}", company.mail_scope()),
+            // This page can ask for several services at once. Every token afterwards is for one of them.
+            Company::Microsoft => {
+                let graph = if entry.has(Quirk::GraphSend) { tokens::GRAPH_SCOPE } else { "" };
+                format!("openid email profile offline_access {} {graph}", company.mail_scope()).trim_end().to_owned()
+            }
         };
         url.query_pairs_mut()
             .append_pair("client_id", &client.id)
@@ -262,6 +266,10 @@ impl Accounts {
             ("redirect_uri", &ticket.redirect),
         ];
         form.extend(self.client_secret(company).map(|secret| ("client_secret", secret)));
+        if company == Company::Microsoft {
+            // The page also asked for Graph, and this token has to be the one for the mail servers.
+            form.push(("scope", company.mail_scope()));
+        }
         let grant = tokens::ask(&self.world.authority(company).token, &form).await.map_err(|refusal| match refusal {
             Refusal::No(word) => failed(&word),
             Refusal::Broken(error) => error,

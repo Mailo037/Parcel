@@ -23,7 +23,8 @@
     "sign_in": ["oauth"],
     "oauth": "microsoft",
     "help_url": "https://support.microsoft.com/outlook/pop-imap-and-smtp-settings-for-outlook-com",
-    "imap_off_by_default": true
+    "imap_off_by_default": true,
+    "quirks": ["graph_send"]
   },
   {
     "id": "proton",
@@ -79,6 +80,8 @@
     "domains": ["web.de"],
     "imap": { "host": "imap.web.de", "port": 993, "security": "tls" },
     "smtp": { "host": "smtp.web.de", "port": 465, "security": "tls" },
+    "imap_user": "full_then_local",
+    "smtp_user": "full_then_local",
     "sign_in": ["password", "app_password"],
     "app_password_url": "https://hilfe.web.de/sicherheit/2fa/anwendungsspezifisches-passwort.html",
     "help_url": "https://hilfe.web.de/pop-imap/einschalten.html",
@@ -130,7 +133,7 @@
   {
     "id": "google_workspace",
     "name": "Google Workspace",
-    "mx": ["smtp.google.com", "aspmx.l.google.com", "googlemail.com"],
+    "mx": ["google.com", "googlemail.com"],
     "imap": { "host": "imap.gmail.com", "port": 993, "security": "tls" },
     "smtp": { "host": "smtp.gmail.com", "port": 465, "security": "tls" },
     "sign_in": ["oauth", "app_password"],
@@ -238,7 +241,8 @@
     "domains": ["posteo.de", "posteo.com", "posteo.net", "posteo.at", "posteo.ch", "posteo.us", "posteo.co.uk"],
     "imap": { "host": "posteo.de", "port": 993, "security": "tls" },
     "smtp": { "host": "posteo.de", "port": 465, "security": "tls" },
-    "sign_in": ["app_password"],
+    "sign_in": ["password", "app_password"],
+    "app_password_url": "https://posteo.de/en/help/app-passwords",
     "help_url": "https://posteo.de/en/help/how-do-i-set-up-posteo-in-an-email-client-pop3-imap-and-smtp"
   },
   {
@@ -247,8 +251,8 @@
     "domains": ["yandex.com", "yandex.ru", "ya.ru", "yandex.by", "yandex.kz"],
     "imap": { "host": "imap.yandex.com", "port": 993, "security": "tls" },
     "smtp": { "host": "smtp.yandex.com", "port": 465, "security": "tls" },
-    "imap_user": "local",
-    "smtp_user": "local",
+    "imap_user": "local_then_full",
+    "smtp_user": "local_then_full",
     "sign_in": ["app_password"],
     "app_password_url": "https://id.yandex.com",
     "help_url": "https://www.yandex.com/support/yandex-360/customers/mail/en/mail-clients/others.html",
@@ -335,7 +339,8 @@
     "mx": ["hostinger.com"],
     "imap": { "host": "imap.hostinger.com", "port": 993, "security": "tls" },
     "smtp": { "host": "smtp.hostinger.com", "port": 465, "security": "tls" },
-    "sign_in": ["password"],
+    "sign_in": ["app_password", "password"],
+    "app_password_url": "https://www.hostinger.com/support/how-to-create-an-app-password-for-hostinger-email/",
     "help_url": "https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/"
   },
   {

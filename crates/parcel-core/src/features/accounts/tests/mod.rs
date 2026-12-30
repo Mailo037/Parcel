@@ -113,6 +113,7 @@ async fn place(platform: Platform, redirect: Option<&str>) -> Place {
         json!({
             "id": id, "name": "Example Mail", "domains": domains, "imap": imap.endpoint(), "smtp": imap.endpoint(),
             "sign_in": ["oauth", "app_password"], "oauth": whose, "imap_off_by_default": off,
+            "quirks": if id == "outlook" { json!(["graph_send"]) } else { json!([]) },
         })
     };
     let table = json!([
@@ -244,10 +245,13 @@ async fn microsoft_in_the_app_sends_no_secret() {
     let (page, asked) = place.open("outlook", None).await;
     assert!(asked["redirect_uri"].starts_with("http://localhost:"));
     assert!(asked["scope"].contains("offline_access") && asked["scope"].contains("/IMAP.AccessAsUser.All"));
+    assert!(asked["scope"].ends_with(" https://graph.microsoft.com/Mail.Send"));
     assert_eq!(asked["prompt"], "select_account");
     come_back(&asked, "code=good").await;
     let id = place.end(&page).await.unwrap();
-    assert!(!place.company.forms().remove(0).contains_key("client_secret"));
+    let form = place.company.forms().remove(0);
+    assert!(!form.contains_key("client_secret"));
+    assert!(form["scope"].contains("/SMTP.Send") && !form["scope"].contains("graph"), "a token is for one service");
     let access = place.accounts.access(&id).await.unwrap();
     assert_eq!((access.account.address.as_str(), access.account.name.as_str()), ("ana@firm.example", "Firm"));
     assert_eq!((access.account.provider.as_str(), access.servers.smtp_user()), ("microsoft365", "a.bell@firm.example"));
@@ -411,6 +415,40 @@ async fn one_renewal_serves_everybody_and_keeps_the_new_refresh_token() {
 }
 
 #[tokio::test]
+async fn a_token_for_microsoft_graph_is_a_token_of_its_own() {
+    let mut place = place(Platform::Desktop, None).await;
+    let google = place.connect("ana@g.example").await;
+    assert_eq!(place.accounts.graph_token(&google).await.unwrap(), None);
+    assert!(place.company.forms().is_empty(), "Google is not asked");
+
+    place.imap.allow("ana@m.example", "access 1");
+    let claims = json!({ "aud": "microsoft id", "email": "ana@m.example", "tid": oauth::MICROSOFT_PEOPLE });
+    place.company.agree("access 1", claims);
+    let (page, asked) = place.open("outlook", None).await;
+    come_back(&asked, "code=good").await;
+    let id = place.end(&page).await.unwrap();
+    place.accounts.set_state(&id, AccountState::Ready).await.unwrap();
+    place.company.forms();
+
+    // Nobody agreed to it. That says nothing about reading mail.
+    place.company.answer(400, json!({ "error": "invalid_grant", "suberror": "consent_required" }));
+    assert_eq!(place.accounts.graph_token(&id).await.unwrap(), None);
+    let state = |list: Vec<Account>| list.into_iter().find(|account| account.id == id).unwrap().state;
+    assert_eq!(state(place.accounts.list().await.unwrap()), AccountState::Ready);
+    place.company.answer(503, json!({}));
+    assert_eq!(place.accounts.graph_token(&id).await.unwrap_err().code, ErrorCode::Offline);
+    place.company.forms();
+
+    place.company.answer(200, json!({ "access_token": "graph", "refresh_token": "refresh 2", "expires_in": 3600 }));
+    assert_eq!(place.accounts.graph_token(&id).await.unwrap().as_deref(), Some("graph"));
+    assert_eq!(place.accounts.graph_token(&id).await.unwrap().as_deref(), Some("graph"));
+    let forms = place.company.forms();
+    assert_eq!((forms.len(), forms[0]["scope"].as_str()), (1, "offline_access https://graph.microsoft.com/Mail.Send"));
+    assert_eq!(token(place.accounts.access(&id).await), "access 1", "the one for the mail servers is still good");
+    assert_eq!(place.secret(oauth_key(&id)).await.as_deref(), Some("refresh 2"));
+}
+
+#[tokio::test]
 async fn a_renewal_survives_the_one_who_asked() {
     let mut place = place(Platform::Desktop, None).await;
     let id = place.connect("ana@g.example").await;
@@ -488,7 +526,7 @@ async fn access_holds_what_other_features_need() {
     let context = Context::for_tests(Platform::Desktop, OauthClients::default());
     context.db.migrate("accounts", store::MIGRATIONS).unwrap();
     let accounts = Accounts::new(context);
-    let imap = Imap::plain(&[("ana", "x"), ("ben@163.com", "x")]).await;
+    let imap = Imap::plain(&[("ana", "x"), ("ben@163.com", "x"), ("eva", "x")]).await;
     let add = async |provider: &str, address: &str| {
         let params = AddAccount {
             provider: provider.into(),
@@ -504,6 +542,9 @@ async fn access_holds_what_other_features_need() {
     assert_eq!((access.servers.user_name.as_str(), access.servers.smtp_user()), ("ana", "ana@icloud.com"));
     assert_eq!((access.trusted_certificate.as_deref(), access.needs_id), (Some("ab"), false));
     assert!(accounts.access(&ben).await.unwrap().needs_id);
+    // Its address did not work for reading, so it is not used for sending either.
+    let eva = accounts.access(&add("webde", "eva@web.de").await).await.unwrap();
+    assert_eq!((eva.servers.user_name.as_str(), eva.servers.smtp_user()), ("eva", "eva"));
 
     let mut events = accounts.context.events();
     let changes = accounts.watch();

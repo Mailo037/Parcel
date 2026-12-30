@@ -93,23 +93,35 @@ impl Company {
     }
 }
 
+/// Sending through Microsoft Graph instead of SMTP.
+pub(super) const GRAPH_SCOPE: &str = "https://graph.microsoft.com/Mail.Send";
+
+/// The refresh token is worth nothing any more. The last one is for one that came from another client ID.
+const OVER: [&str; 5] = ["invalid_grant", "interaction_required", "login_required", "consent_required", "unauthorized_client"];
+
 impl Accounts {
     /// A token that is good for the next minutes. The caller holds the lock around `tokens`, so that two
     /// connections of a mailbox never renew at the same time.
     pub(super) async fn token(&self, mailbox: &Mailbox, tokens: &mut Tokens, scope: &str) -> ApiResult<String> {
+        match self.renew(mailbox, tokens, scope).await {
+            Ok(token) => Ok(token),
+            Err(Refusal::Broken(error)) => Err(error),
+            Err(Refusal::No(word)) if OVER.contains(&word.as_str()) => Err(self.lost(&mailbox.account.id).await),
+            Err(Refusal::No(word)) => Err(ApiError::with(ErrorCode::OauthFailed, word)),
+        }
+    }
+
+    /// Like [`Accounts::token`], but a refusal says nothing about the mailbox.
+    pub(super) async fn renew(&self, mailbox: &Mailbox, tokens: &mut Tokens, scope: &str) -> Result<String, Refusal> {
         if let Some(token) = tokens.get(scope).filter(|token| token.until > now() + SPARE) {
             return Ok(token.secret.clone());
         }
-        let company = self
-            .world
-            .table
-            .by_id(&mailbox.account.provider)
-            .and_then(|entry| entry.oauth)
-            .ok_or_else(|| ApiError::internal("this provider has no sign-in page"))?;
-        let client = self.client(company).ok_or(ErrorCode::OauthNotConfigured)?;
-        let id = &mailbox.account.id;
-        let key = oauth_key(id);
-        let Some(refresh) = self.context.secrets.get(&key).await? else { return Err(self.lost(id).await) };
+        let company = self.world.table.by_id(&mailbox.account.provider).and_then(|entry| entry.oauth);
+        let company = company.ok_or_else(|| Refusal::Broken(ApiError::internal("this provider has no sign-in page")))?;
+        let client = self.client(company).ok_or(Refusal::Broken(ErrorCode::OauthNotConfigured.into()))?;
+        let key = oauth_key(&mailbox.account.id);
+        let refresh = self.context.secrets.get(&key).await.map_err(Refusal::Broken)?;
+        let refresh = refresh.ok_or_else(|| Refusal::No(OVER[0].into()))?;
         let mut form = vec![("grant_type", "refresh_token"), ("refresh_token", &refresh), ("client_id", &client.id)];
         form.extend(self.client_secret(company).map(|secret| ("client_secret", secret)));
         let wanted = format!("offline_access {scope}");
@@ -117,21 +129,10 @@ impl Accounts {
             // One token is good for one service there. Google gives out the same one for everything.
             form.push(("scope", &wanted));
         }
-        let grant = match ask(&self.world.authority(company).token, &form).await {
-            Ok(grant) => grant,
-            Err(Refusal::Broken(error)) => return Err(error),
-            Err(Refusal::No(word)) => {
-                // The last one is for a refresh token that came from another client ID.
-                let over = ["invalid_grant", "interaction_required", "login_required", "consent_required", "unauthorized_client"];
-                if over.contains(&word.as_str()) {
-                    return Err(self.lost(id).await);
-                }
-                return Err(ApiError::with(ErrorCode::OauthFailed, word));
-            }
-        };
+        let grant = ask(&self.world.authority(company).token, &form).await?;
         // Saved before the access token is used: the old refresh token may be worth nothing from now on.
         if let Some(next) = grant.refresh_token.as_ref().filter(|next| **next != refresh) {
-            self.context.secrets.set(&key, next).await?;
+            self.context.secrets.set(&key, next).await.map_err(Refusal::Broken)?;
         }
         tokens.insert(scope.to_owned(), grant.token());
         Ok(grant.access_token)
