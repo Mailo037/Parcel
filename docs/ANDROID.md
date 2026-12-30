@@ -31,6 +31,8 @@ Android stops the app soon after the person leaves it. There is no server of Par
 
 Each mailbox has its own channel, so the person can choose its sound or mute it in Android. The lock screen shows only "New mail" when the phone hides private content. A tap opens the mail. There are none while Parcel is in front.
 
+A mail with a code gets a button that copies it without opening Parcel (`CopyCode` in `Clipboard.kt`). Such a copy is marked as sensitive, so that Android leaves the code out of its preview.
+
 ## Servers at home
 
 From Android 17 on, the person has to agree before an app may reach a server in the home network. `host().phone?.allowServers(hosts)` asks when one of the servers is there, and does nothing for all others. The sheet that connects a mailbox calls it.

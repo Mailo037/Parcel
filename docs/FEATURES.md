@@ -26,7 +26,7 @@ What a feature gets from `Context`:
 
 1. Create `ui/src/features/<name>/` with
    - `api.ts`: one typed function per method, made with `call` from `$lib/api`,
-   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries, rows in the settings, buttons below a mail, the title bar, shortcuts,
+   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries, rows in the settings, something small in the row of a mail, a field above its text, buttons below it, the title bar, shortcuts,
    - `<name>.css` if it needs its own styles, with logical properties and tokens only,
    - `demo.ts`: exports `demo` with sample answers, so that `npm run demo` shows the feature.
 2. Add it to the list in `ui/src/features/index.ts`.
@@ -34,12 +34,14 @@ What a feature gets from `Context`:
 
 What is there already:
 
-|                               |                                                                                                                               |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside. `SettingRow` is one line of the settings |
-| `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                              |
-| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press                                                              |
-| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one                              |
-| `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                       |
-| `$lib/state/place.svelte`     | The folder and the mailbox that are shown                                                                                     |
-| `$features/inbox/box.svelte`  | The list on screen and the open mail                                                                                          |
+|                               |                                                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside, rows to pull aside. `SettingRow` is one line of the settings |
+| `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                                                  |
+| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press                                                                                  |
+| `$lib/copy`                   | `copy` puts a text into the clipboard and says so, on every platform                                                                              |
+| `$lib/links`                  | Opens links, and the menu of a link                                                                                                               |
+| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one                                                  |
+| `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                                           |
+| `$lib/state/place.svelte`     | The folder and the mailbox that are shown                                                                                                         |
+| `$features/inbox/box.svelte`  | The list on screen and the open mail                                                                                                              |

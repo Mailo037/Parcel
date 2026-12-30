@@ -44,6 +44,7 @@ Everything works on sample data and nothing leaves the browser. These words behi
 | `offline`                       | No connection                                                     |
 | `trouble`                       | A mailbox that needs a new sign-in, and one that gets no new mail |
 | `unregistered`                  | Outlook in a build without a client ID                            |
+| `code`                          | A mail with a code comes in after a moment                        |
 | `login` or `setup`              | The pages of the website before the inbox                         |
 
 A mailbox connects with any password, and the login takes every password with ten characters. These words in the address or the password make something else happen: `wrong`, `apppass` (wants an app password), `noimap`, `noserver`, `nobridge`, `cert` (asks about the certificate), `slow` (takes three seconds). An address at a domain with `unknown` in it finds no servers.

@@ -7,7 +7,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - **Feel**: a friendly mail desk. Every mailbox is a stamp with its own paper colour.
 - **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head.
 - **Shape**: 16 px radius, 8 px for small things, 26 px for the sheets on the phone. Fully round only for the phone's tab bar, the unread dot, the switch knob and the postmark.
-- **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first, and for what went wrong.
+- **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first or with Undo, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
 - **Icons**: own rounded set, 1.75 px line, outline when off and filled when on.
 - **Motion**: 160 to 280 ms ease-out. Things fade, slide or fold out. Reduced motion is respected.
@@ -29,6 +29,22 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 | Sender         | Menu beside the address                             | One tap on a stamp                                                                                                                                                  |
 | Send later     | List and calendar side by side                      | Tiles, with a calendar behind "Another time"                                                                                                                        |
 | More actions   | Right-click                                         | Long press or the three dots                                                                                                                                        |
+| Quick actions  | Buttons above the mail, and keys                    | Pull a row to the left or right                                                                                                                                     |
+| Several mails  | One after the other with the keys                   | "Select" in the menu or a tap on the initials. A bar with the actions takes the place of the tab bar                                                                |
+
+## Pulling a mail aside
+
+- The row follows the finger. Behind it stands what will happen, quiet at first. After about a third of the way it gets its colour and the phone ticks. Letting go before that does nothing.
+- To the right archives and to the left deletes, until the settings say something else. The sides are the same in every language.
+- Deleting this way does not ask first, because Undo brings the mail back. What cannot be undone still asks.
+- Accent for moving, red for deleting, `--mark` for what changes back as easily. A side that makes no sense for a mail gives way a little and stays empty.
+
+## Codes
+
+- A code from a mail is one tap away wherever it shows. One tap copies it, and the sign turns into a tick for two seconds.
+- In a list it takes the place of the first words, for one day. In an open mail it stands above the text and the whole field is the button.
+- When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read anywhere, and after 5 minutes.
+- Six and eight digits are shown in two halves. The copy has no space.
 
 ## Tokens
 
