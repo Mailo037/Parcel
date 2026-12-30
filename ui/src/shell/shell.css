@@ -323,7 +323,7 @@
   position: absolute;
   z-index: 5;
   inset-inline: 0;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: var(--dock);
   margin: 0 auto;
   width: calc(100% - 24px);
   max-width: 460px;

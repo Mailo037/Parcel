@@ -457,7 +457,7 @@ button.mbnote .ic:first-child {
   width: 100%;
   max-height: calc(100% - var(--sb) - var(--s2));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: var(--s6) var(--s4) max(var(--s4), env(safe-area-inset-bottom));
+  padding: var(--s6) calc(var(--s4) + var(--edge-right)) calc(var(--s4) + var(--edge-bottom)) calc(var(--s4) + var(--edge-left));
   transform: translateY(100%);
   opacity: 1;
 }
