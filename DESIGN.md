@@ -36,7 +36,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - The movement says what the button does. The picture as a whole is never scaled, stretched or skewed, and lines keep their thickness.
 - Nothing is even: things pull back, go too far, swing back, and their loose parts follow a little later.
 - A button with only an icon keeps still when it is pressed and gets a stronger ground, because its icon already answers. Buttons with text give way a little.
-- Waiting is a line that chases itself around a circle. The postmark is drawn when a mail opens.
+- Waiting is a line that runs around a circle and gets longer and shorter on the way. The postmark is drawn when a mail opens, first the ring, then one wave after the other.
 - [docs/ICONS.md](docs/ICONS.md) tells how to give a new icon its movement.
 
 ## Tokens

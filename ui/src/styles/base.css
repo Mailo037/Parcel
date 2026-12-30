@@ -514,13 +514,14 @@ button.file:hover {
 .post .mk {
   --wait: 120ms;
 }
+/* The gap is a little longer than the line, otherwise a dot shows at its end. */
 @keyframes stamped {
   from {
-    stroke-dasharray: 1 1;
-    stroke-dashoffset: 1;
+    stroke-dasharray: 1 1.1;
+    stroke-dashoffset: 1.05;
   }
   to {
-    stroke-dasharray: 1 1;
+    stroke-dasharray: 1 1.1;
     stroke-dashoffset: 0;
   }
 }

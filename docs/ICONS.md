@@ -16,8 +16,8 @@ Icons move when somebody points at their button, reaches it with the keyboard or
 
 - **`ui/src/lib/ui/motion/motions.ts`** holds the motion of every icon. The type check fails for an icon without one.
 - **`path.ts`** turns the drawing into points and has the tools to move them: `move`, `turn`, `size`, `bend`, `cut`. The line is drawn along the moved points, so it keeps its thickness. No icon is scaled or skewed as a picture.
-- **`spring.ts`** makes time. `goals("bouncy", [0, -2], [60, 34], [380, 0])` is a spring that is asked to go to -2 at once, to 34 after 60 ms and back to 0 after 380 ms. It never stops in between, its speed carries over. `way("fall", 40, 330)` is for things that go somewhere once, such as a falling letter. Nothing moves evenly.
-- **`live.ts`** plays them on the screen: one listener and one clock for all icons, nothing runs while they rest. With reduced motion icons keep still, and a change only fades.
+- **`spring.ts`** makes time. `goals("bouncy", [0, -2], [60, 34], [380, 0])` is a spring that is asked to go to -2 at once, to 34 after 60 ms and back to 0 after 380 ms. It never stops in between, its speed carries over. `way("fall", 40, 330)` is for things that go somewhere once, such as a falling letter. `once(...)` marks a spring that ends at 1 because it tells how much is drawn. Nothing moves evenly.
+- **`live.ts`** plays them on the screen: one listener and one clock for all icons, nothing runs while they rest. An icon that is pressed on its way is pushed again and stays whole. With reduced motion icons keep still, and a change only fades.
 
 ### A motion for a new icon
 
@@ -25,11 +25,11 @@ Icons move when somebody points at their button, reaches it with the keyboard or
 2. Let it pull back a little before it goes, and let the parts that hang on it follow 40 to 100 ms later.
 3. Write it into `MOTIONS`. `play` names what changes over time, `draw` puts the parts in their places. All goals end where the icon rests: at 0, after a whole turn, or at another place where it looks the same.
 4. Keep the main movement under 700 ms. Parts may leave the 24 x 24 grid by 5 px at most, that still fits into every button.
-5. `npm test` checks that it starts and ends at rest and never jumps.
+5. `npm test` checks that it starts and ends at rest and never jumps, also when it is pushed again on its way.
 
 Two icons that stand for the two sides of one thing, such as the open and the closed eye, turn into each other. Such pairs are in `MORPHS`. All others blur into each other.
 
-Small signs in a line of text (inside `.ico`) only tell something and keep still. `nudge("inbox")` moves an icon when something happens behind it.
+Small signs in a line of text (inside `.ico`) only tell something and keep still. `nudge("inbox")` moves the icon of a place in the navigation when something happens there. A warning or a check mark has `enter` and moves once when it shows up, in a sheet when the sheet opens (`greet`).
 
 ### The gallery
 
