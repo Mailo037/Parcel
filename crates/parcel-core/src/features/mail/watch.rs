@@ -39,7 +39,7 @@ async fn wait_for_news(
 ) -> ApiResult<()> {
     let access = shared.mailboxes.access(account).await?;
     let mut session = imap::sign_in(&access.servers, &access.proof, access.trusted_certificate.as_deref()).await?;
-    let can = wire::greet(&mut session).await?;
+    let can = wire::greet(&mut session, access.needs_id).await?;
     if !can.idle {
         return Ok(());
     }

@@ -2,12 +2,13 @@
 #![allow(dead_code, reason = "not every test file needs all of it")]
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
 use parcel_core::features::accounts::{Access, Proof};
-use parcel_core::features::mail::{MailFeature, Mailboxes, Pace, content};
+use parcel_core::features::mail::{MailFeature, Mailboxes, Pace};
 use parcel_core::model::{
     Account, AccountId, AccountState, ApiError, ApiResult, Event, MailId, MailPage, MailRow, Stamp, View, ViewCount,
 };
@@ -25,6 +26,8 @@ pub struct Boxes {
     changes: watch::Sender<u64>,
     states: Mutex<HashMap<AccountId, Vec<AccountState>>>,
     unread: Mutex<HashMap<AccountId, u32>>,
+    /// Whether the provider wants to know who is asking.
+    pub needs_id: AtomicBool,
 }
 
 impl Boxes {
@@ -90,6 +93,7 @@ impl Mailboxes for Boxes {
             servers: serde_json::from_value(json!({ "imap": here, "smtp": here, "user_name": id })).unwrap(),
             proof: Proof::Password(PASSWORD.into()),
             trusted_certificate: None,
+            needs_id: self.needs_id.load(Ordering::Relaxed),
         })
     }
 
@@ -282,9 +286,4 @@ pub fn mail(number: i64, header: &str) -> Vec<u8> {
 
 pub fn number(row: &MailRow) -> i64 {
     (row.date - START) / 60_000
-}
-
-/// Whether the module that reads mails is there. Some things only work with it.
-pub fn mails_are_read() -> bool {
-    content::envelope(b"Message-ID: <a@x.example>\r\n\r\n", b"").message_id.is_some()
 }

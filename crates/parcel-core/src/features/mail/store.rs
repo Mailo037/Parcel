@@ -106,7 +106,14 @@ pub fn set_folders(tx: &Transaction<'_>, account: &str, found: &[Found], now: i6
 /// The numbers of all mails in a folder are worthless. They stay in the list and are found again by Message-ID.
 pub fn reset(tx: &Transaction<'_>, folder: i64) -> Result<()> {
     tx.execute("UPDATE mails SET uid = NULL WHERE folder = ?1", [folder])?;
-    tx.execute("DELETE FROM mail_rest WHERE folder = ?1", [folder])?;
+    let hidden: Vec<i64> = tx
+        .prepare("DELETE FROM mail_rest WHERE folder = ?1 RETURNING gmail")?
+        .query_map([folder], |row| row.get::<_, Option<i64>>(0))?
+        .filter_map(Result::transpose)
+        .collect::<Result<_>>()?;
+    for gmail in hidden {
+        show_twin(tx, folder, gmail)?;
+    }
     tx.execute("UPDATE mail_folders SET validity = NULL, next_uid = 1, modseq = NULL WHERE id = ?1", [folder])?;
     Ok(())
 }
@@ -224,7 +231,7 @@ fn claim(
             "SELECT id FROM mails
              WHERE account = ?1 AND (key = ?2 OR gmail = ?3) AND uid IS NULL
                AND (folder = ?4 OR lost IS NOT NULL OR (folder IS NULL AND (role = ?5 OR role IS NULL)))
-             ORDER BY folder IS NULL, lost IS NOT NULL, id DESC LIMIT 1",
+             ORDER BY folder IS NULL, lost IS NOT NULL, iif(lost IS NULL, -id, id) LIMIT 1",
         )?
         .query_row(params![account, key, gmail, folder.id, folder.role.as_str()], |row| row.get(0))
         .optional()?;
@@ -238,8 +245,8 @@ fn claim(
     // Gmail: a mail from the archive is in the inbox again.
     let (Some(gmail), false) = (gmail, folder.everything) else { return Ok(None) };
     let Some(all) = everything(tx, account)? else { return Ok(None) };
-    let archived: Option<(MailId, u32)> = tx
-        .prepare_cached("SELECT id, uid FROM mails WHERE gmail = ?1 AND account = ?2 AND folder = ?3 AND uid IS NOT NULL")?
+    let archived: Option<(MailId, Option<u32>)> = tx
+        .prepare_cached("SELECT id, uid FROM mails WHERE gmail = ?1 AND account = ?2 AND folder = ?3")?
         .query_row(params![gmail, account, all.id], |row| Ok((row.get(0)?, row.get(1)?)))
         .optional()?;
     let Some((id, old)) = archived else { return Ok(None) };
@@ -249,7 +256,9 @@ fn claim(
         folder.role.as_str()
     ])?;
     place(tx, id, folder, Some(uid), Some(gmail))?;
-    set_rest(tx, all.id, old, rest::TWIN, Some(gmail))?;
+    if let Some(old) = old {
+        set_rest(tx, all.id, old, rest::TWIN, Some(gmail))?;
+    }
     Ok(Some(id))
 }
 
@@ -287,30 +296,57 @@ fn hide_twin(tx: &Transaction<'_>, id: MailId, gmail: i64) -> Result<()> {
     Ok(())
 }
 
-/// Puts a mail where the server moved it. `copied` when it is still in the old folder as well.
+/// A mail of Gmail left this folder. If there still is a copy in the folder with everything, that one has to show now.
+pub fn show_twin(tx: &Transaction<'_>, folder: i64, gmail: i64) -> Result<()> {
+    tx.prepare_cached(
+        "UPDATE mail_rest SET state = ?2 WHERE gmail = ?1 AND state = ?3
+         AND folder IN (SELECT a.id FROM mail_folders a JOIN mail_folders f ON f.account = a.account
+                        WHERE f.id = ?4 AND a.everything = 1 AND a.id <> f.id)",
+    )?
+    .execute(params![gmail, rest::OLD, rest::TWIN, folder])?;
+    Ok(())
+}
+
+/// Puts a mail where the server moved it. `uid` is its new number if the server told it, `copied` when the
+/// mail is still in the old folder as well.
 pub fn moved(tx: &Transaction<'_>, id: MailId, from: &Folder, to: &Folder, uid: Option<u32>, copied: bool) -> Result<()> {
     let place_now: Option<(Option<u32>, Option<i64>, String)> = tx
         .query_row("SELECT uid, gmail, account FROM mails WHERE id = ?1", [id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
         .optional()?;
     let Some((Some(old), gmail, account)) = place_now else { return Ok(()) };
-    let mut uid = uid;
-    if let Some(gmail) = gmail {
-        let away = matches!(to.role, FolderRole::Spam | FolderRole::Bin);
-        if to.everything {
-            // It was there all the time, and Parcel knows its number.
-            let twin = tx
-                .query_row("SELECT uid FROM mail_rest WHERE gmail = ?1 AND folder = ?2", params![gmail, to.id], |row| row.get(0))
-                .optional()?;
-            uid = twin.or(uid);
-        } else if away && let Some(all) = everything(tx, &account)? {
-            tx.execute("DELETE FROM mail_rest WHERE gmail = ?1 AND folder = ?2", params![gmail, all.id])?;
-        }
-        if from.everything && !away {
-            set_rest(tx, from.id, old, rest::TWIN, Some(gmail))?;
-        }
-    }
     if copied && !from.everything {
         set_rest(tx, from.id, old, rest::LEFT, gmail)?;
+    }
+    let Some(gmail) = gmail else { return place(tx, id, to, uid, None) };
+
+    let away = matches!(to.role, FolderRole::Spam | FolderRole::Bin);
+    if from.everything && !away {
+        set_rest(tx, from.id, old, rest::TWIN, Some(gmail))?;
+    }
+    if to.everything {
+        // Another program may have put it into the inbox meanwhile. Then it still has to get out of there.
+        let elsewhere: Option<(MailId, i64, u32)> = tx
+            .query_row(
+                "SELECT id, folder, uid FROM mails WHERE gmail = ?1 AND account = ?2 AND id <> ?3 AND folder <> ?4 AND uid IS NOT NULL",
+                params![gmail, account, id, to.id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()?;
+        if let Some((other, place_now, uid)) = elsewhere {
+            tx.execute("UPDATE mails SET server = n.server FROM mails n WHERE mails.id = ?1 AND n.id = ?2", params![id, other])?;
+            return place(tx, id, &folder(tx, place_now)?, Some(uid), None);
+        }
+        // It was there all the time, and Parcel knows its number.
+        let twin = tx
+            .query_row("SELECT uid FROM mail_rest WHERE gmail = ?1 AND folder = ?2", params![gmail, to.id], |row| row.get(0))
+            .optional()?;
+        return place(tx, id, to, twin.or(uid), None);
+    }
+    if away
+        && uid.is_some()
+        && let Some(all) = everything(tx, &account)?
+    {
+        tx.execute("DELETE FROM mail_rest WHERE gmail = ?1 AND folder = ?2", params![gmail, all.id])?;
     }
     place(tx, id, to, uid, None)
 }
@@ -472,42 +508,18 @@ pub fn insert(tx: &Transaction<'_>, mail: &NewMail<'_>, envelope: &Envelope) -> 
 pub fn gone(tx: &Transaction<'_>, folder: &Folder, uids: &[u32], now: i64) -> Result<bool> {
     let mut changed = false;
     for uid in uids {
-        let row: Option<(MailId, Option<i64>, String)> = tx
-            .prepare_cached("SELECT id, gmail, account FROM mails WHERE folder = ?1 AND uid = ?2")?
-            .query_row(params![folder.id, uid], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
-            .optional()?;
-        let Some((id, gmail, account)) = row else {
+        let Some(id) = row_at(tx, folder.id, *uid)? else {
             let hidden: Option<Option<i64>> = tx
                 .prepare_cached("DELETE FROM mail_rest WHERE folder = ?1 AND uid = ?2 RETURNING gmail")?
                 .query_row(params![folder.id, uid], |row| row.get(0))
                 .optional()?;
             if let Some(Some(gmail)) = hidden {
-                // The copy in the folder with everything has to show now.
-                tx.prepare_cached(
-                    "UPDATE mail_rest SET state = ?2 WHERE gmail = ?1 AND state = ?3
-                     AND folder IN (SELECT a.id FROM mail_folders a JOIN mail_folders f ON f.account = a.account
-                                    WHERE f.id = ?4 AND a.everything = 1 AND a.id <> f.id)",
-                )?
-                .execute(params![gmail, rest::OLD, rest::TWIN, folder.id])?;
+                show_twin(tx, folder.id, gmail)?;
             }
             continue;
         };
         changed = true;
-        // Out of the inbox of Gmail means into the archive.
-        let archived = match (gmail, everything(tx, &account)?) {
-            (Some(gmail), Some(all)) if all.id != folder.id => tx
-                .query_row("SELECT uid FROM mail_rest WHERE gmail = ?1 AND folder = ?2", params![gmail, all.id], |row| row.get(0))
-                .optional()?
-                .map(|uid: u32| (all, uid)),
-            _ => None,
-        };
-        let role = archived.as_ref().map(|(all, _)| all.role.as_str());
-        tx.prepare_cached("UPDATE mails SET role = CASE WHEN role = ?2 THEN ?3 ELSE role END WHERE id = ?1")?
-            .execute(params![id, folder.role.as_str(), role])?;
-        match archived {
-            Some((all, uid)) => place(tx, id, &all, Some(uid), None)?,
-            None => lose(tx, id, now)?,
-        }
+        lose(tx, id, folder, now)?;
         if folder.role == FolderRole::Sent {
             // A second copy may be left. It is loaded again and shows if so.
             tx.execute(
@@ -519,7 +531,53 @@ pub fn gone(tx: &Transaction<'_>, folder: &Folder, uids: &[u32], now: i64) -> Re
     Ok(changed)
 }
 
-fn lose(tx: &Transaction<'_>, id: MailId, now: i64) -> Result<()> {
+/// The mail is not in this folder anymore. What the person wanted with it beyond that stays.
+fn lose(tx: &Transaction<'_>, id: MailId, folder: &Folder, now: i64) -> Result<()> {
+    let (wish, gmail, account): (Option<String>, Option<i64>, String) = tx
+        .prepare_cached("SELECT nullif(role, ?2), gmail, account FROM mails WHERE id = ?1")?
+        .query_row(params![id, folder.role.as_str()], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+    let set_role = |role: Option<&str>| {
+        tx.prepare_cached("UPDATE mails SET role = ?2 WHERE id = ?1")?.execute(params![id, wish.as_deref().or(role)])
+    };
+
+    // It may have been found in its new folder before it was missed in the old one. Then the older row stays.
+    let newer: Option<(MailId, i64, u32, Option<String>)> = tx
+        .prepare_cached(
+            "SELECT n.id, n.folder, n.uid, n.role FROM mails m JOIN mails n ON n.key = m.key AND n.account = m.account
+             WHERE m.id = ?1 AND n.id > m.id AND n.uid IS NOT NULL AND (n.gmail = m.gmail OR n.outgoing = m.outgoing)
+             ORDER BY n.id DESC LIMIT 1",
+        )?
+        .query_row([id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))
+        .optional()?;
+    if let Some((newer, place_now, uid, role)) = newer {
+        tx.execute(
+            "UPDATE mails SET unread = n.unread, starred = n.starred, answered = n.answered, server = n.server
+             FROM mails n WHERE mails.id = ?1 AND n.id = ?2",
+            params![id, newer],
+        )?;
+        set_role(role.as_deref())?;
+        return place(tx, id, &self::folder(tx, place_now)?, Some(uid), None);
+    }
+
+    // Gmail tells in which other folders it is. Out of the inbox means into the archive.
+    if let Some(gmail) = gmail {
+        let there: Option<(i64, u32)> = tx
+            .prepare_cached(
+                "SELECT r.folder, r.uid FROM mail_rest r JOIN mail_folders f ON f.id = r.folder
+                 WHERE r.gmail = ?1 AND f.account = ?2 AND r.folder <> ?3 AND r.state <> ?4
+                   AND NOT EXISTS (SELECT 1 FROM mails WHERE gmail = ?1 AND account = ?2 AND id <> ?5 AND uid IS NOT NULL)
+                 ORDER BY f.everything LIMIT 1",
+            )?
+            .query_row(params![gmail, account, folder.id, rest::DEAD, id], |row| Ok((row.get(0)?, row.get(1)?)))
+            .optional()?;
+        if let Some((place_now, uid)) = there {
+            let place_now = self::folder(tx, place_now)?;
+            set_role(Some(place_now.role.as_str()))?;
+            return place(tx, id, &place_now, Some(uid), Some(gmail));
+        }
+    }
+
+    set_role(None)?;
     tx.prepare_cached("UPDATE mails SET folder = NULL, uid = NULL, lost = ?2 WHERE id = ?1")?.execute(params![id, now])?;
     settle(tx, id)
 }
@@ -531,9 +589,7 @@ pub fn lose_expected(tx: &Transaction<'_>, folder: &Folder, now: i64) -> Result<
         .query_map([folder.id], |row| row.get(0))?
         .collect::<Result<_>>()?;
     for id in &missing {
-        tx.prepare_cached("UPDATE mails SET role = CASE WHEN role = ?2 THEN NULL ELSE role END WHERE id = ?1")?
-            .execute(params![id, folder.role.as_str()])?;
-        lose(tx, *id, now)?;
+        lose(tx, *id, folder, now)?;
     }
     Ok(!missing.is_empty())
 }
@@ -652,10 +708,14 @@ pub fn place_of(tx: &Transaction<'_>, id: MailId) -> Result<Option<(i64, Option<
         .optional()
 }
 
-/// The newest of these numbers that belongs to no mail here.
+/// The newest of these numbers that belongs to no mail here, and that is not about to be deleted.
 pub fn unclaimed(tx: &Transaction<'_>, folder: i64, uids: &[u32]) -> Result<Option<u32>> {
+    let mut taken = tx.prepare_cached(
+        "SELECT EXISTS (SELECT 1 FROM mails WHERE folder = ?1 AND uid = ?2)
+             OR EXISTS (SELECT 1 FROM mail_rest WHERE folder = ?1 AND uid = ?2 AND state IN (?3, ?4))",
+    )?;
     for uid in uids.iter().rev() {
-        if row_at(tx, folder, *uid)?.is_none() {
+        if !taken.query_row(params![folder, uid, rest::DEAD, rest::LEFT], |row| row.get(0))? {
             return Ok(Some(*uid));
         }
     }

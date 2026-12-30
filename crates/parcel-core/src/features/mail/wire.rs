@@ -26,7 +26,7 @@ pub struct Can {
 }
 
 /// Asks what the server can do and says who is asking. Some providers in China refuse to open a folder otherwise.
-pub async fn greet(session: &mut Session) -> ApiResult<Can> {
+pub async fn greet(session: &mut Session, needs_id: bool) -> ApiResult<Can> {
     let mut can = Can::default();
     exec(session, "CAPABILITY", |answer| {
         let Response::Capabilities(list) = answer else { return };
@@ -45,9 +45,10 @@ pub async fn greet(session: &mut Session) -> ApiResult<Can> {
         }
     })
     .await?;
-    if can.id {
+    if can.id || needs_id {
         let version = env!("CARGO_PKG_VERSION");
-        exec(session, &format!(r#"ID ("name" "Parcel" "version" "{version}" "vendor" "Parcel")"#), |_| {}).await?;
+        // Nothing depends on the answer, so a refusal is fine.
+        let _ = ask(session, &format!(r#"ID ("name" "Parcel" "version" "{version}" "vendor" "Parcel")"#), |_| {}).await?;
     }
     Ok(can)
 }
@@ -356,12 +357,12 @@ pub async fn still_there(session: &mut Session, uids: &[u32]) -> ApiResult<BTree
     search(session, &format!("UID {}", set(uids))).await
 }
 
-/// Mails with this Message-ID in the open folder.
+/// Mails with this Message-ID in the open folder, without those that are marked as deleted.
 pub async fn with_message_id(session: &mut Session, id: &str) -> ApiResult<BTreeSet<u32>> {
     if !id.is_ascii() {
         return Ok(BTreeSet::new());
     }
-    search(session, &format!("HEADER Message-ID {}", quoted(id))).await
+    search(session, &format!("UNDELETED HEADER Message-ID {}", quoted(id))).await
 }
 
 async fn search(session: &mut Session, what: &str) -> ApiResult<BTreeSet<u32>> {

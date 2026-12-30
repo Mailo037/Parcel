@@ -5,7 +5,7 @@
 //! leaves nothing to do, and one that was taken back later is simply moved back.
 
 use parcel_model::{FolderRole, MailId};
-use rusqlite::{Result, Transaction, params};
+use rusqlite::{OptionalExtension, Result, Transaction, params};
 
 use super::store::{self, Folder, rest};
 use super::wire::Flags;
@@ -156,7 +156,13 @@ pub fn flagged(tx: &Transaction<'_>, id: MailId, now: Flags) -> Result<()> {
 /// The mails are deleted. Without `for_good` the server keeps them, only marked.
 pub fn erased(tx: &Transaction<'_>, folder: &Folder, jobs: &[Job], for_good: bool) -> Result<()> {
     for job in jobs {
-        tx.prepare_cached("DELETE FROM mails WHERE id = ?1")?.execute([job.mail])?;
+        let gmail: Option<Option<i64>> = tx
+            .prepare_cached("DELETE FROM mails WHERE id = ?1 RETURNING gmail")?
+            .query_row([job.mail], |row| row.get(0))
+            .optional()?;
+        if let Some(Some(gmail)) = gmail {
+            store::show_twin(tx, folder.id, gmail)?;
+        }
         if !for_good {
             tx.prepare_cached("INSERT OR REPLACE INTO mail_rest (folder, uid, state) VALUES (?1, ?2, ?3)")?.execute(params![
                 folder.id,

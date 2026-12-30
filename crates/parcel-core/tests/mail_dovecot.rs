@@ -6,9 +6,9 @@ mod server;
 
 use std::time::Duration;
 
-use mail_support::{Boxes, Parcel, a_moment, address, date, letter, mail, mails_are_read, number, pace, until};
-use parcel_core::Db;
-use parcel_core::model::{AccountState, ErrorCode, FolderRole, Mail, View};
+use mail_support::{Boxes, PASSWORD, Parcel, a_moment, address, date, letter, mail, number, pace, until};
+use parcel_core::model::{Account, AccountState, Call, ErrorCode, Event, FolderRole, Mail, View};
+use parcel_core::{Config, Db, Engine, MemorySecrets, OauthClients, Platform};
 use serde_json::{Value, json};
 use server::{Client, Door, Dovecot};
 
@@ -42,11 +42,9 @@ async fn the_first_download_brings_everything() {
 
     let page = parcel.call("list", json!({ "view": "inbox", "unread_only": true, "limit": 5 })).await.unwrap();
     assert_eq!(page["mails"].as_array().unwrap().len(), 5);
-    if mails_are_read() {
-        assert_eq!(first.subject, "Letter 120");
-        assert_eq!(first.from.address, "bea@y.example");
-        assert_eq!(first.snippet, "Words of letter 120.");
-    }
+    assert_eq!(first.subject, "Letter 120");
+    assert_eq!(first.from.address, "bea@y.example");
+    assert_eq!(first.snippet, "Words of letter 120.");
 }
 
 #[tokio::test]
@@ -428,11 +426,9 @@ async fn drafts_and_sent_mail() {
     assert_eq!(parcel.list(View::Sent).await.iter().map(|row| row.id).collect::<Vec<_>>(), [sent], "one mail, not two");
     assert!(other.look("Drafts").await.is_empty());
     assert_eq!(texts(&mut other, "Outbox").await.matches("Three").count(), 1);
-    if mails_are_read() {
-        let (own, _) = parcel.mail.message_ids(sent).await.unwrap();
-        assert!(own.unwrap().ends_with("@x.example"));
-        assert_eq!(parcel.mail.people("be", 5).await.unwrap()[0].address, "bea@y.example");
-    }
+    let (own, _) = parcel.mail.message_ids(sent).await.unwrap();
+    assert!(own.unwrap().ends_with("@x.example"));
+    assert_eq!(parcel.mail.people("be", 5).await.unwrap()[0].address, "bea@y.example");
     let wrong = parcel.mail.store(&ana, FolderRole::Inbox, draft("One"), None).await.unwrap_err();
     assert_eq!(wrong.code, ErrorCode::BadRequest);
 }
@@ -459,9 +455,7 @@ async fn texts_are_loaded_once_and_stay() {
     until("offline", async || boxes.state("ana") == Some(AccountState::Offline)).await;
     for letter in [3, 69] {
         let mail = parcel.mail.get(parcel.id(View::Inbox, letter).await).await.unwrap();
-        if mails_are_read() {
-            assert!(mail.body.text.contains(&format!("Words of letter {letter}.")));
-        }
+        assert!(mail.body.text.contains(&format!("Words of letter {letter}.")));
     }
     let far = parcel.mail.get(parcel.id(View::Inbox, 4).await).await.unwrap_err();
     assert!(matches!(far.code, ErrorCode::Offline | ErrorCode::ServerUnreachable), "{far}");
@@ -485,15 +479,13 @@ async fn big_files_are_loaded_when_somebody_wants_them() {
         .await
         .unwrap();
     assert!(kept < 2000, "{kept} bytes are kept, the file stays at the server");
-    if mails_are_read() {
-        assert_eq!(mail.body.text.trim(), "See the file.");
-        assert_eq!(mail.files.len(), 1);
-        let near = mail.files[0].size.abs_diff(bytes.len() as u64);
-        assert!(near < 1000, "{} is not the size of the file", mail.files[0].size);
-        let file = parcel.mail.file(id, mail.files[0].part).await.unwrap();
-        assert_eq!(file.name, "noise.bin");
-        assert!(file.bytes == bytes, "the file is the one that was sent");
-    }
+    assert_eq!(mail.body.text.trim(), "See the file.");
+    assert_eq!(mail.files.len(), 1);
+    let near = mail.files[0].size.abs_diff(bytes.len() as u64);
+    assert!(near < 1000, "{} is not the size of the file", mail.files[0].size);
+    let file = parcel.mail.file(id, mail.files[0].part).await.unwrap();
+    assert_eq!(file.name, "noise.bin");
+    assert!(file.bytes == bytes, "the file is the one that was sent");
     assert_eq!(parcel.mail.file(id, 77).await.unwrap_err().code, ErrorCode::NotFound);
 }
 
@@ -519,10 +511,6 @@ fn with_file(bytes: &[u8]) -> Vec<u8> {
 #[tokio::test]
 async fn answers_and_people_are_known() {
     let Some(dovecot) = Dovecot::start().await else { return };
-    if !mails_are_read() {
-        eprintln!("SKIPPED: nothing reads mails yet");
-        return;
-    }
     let mut other = Client::open(&dovecot, "ana").await;
     let sent = mail(0, "Message-ID: <ours@x.example>\r\nFrom: ana@x.example\r\nTo: Zoë Bär <zoe@z.example>\r\n");
     let reply = mail(
@@ -562,4 +550,57 @@ async fn a_database_on_disk_survives() {
     assert_eq!(parcel.list(View::Inbox).await.iter().map(|row| row.id).collect::<Vec<_>>(), ids);
     parcel.settled().await;
     assert_eq!(parcel.list(View::Inbox).await.iter().map(|row| row.id).collect::<Vec<_>>(), ids);
+}
+
+/// The way of the interface: from an empty Parcel to a mail, only with calls.
+#[tokio::test]
+async fn from_connecting_to_reading() {
+    let Some(dovecot) = Dovecot::start().await else { return };
+    let mut other = Client::open(&dovecot, "ana@x.example").await;
+    other.put("INBOX", "", 0..3).await;
+    let folder = tempfile::tempdir().unwrap();
+    let secrets = std::sync::Arc::new(MemorySecrets::default());
+    let config = || Config {
+        data_dir: folder.path().into(),
+        secrets: secrets.clone(),
+        platform: Platform::Phone,
+        oauth: OauthClients::default(),
+    };
+    let engine = Engine::open(config()).await.unwrap();
+    let mut events = engine.events();
+    let call = async |engine: &Engine, method: &str, params: Value| engine.call(Call { method: method.into(), params }).await;
+
+    let here = json!({ "host": "127.0.0.1", "port": dovecot.port, "security": "none" });
+    let params = json!({
+        "provider": "other", "address": "ana@x.example", "password": PASSWORD,
+        "servers": { "imap": here, "smtp": here, "user_name": "ana@x.example" },
+    });
+    let account = call(&engine, "accounts.add", params).await.unwrap();
+    let first = async |engine: &Engine| -> Account {
+        serde_json::from_value(call(engine, "accounts.list", json!({})).await.unwrap()[0].take()).unwrap()
+    };
+    until("ready", async || first(&engine).await.state == AccountState::Ready).await;
+    assert_eq!(first(&engine).await.unread, 3);
+    let list = call(&engine, "mail.list", json!({ "view": "inbox" })).await.unwrap();
+    assert_eq!(list["mails"].as_array().unwrap().len(), 3);
+    let opened = call(&engine, "mail.get", json!({ "id": list["mails"][0]["id"] })).await.unwrap();
+    assert!(opened["body"]["text"].as_str().unwrap().contains("Words of letter 2."));
+    other.put("INBOX", "", [3]).await;
+    until("the news", async || {
+        std::iter::from_fn(|| events.try_recv().ok()).any(|event| matches!(event, Event::MailArrived { .. }))
+    })
+    .await;
+    engine.stop().await;
+
+    // Woken up in the background, as the phone does it.
+    other.put("INBOX", "", [4, 5]).await;
+    let engine = Engine::open(config()).await.unwrap();
+    engine.catch_up().await.unwrap();
+    assert_eq!(first(&engine).await.unread, 6);
+    call(&engine, "accounts.remove", json!({ "id": account["id"] })).await.unwrap();
+    until("an empty list", async || {
+        call(&engine, "mail.list", json!({ "view": "inbox" })).await.unwrap()["mails"].as_array().unwrap().is_empty()
+    })
+    .await;
+    engine.stop().await;
 }

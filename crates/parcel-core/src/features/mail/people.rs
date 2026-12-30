@@ -55,9 +55,12 @@ pub fn count<'a>(
     Ok(())
 }
 
-/// People with words that start like every one of these, most used first.
-pub fn find(tx: &Transaction<'_>, words: &str, limit: u32) -> Result<Vec<Person>> {
-    let words = split(words);
+/// People with words that start like every one of these, most used first. Without any words everybody counts.
+pub fn find(tx: &Transaction<'_>, text: &str, limit: u32) -> Result<Vec<Person>> {
+    let words = split(text);
+    if words.is_empty() && !text.trim().is_empty() {
+        return Ok(vec![]);
+    }
     let mut sql = String::from("SELECT name, address, max(last) FROM mail_people WHERE 1");
     for _ in &words {
         sql.push_str(" AND id IN (SELECT person FROM mail_words WHERE word >= ? AND word < ?)");
@@ -71,4 +74,45 @@ pub fn find(tx: &Transaction<'_>, words: &str, limit: u32) -> Result<Vec<Person>
     tx.prepare_cached(&sql)?
         .query_map(params_from_iter(bounds), |row| Ok(Person { name: row.get(0)?, address: row.get(1)? }))?
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use rusqlite::Connection;
+
+    use super::super::schema;
+    use super::*;
+
+    fn person(name: &str, address: &str) -> Person {
+        Person { name: name.into(), address: address.into() }
+    }
+
+    #[test]
+    fn the_most_used_people_come_first() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        schema::STEPS.iter().for_each(|step| conn.execute_batch(step).unwrap());
+        let tx = conn.transaction().unwrap();
+        let shop = person("Anna's Shop", "news@shop.example");
+        let anna = person("Anna Müller-Bär", "a.mueller@y.example");
+        for date in 0..8 {
+            count(&tx, "one", date, [&shop].into_iter(), SEEN).unwrap();
+        }
+        count(&tx, "one", 5, [&anna].into_iter(), WRITTEN_TO).unwrap();
+        let found = |words: &str| find(&tx, words, 5).unwrap();
+        assert_eq!(found("ann"), [anna.clone(), shop.clone()], "one letter to somebody counts more than eight from a shop");
+        for words in ["MULLER", "bar an", "a.mu", "mueller y.ex", " müller  "] {
+            assert_eq!(found(words), [anna.clone()], "{words}");
+        }
+        for words in ["nna", "%", "_nna", "anna x"] {
+            assert_eq!(found(words), [], "{words}");
+        }
+
+        // Another mailbox knows her too, with a newer name. An older one does not come back.
+        count(&tx, "two", 9, [&person("Anna Bär", "A.Mueller@y.example")].into_iter(), SEEN).unwrap();
+        count(&tx, "two", 3, [&person("A. M.", "a.mueller@y.example"), &person("nobody", "not an address")].into_iter(), SEEN)
+            .unwrap();
+        assert_eq!(found("anna")[0].name, "Anna Bär");
+        assert_eq!(found("").len(), 2, "one person, however many mailboxes");
+        assert_eq!(find(&tx, "", 1).unwrap().len(), 1);
+    }
 }
