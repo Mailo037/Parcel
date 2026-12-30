@@ -50,6 +50,15 @@ detail?: string, };
 export type Call = { method: string, params: unknown, };
 
 /**
+ * Parameters of `login.change`. Every other browser has to log in again after that.
+ */
+export type ChangeLogin = { old: string, 
+/**
+ * At least 10 characters.
+ */
+new: string, };
+
+/**
  * Parameters of `accounts.discover`.
  */
 export type DiscoverAccount = { address: string, };
@@ -68,6 +77,11 @@ provider: string,
 servers?: ServerSettings, sign_in: Array<SignInKind>, };
 
 export type Endpoint = { host: string, port: number, security: Security, };
+
+/**
+ * Parameters of `login.enter`.
+ */
+export type EnterLogin = { password: string, };
 
 /**
  * Parameters of `mail.erase`: deletes mail in the bin or in spam for good.
@@ -113,6 +127,16 @@ cursor?: string,
  * 1 to 200. Left out means 60.
  */
 limit?: number, };
+
+/**
+ * Answer of `login.setup`, `login.enter` and `login.change`.
+ */
+export type LoginAnswer = { "kind": "done" } | { "kind": "wrong", wait: number, } | { "kind": "too_early", wait: number, };
+
+/**
+ * Answer of `login.status`: what the website needs before it opens.
+ */
+export type LoginStatus = "setup" | "closed" | "open";
 
 /**
  * A mail that is open.
@@ -267,6 +291,15 @@ export type ServerSettings = { imap: Endpoint, smtp: Endpoint,
  * What the server wants as user name. Often the whole address.
  */
 user_name: string, };
+
+/**
+ * Parameters of `login.setup`.
+ */
+export type SetUpLogin = { code: string, 
+/**
+ * At least 10 characters.
+ */
+password: string, };
 
 /**
  * Parameters of `accounts.sign_in`: a new password for a mailbox that is connected already.

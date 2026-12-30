@@ -6,11 +6,13 @@
 mod account;
 mod error;
 mod event;
+mod login;
 mod mail;
 
 pub use account::*;
 pub use error::*;
 pub use event::*;
+pub use login::*;
 pub use mail::*;
 
 /// One call from the interface: a method such as `mail.list` and its parameters.

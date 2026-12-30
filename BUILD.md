@@ -21,15 +21,13 @@ npm install
 
 The native app is built from `native`. The website is `npm run build` plus `cargo build --release -p parcel-server`.
 
-### Settings of the server
+### The server
 
-| Variable      | Meaning                                                  | Default   |
-| ------------- | -------------------------------------------------------- | --------- |
-| `PARCEL_DATA` | Folder for the database and the vault with the passwords | `data`    |
-| `PARCEL_UI`   | Folder with the built interface                          | `ui/dist` |
-| `RUST_LOG`    | How much is logged                                       | `info`    |
+[docs/SERVER.md](docs/SERVER.md) explains how to run the website, with Docker or without, and lists all settings. While you develop, none is needed: `cargo run -p parcel-server` only answers this computer, keeps its data in `data`, and shows the code for the first visit in the console. `cargo run -p parcel-server reset-password` shows a new one.
 
-The server only answers this computer until it has a login.
+`npm run demo` has the login too: `?login` and `?setup`. Every password with ten characters works there.
+
+`deploy` holds the files for Docker. They take the interface and the server from the folder as it is, so nothing has to be built before.
 
 ## Checks
 
