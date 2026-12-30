@@ -1,0 +1,33 @@
+# How a mail leaves
+
+Two features share the work. `compose` knows what is in a mail: drafts, files, answers, and the finished message. `schedule` knows when it leaves. `schedule` asks `compose`, never the other way round.
+
+Every mail goes through the outbox (`features/schedule`), also one that is sent right away. That one waits 8 seconds first, so that "Undo" really undoes it. When Parcel closes, it leaves at once.
+
+## Exactly once
+
+A mail that leaves twice is embarrassing, a mail that never leaves is worse. So the outbox writes down every step before it takes it:
+
+| Step      | Meaning                                             | After a crash                                     |
+| --------- | --------------------------------------------------- | ------------------------------------------------- |
+| `waiting` | It waits for its time, or for the next try          | Goes on                                           |
+| `sending` | Parcel talks to the server                          | Starts again, because nothing is final yet        |
+| `leaving` | The last line of the mail may be on the wire        | Fails with `send_unclear`, the person has to look |
+| `sent`    | The provider has it, the own copy is not stored yet | Stores the copy, never sends again                |
+| `paused`  | Somebody is changing it                             | Stays, until the person decides                   |
+| `failed`  | Trying again does not help                          | Stays, until the person decides                   |
+
+`smtp::hand_over` does everything except the last line and returns a `Parting`. Only `Parting::finish` is final, and `leaving` is in the database before that call.
+
+- When one recipient is refused, the mail leaves for nobody, and the person sees which one it was.
+- Without a connection it tries again after 1, 2, 5, 15 and 30 minutes, then every hour for about two days. When a mailbox is back, it does not wait for that.
+- A mail keeps its Message-ID through all tries. The draft in the drafts folder has another one, so that no provider takes both for the same mail.
+- Bcc is in the draft and in the own copy, but not in the message that leaves over SMTP.
+
+## Microsoft
+
+Outlook.com can switch off SMTP for a mailbox. If the sign-in allows it, `net/graph.rs` hands the mail to Microsoft Graph then. Microsoft only confirms that it took the mail, not that it was delivered, and the interface says so once.
+
+## Files
+
+The interface sends files in pieces, because one large call would hold up everything else. They lie in the database until the mail has left or its draft was put into the drafts folder, and may have 25 MB together.

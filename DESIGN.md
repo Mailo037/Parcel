@@ -78,6 +78,22 @@ Spacious is the default. The app remembers the choice per device.
 - Switch: on the phone at the bottom of the folder sheet behind the title, on the desktop with an icon in the head of the list.
 - In Compact on the phone, the main targets stay at 44 px or more. The search filters, form fields and calendar days go down to 38 to 40 px. Check these on a real device.
 
+## Writing
+
+- The window has the paper colour and the stamp of the sender. On the desktop it is a sheet over the app, on the phone a page.
+- The sender is the shown mailbox, or the one that got the mail when answering. It is always visible and never changes by itself.
+- People turn into tags. A wrong address turns red and keeps the mail from leaving, Parcel never guesses.
+- There is no "Save". Drafts save themselves, closing says "Saved in drafts", and an empty mail leaves nothing behind.
+- The window closes at once after "Send". When something goes wrong afterwards, the mail comes back with everything in it.
+- Keys: `C` writes, `R` replies, `A` replies to all, `F` forwards, `Ctrl Enter` sends, Escape closes and keeps the draft.
+
+## Send later
+
+- Suggestions come first: in one hour, this afternoon, this evening, tomorrow morning, Monday morning. Only the ones that make sense now are shown.
+- The button always says what happens, for example "Schedule for tomorrow, 8:00".
+- The folder "Scheduled" has groups by day. Above them stand "Needs you", for mail that could not leave, and "No reply yet".
+- A mail that cannot leave says why in one sentence, with what to do. Red only when it does not leave without the person.
+
 ## Search
 
 - Searches names, addresses, subjects, text and file names in every folder except the bin. Accents do not matter, and every word has to match.

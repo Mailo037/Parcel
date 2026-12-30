@@ -9,6 +9,7 @@ A feature is one folder in the engine, one in the interface, or both. Removing i
    - `name` is the first half of the method names, `call` answers them.
    - `migrations` holds SQL for its own tables. Name them after the feature. Other features' tables are off limits, ask the feature instead.
    - `start` begins background work, `stop` ends it.
+   - `catch_up` does what waited while Parcel was closed, and `wake_at` says when the phone has to wake it again.
 3. Add it to `all` in `features/mod.rs`. Hand it the features it needs, as `mail` gets `accounts`.
 
 What a feature gets from `Context`:
@@ -21,6 +22,8 @@ What a feature gets from `Context`:
 | `emit(event)`      | Tells the interface that something changed. A new feature uses `Event::Feature { name, data }` |
 
 `Accounts::access(id)` gives the servers of a mailbox and a working sign-in, with a renewed token if needed. Use it for IMAP and for SMTP.
+
+Mail leaves only through the outbox of the feature `schedule`. [SENDING.md](SENDING.md) explains it.
 
 ## In the interface
 
@@ -43,3 +46,5 @@ What is there already:
 | `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                          |
 | `$lib/state/place.svelte`     | The folder and the mailbox that are shown                                                        |
 | `$features/inbox/box.svelte`  | The list on screen and the open mail                                                             |
+| `$features/compose`           | `write` opens the window for a new mail or an answer, `resume` goes on with one                  |
+| `$features/schedule`          | `when.ask` asks for a time, `whenInText` and `whenLabel` put one into words                      |
