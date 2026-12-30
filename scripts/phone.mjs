@@ -91,6 +91,23 @@ async function tap(selector) {
   shell(`input tap ${spot.map(Math.round).join(" ")}`);
 }
 
+/** A fresh emulator is busy for a while, and "System UI isn't responding" would catch every touch. */
+async function calm() {
+  const load = () => parseFloat(shell("cat /proc/loadavg"));
+  console.log(`load ${load()}`);
+  await until(() => load() < 3, 150);
+  const blocked = () => /mCurrentFocus=.*Not Responding/.test(shell("dumpsys window"));
+  await until(() => {
+    if (!blocked()) return true;
+    const seen = shell("uiautomator dump /sdcard/screen.xml > /dev/null; cat /sdcard/screen.xml; rm /sdcard/screen.xml");
+    const [x1, y1, x2, y2] = /aerr_wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(seen).slice(1).map(Number);
+    shell(`input tap ${(x1 + x2) / 2} ${(y1 + y2) / 2}`);
+    return false;
+  }, 60);
+  shell("settings put global hide_error_dialogs 1");
+  console.log(`load ${load()}, ${blocked() ? "a dialog is in the way" : "nothing is in the way"}`);
+}
+
 const back = () => shell("input keyevent KEYCODE_BACK");
 const inFront = () => /ResumedActivity.*app\.parcel\.mail/.test(shell("dumpsys activity activities"));
 const start = (extra = "") => shell(`am start -W -n ${APP}/.MainActivity ${extra}`);
@@ -162,9 +179,8 @@ adb("logcat", "-c");
 shell("settings put secure show_ime_with_hard_keyboard 1");
 shell("settings put system accelerometer_rotation 0");
 shell("settings put system user_rotation 0");
-// "System UI does not respond" would catch every touch. Slow emulators show it now and then.
-shell("settings put global hide_error_dialogs 1");
 shell("cmd uimode night no");
+await calm();
 console.log(shell("dumpsys webviewupdate | grep 'Current WebView' || true"));
 console.log(start());
 await attach();
@@ -185,14 +201,15 @@ await tap(".dock button:nth-of-type(3)");
 await expect("shows the mailboxes", (now) => now.page === "Mailboxes");
 picture("mailboxes");
 await reachable("mailboxes");
-await tap('.plist[data-shown="true"] .btn');
-const height = (await expect("opens a sheet", (now) => now.layers === 1)).height;
+const { height } = now;
+await tap('.plist[data-shown="true"] .pprovs button:last-child');
+await expect("opens a sheet", (now) => now.layers === 1);
 picture("sheet");
 await reachable("sheet");
-await page(`document.querySelector(".sheet[data-open='true']").insertAdjacentHTML("beforeend", '<input id="probe" aria-label="Probe">')`);
-await tap("#probe");
+await tap(".sheet[data-open='true'] input");
 await expect("the page ends above the keyboard", (now) => now.height < height - 100 && parseFloat(now.bottom) === 0);
 picture("keyboard");
+await reachable("keyboard");
 back();
 await expect("back closes the keyboard first", (now) => now.height === height && now.layers === 1);
 back();
