@@ -121,8 +121,10 @@ export function buildDoc(html: string, { paper, dark, pictures, size }: Look): s
     // The same button as for plain mail, see .fold in inbox.css.
     `details>summary{display:grid;place-items:center;width:44px;height:28px;margin:12px 0;border-radius:8px;cursor:pointer;list-style:none;background:rgba(127,150,190,.22)}`,
     `summary::-webkit-details-marker{display:none}summary:focus-visible{outline:2px solid ${LINK[tone]};outline-offset:2px}`,
-    // The dots rise one after the other and fall back, also when the mouse only passes by. No script runs in here, so this one is plain CSS.
-    "@media(prefers-reduced-motion:no-preference){summary path{transition:transform 320ms cubic-bezier(.3,1.8,.5,1)}summary path:nth-child(2){transition-delay:60ms}summary path:nth-child(3){transition-delay:120ms}summary:focus-visible path{transform:translateY(-3px)}@media(hover:hover){summary:hover path{transform:translateY(-3px)}}}",
+    // The dots rise one after the other and fall back, also when the mouse only passes by. On a touch screen they jump when the mail unfolds.
+    // No script runs in here, so this is plain CSS.
+    "@media(prefers-reduced-motion:no-preference) and (hover:hover){summary path{transition:transform 320ms cubic-bezier(.3,1.8,.5,1)}summary:is(:hover,:focus-visible) path{transform:translateY(-3px);transition-delay:40ms}summary:is(:hover,:focus-visible) path:nth-child(2){transition-delay:100ms}summary:is(:hover,:focus-visible) path:nth-child(3){transition-delay:160ms}}",
+    "@media(prefers-reduced-motion:no-preference) and (hover:none){[open]>summary path{animation:hop 480ms cubic-bezier(.3,1.5,.5,1)}[open]>summary path:nth-child(2){animation-delay:80ms}[open]>summary path:nth-child(3){animation-delay:160ms}}@keyframes hop{35%{transform:translateY(-3.8px)}}",
     "summary svg{width:20px;height:20px;overflow:visible;fill:currentColor}@media(pointer:coarse){details>summary{width:56px;height:44px}}",
     paper === "open"
       ? `body *{color:inherit!important;background-color:transparent!important}a,a *{color:${LINK[tone]}!important}summary{background:rgba(127,150,190,.22)!important}`
