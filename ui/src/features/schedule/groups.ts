@@ -32,10 +32,16 @@ export function grouped({ planned, unanswered }: Outbox, now = Date.now()): Grou
 export const names = (people: Person[]): string =>
   people.map((person) => person.name || person.address).join(", ") || t("list.no_recipient");
 
-/** With the addresses, for Cc and Bcc that have one line each: "Ana Kovač (ana@kovac.example)". */
 /** So many people are shown before somebody asks for all of them. */
 export const FEW = 3;
 
+/** "Ana Kovač, Jonas Weber, Priya Raman and 11 more" */
+function fewNames(people: Person[]): string {
+  const shown = names(people.slice(0, FEW));
+  return people.length > FEW ? t("schedule.and_more", { people: shown, n: people.length - FEW }) : shown;
+}
+
+/** With the addresses, for Cc and Bcc that have one line each: "Ana Kovač (ana@kovac.example)". */
 export const addressed = (people: Person[]): string =>
   people.map((person) => (person.name ? `${person.name} (${person.address})` : person.address)).join(", ");
 
@@ -75,7 +81,7 @@ export const rowLabel = (entry: Entry, now = Date.now()): string => {
     entry.kind === "planned"
       ? stateText(entry.mail, now) || t("schedule.leaves", { when: whenInText(entry.mail.send_at, now) })
       : rowNote(entry, now);
-  return [t("list.to", { name: names(mail.to) }), mail.subject || t("list.no_subject"), news].join(", ");
+  return [t("list.to", { name: fewNames(mail.to) }), mail.subject || t("list.no_subject"), news].join(", ");
 };
 
 /** The row wears a sign, also in the compact view that has no room for the words. */

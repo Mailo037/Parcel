@@ -3,7 +3,11 @@ import { tick } from "svelte";
 interface Layer {
   close: () => void;
   before: Element | null;
+  /** The whole window. A step inside of one, such as the calendar, may stand for only a part of it. */
+  box: Element | null;
 }
+
+const REACHABLE = "a[href], button:not(:disabled), input:not(:disabled), textarea, [tabindex='0']";
 
 /**
  * Everything that lies on top of the screen: sheets, menus, an open mail on the phone.
@@ -15,7 +19,8 @@ class Layers {
 
   /** Registers an open layer and moves the keyboard into it. Returns what to do when it closes. */
   push(close: () => void, el?: HTMLElement): () => void {
-    const layer: Layer = { close, before: document.activeElement };
+    const box = el?.closest('[role="dialog"], [role="alertdialog"], [role="menu"]') ?? el ?? null;
+    const layer: Layer = { close, before: document.activeElement, box };
     this.#stack.push(layer);
     this.count = this.#stack.length;
     if (el) {
@@ -30,6 +35,21 @@ class Layers {
       this.count = this.#stack.length;
       if (layer.before instanceof HTMLElement && layer.before.isConnected) layer.before.focus({ preventScroll: true });
     };
+  }
+
+  /** Tab stays inside the topmost layer, because everything behind it is out of reach. */
+  tab(event: KeyboardEvent): void {
+    const box = this.#stack.at(-1)?.box;
+    if (!box) return;
+    const all = [...box.querySelectorAll<HTMLElement>(REACHABLE)].filter(
+      (item) =>
+        item.tabIndex >= 0 && item.offsetParent !== null && !item.closest("[inert]") && getComputedStyle(item).visibility !== "hidden",
+    );
+    const now = document.activeElement;
+    const leaves = now === all.at(event.shiftKey ? 0 : -1) || !box.contains(now);
+    if (!leaves) return;
+    event.preventDefault();
+    all.at(event.shiftKey ? -1 : 0)?.focus();
   }
 
   /** Closes the topmost layer. Returns false when there is none. */

@@ -30,7 +30,7 @@
   });
 </script>
 
-<section class="pg pread outbox" bind:this={el} aria-label={t("mail.open")} data-open={outbox.reading} inert={!outbox.reading}>
+<section class="pg pread outbox" bind:this={el} aria-label={t("mail.content")} data-open={outbox.reading} inert={!outbox.reading}>
   {#if shown}
     {const { entry, draft, sent } = $derived(shown)}
     {const mailbox = $derived(mailboxes.get(entry.mail.account))}

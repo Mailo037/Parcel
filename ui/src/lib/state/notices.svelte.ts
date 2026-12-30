@@ -40,6 +40,11 @@ class Notices {
     this.#timer = setTimeout(() => (this.toastOpen = false), TOAST_TIME);
   }
 
+  /** Whatever opens over the place of the message is more important than one without "Undo". */
+  makeRoom(): void {
+    if (!this.toast.undo) this.toastOpen = false;
+  }
+
   /** Says what went wrong, in the person's language. */
   fail(error: unknown): void {
     this.say(errorText(CallError.from(error)));

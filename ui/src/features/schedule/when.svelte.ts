@@ -1,4 +1,5 @@
 import { tick } from "svelte";
+import { notices } from "$lib/state/notices.svelte";
 import { Picker } from "./picker.svelte";
 
 /** The question when a mail should go out. */
@@ -25,6 +26,7 @@ class When {
     this.question = question;
     this.picker = new Picker(question);
     this.open = true;
+    notices.makeRoom();
   }
 
   close(): void {

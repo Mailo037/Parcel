@@ -71,6 +71,9 @@ describe("the folder", () => {
     ];
     expect(names(people)).toBe("Ana, b@x.example");
     expect(names([])).toBe("No recipient");
+    const five = ["a", "b", "c", "d", "e"].map((user) => ({ name: "", address: `${user}@x.example` }));
+    const label = rowLabel({ kind: "planned", key: "planned-1", mail: { ...mail(1, now), to: five } }, now);
+    expect(label).toContain("To a@x.example, b@x.example, c@x.example and 2 more, Mail 1");
     expect(addressed(people)).toBe("Ana (ana@x.example), b@x.example");
   });
 });

@@ -40,8 +40,8 @@ function parsePiece(piece: string): Person[] {
       const others = words.slice(0, first).map((word) => ({ name: "", address: word }));
       return [...others, ...parsePiece(`${words.slice(first).join(" ")} <${address}>`)];
     }
-    // Nobody may be left out without a word, so this has to be corrected.
-    if (words.some(isAddress)) return [{ name: "", address: piece }];
+    // Nobody may be left out without a word, also not a mistyped "tom@firm", so this has to be corrected.
+    if (words.some((word) => /.@./.test(word))) return [{ name: "", address: piece }];
     return [{ name, address }];
   }
   // Only addresses with spaces between them are several people. Any other space is a mistake, and guessing would reach a stranger.

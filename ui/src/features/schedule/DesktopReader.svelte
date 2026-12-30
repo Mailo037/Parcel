@@ -1,8 +1,10 @@
 <script lang="ts">
   import Files from "$features/inbox/Files.svelte";
+  import type { Person } from "$lib/api";
   import { longDate, t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds, menu } from "$lib/state/menu.svelte";
+  import { splitAddress } from "$lib/text";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Postmark from "$lib/ui/Postmark.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
@@ -12,7 +14,6 @@
   import AllPeople from "./AllPeople.svelte";
   import AttachedFiles from "./AttachedFiles.svelte";
   import { fresh } from "./fresh";
-  import type { Person } from "$lib/api";
   import { addressed, FEW, names } from "./groups";
   import MailText from "./MailText.svelte";
   import Original from "./Original.svelte";
@@ -26,7 +27,7 @@
   const some = (people: Person[], key: string) => (unfolded === key ? people : people.slice(0, FEW));
 </script>
 
-<section class="panel read outbox" aria-label={t("mail.open")} data-out={shown?.entry.key !== outbox.selected} {@attach fresh}>
+<section class="panel read outbox" aria-label={t("mail.content")} data-out={shown?.entry.key !== outbox.selected} {@attach fresh}>
   {#if shown}
     {const { entry, draft, sent } = $derived(shown)}
     {const mailbox = $derived(mailboxes.get(entry.mail.account))}
@@ -53,9 +54,16 @@
           <div class="who" data-selectable>
             {const cc = $derived(draft?.cc ?? [])}
             {const bcc = $derived(draft?.bcc ?? [])}
-            {const main = $derived(some(to, entry.key))}
+            {const main = $derived(to.slice(0, FEW))}
             <strong dir="auto">{names(main)}</strong>
-            {#if main.some((person) => person.name)}<span>{main.map((person) => person.address).join(", ")}</span>{/if}
+            {#if unfolded === entry.key}
+              {#each to as person, index (index)}<span dir="auto">{addressed([person])}</span>{/each}
+            {:else if main.some((person) => person.name)}
+              {#each main as person, index (index)}
+                {const [user, server] = $derived(splitAddress(person.address))}
+                <span>{user}<wbr />{server}</span>
+              {/each}
+            {/if}
             {#if cc.length}<span dir="auto">{t("schedule.cc_line", { people: addressed(some(cc, entry.key)) })}</span>{/if}
             {#if bcc.length}<span dir="auto">{t("schedule.bcc_line", { people: addressed(some(bcc, entry.key)) })}</span>{/if}
             {#if [to, cc, bcc].some((people) => people.length > FEW)}

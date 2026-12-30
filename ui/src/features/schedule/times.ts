@@ -38,46 +38,68 @@ const plainDigits = (typed: string): string =>
   });
 const bare = (words: string): string => words.replace(/[^\p{L}\p{M}]/gu, "").toLowerCase();
 
-/** What the language and people in general call the part of the day around an hour: "PM", "p", "in the evening", "下午". */
-function dayParts(hour: number, code: string): string[] {
+/** The hours that go with words such as "PM", "p", "in the evening" or "下午". */
+function hoursFor(words: string, code: string): number[] {
   const ways: Intl.DateTimeFormatOptions[] = [
     { timeStyle: "short", hour12: true },
     { hour: "numeric", hour12: true, dayPeriod: "long" },
   ];
-  const own = ways.map((way) => {
-    const parts = new Intl.DateTimeFormat(code, way).formatToParts(new Date(2027, 0, 1, hour));
-    return bare(parts.find((part) => part.type === "dayPeriod")?.value ?? "");
-  });
-  return [...own, ...(hour < 12 ? ["am", "a"] : ["pm", "p"])];
+  const formats = ways.map((way) => new Intl.DateTimeFormat(code, way));
+  const named = (hour: number) =>
+    formats.map((format) => {
+      const parts = format.formatToParts(new Date(2027, 0, 1, hour));
+      return bare(parts.find((part) => part.type === "dayPeriod")?.value ?? "");
+    });
+  const all = Array.from({ length: 24 }, (_, hour) => hour);
+  return all.filter((hour) => [...named(hour), ...(hour < 12 ? ["am", "a"] : ["pm", "p"])].includes(words));
 }
 
-/** Words that only say that this is a time: "14 h", "8 Uhr", "2点30分". */
-function unitWords(code: string): string[] {
-  const parts = new Intl.DateTimeFormat(code, { hour: "numeric", hour12: false }).formatToParts(new Date(2027, 0, 1, 9));
-  const own = parts.filter((part) => part.type === "literal").map((part) => bare(part.value));
-  return [...own, "uhr", "hrs", "kl", "h", "点", "點", "分", "時", "时", "시", "분"].filter(Boolean);
+/** Words that only say that this is a time: "14 h", "8 Uhr", "9 godz.", "2点30分". */
+function unitWords(code: string): Set<string> {
+  const words = ["uhr", "h", "kl", "点", "點", "分", "時", "时", "시", "분"];
+  for (const unit of ["hour", "minute"])
+    for (const unitDisplay of ["long", "short", "narrow"] as const) {
+      const format = new Intl.NumberFormat(code, { style: "unit", unit, unitDisplay });
+      // Several numbers, because some languages have a plural form for each of them.
+      for (const n of [1, 2, 5]) words.push(...format.formatToParts(n).map((part) => bare(part.type === "unit" ? part.value : "")));
+    }
+  return new Set(words.filter(Boolean));
 }
+
+/** Chinese, Japanese and Korean write their units without a space. */
+const JOINED = /[\p{sc=Han}\p{sc=Hangul}]/u;
+/** "at 8", "um 8", "a las 8" */
+const SMALL_WORD = /^[\p{sc=Latin}\p{sc=Cyrillic}\p{sc=Greek}]{1,4}$/u;
 
 export interface Clock {
   hour: number;
   minute: number;
 }
 
-/** What people type for a time: 14:30, 1430, 14.30, 2:30 pm, 9. Null when it is none. */
+/** What people type for a time: 14:30, 1430, 14.30, 2:30 pm, 9, 8 in the evening. Null when it is none. */
 export function parseTime(typed: string, code = language()): Clock | null {
   const found = /^(\D*)(\d{1,2})(?:\D{0,5}(\d{2}))?(\D*)$/.exec(plainDigits(typed));
   if (!found) return null;
   let hour = Number(found[2]);
   const minute = Number(found[3] ?? 0);
-  const units = unitWords(code);
-  const words = [found[1]!, ...found[4]!.split(/\s+/)]
-    .map((word) => units.reduce((left, unit) => (left === unit || /[^\p{ASCII}]/u.test(unit) ? left.replace(unit, "") : left), bare(word)))
-    .join("");
-  if (words && hour >= 1 && hour <= 12) {
-    const half = [0, 12].map((offset) => (hour % 12) + offset).find((candidate) => dayParts(candidate, code).includes(words));
+  if (hour >= 1 && hour <= 12) {
+    const units = unitWords(code);
+    const joined = [...units].filter((unit) => JOINED.test(unit)).sort((a, b) => b.length - a.length);
+    const split = (text: string) =>
+      text
+        .split(/\s+/)
+        .map((word) => joined.reduce((left, unit) => left.replace(unit, ""), bare(word)))
+        .filter((word) => word && !units.has(word));
+    const [before, after] = [split(found[1]!), split(found[4]!)];
+    const rest = [...before.filter((word) => !SMALL_WORD.test(word)), ...after];
+    const hours = hoursFor([...before, ...after].join(""), code);
+    if (hours.length === 0 && rest.length > 0) hours.push(...hoursFor(rest.join(""), code));
     // "8" with a word that Parcel does not know can be in the morning or in the evening.
-    if (half === undefined) return null;
-    hour = half;
+    if (hours.length === 0 && rest.length > 0) return null;
+    // "8 at night" is in the evening, although the night of this language begins at nine.
+    const away = (from: number) => Math.min(...hours.map((to) => Math.min(Math.abs(to - from), 24 - Math.abs(to - from))));
+    const morning = hour % 12;
+    if (hours.length > 0) hour = away(morning) <= away(morning + 12) ? morning : morning + 12;
   }
   return hour < 24 && minute < 60 ? { hour, minute } : null;
 }

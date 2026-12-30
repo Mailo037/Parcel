@@ -36,6 +36,7 @@ describe("reading people", () => {
     ['"a@x.example" <jonas@example.com>', [person("jonas@example.com", "a@x.example")]],
     // What cannot be understood stays as it is, so that the person sees it.
     ["Jonas a@x.example <jonas@example.com>", [person("Jonas a@x.example <jonas@example.com>")]],
+    ["tom@firm Jonas Weber <jonas@example.com>", [person("tom@firm Jonas Weber <jonas@example.com>")]],
     ["a@x.example <jonas@example.com>", [person("a@x.example <jonas@example.com>")]],
     ["Jonas", [person("Jonas")]],
     ["jonas weber@example.com", [person("jonas weber@example.com")]],

@@ -747,6 +747,7 @@ button.file:hover {
 }
 .tag {
   flex: none;
+  color: var(--ink2);
   padding: 1px var(--s2);
   border-radius: var(--radius-sm);
   font-size: 12px;

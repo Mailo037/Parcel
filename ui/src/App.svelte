@@ -42,6 +42,7 @@
     target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
   function keys(event: KeyboardEvent) {
+    if (event.key === "Tab" && !event.defaultPrevented) layers.tab(event);
     if (!open) return;
     if (event.key === "Escape") {
       if (layers.closeTop()) event.preventDefault();

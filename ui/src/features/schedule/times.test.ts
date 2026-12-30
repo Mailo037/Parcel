@@ -77,6 +77,14 @@ describe("typed times", () => {
     ["fr", "2h30", 2, 30],
     ["fr", "9 h", 9, 0],
     ["en", "8 in the evening", 20, 0],
+    ["en", "8 at night", 20, 0],
+    ["en", "2 at night", 2, 0],
+    ["en", "at 8 pm", 20, 0],
+    ["es", "a las 8 de la tarde", 20, 0],
+    ["ru", "8 вечера", 20, 0],
+    ["ru", "8 ч", 8, 0],
+    ["zh", "晚上8点", 20, 0],
+    ["pl", "9 godz.", 9, 0],
     ["da", "kl. 9", 9, 0],
   ])("in %s: %s", (code, typed, hour, minute) => expect(parseTime(typed, code)).toEqual({ hour, minute }));
 
