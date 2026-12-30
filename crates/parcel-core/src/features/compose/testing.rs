@@ -16,7 +16,7 @@ use super::Compose;
 use super::desk::Desk;
 use crate::features::Feature;
 use crate::features::accounts::{Access, Proof};
-use crate::{Context, FileContent};
+use crate::{Context, FileContent, OauthClients, Platform};
 
 #[derive(Debug, Clone)]
 pub struct Stored {
@@ -226,6 +226,7 @@ impl Desk for FakeDesk {
                 has_files: mail.has_attachments(),
             },
             cc: people(mail.cc()),
+            bcc: people(mail.bcc()),
             reply_to: vec![],
             body: MailBody {
                 html: None,
@@ -281,7 +282,7 @@ impl Desk for FakeDesk {
 }
 
 pub async fn compose() -> (Context, Arc<FakeDesk>, Arc<Compose>) {
-    let context = Context::for_test();
+    let context = Context::for_tests(Platform::Desktop, OauthClients::default());
     let desk = FakeDesk::new().await;
     let compose = Compose::new(context.clone(), desk.clone());
     context.db.migrate("compose", compose.migrations()).unwrap();

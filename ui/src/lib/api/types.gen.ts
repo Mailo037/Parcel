@@ -251,7 +251,11 @@ export type LoginStatus = "setup" | "closed" | "open";
 /**
  * A mail that is open.
  */
-export type Mail = { cc: Array<Person>, reply_to: Array<Person>, body: MailBody, files: Array<MailFile>, id: number, account: string, folder: FolderRole, from: Person, to: Array<Person>, 
+export type Mail = { cc: Array<Person>, 
+/**
+ * Only own drafts and sent mail have them.
+ */
+bcc: Array<Person>, reply_to: Array<Person>, body: MailBody, files: Array<MailFile>, id: number, account: string, folder: FolderRole, from: Person, to: Array<Person>, 
 /**
  * Written from this mailbox. The list then shows the recipient.
  */

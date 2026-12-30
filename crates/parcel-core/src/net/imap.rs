@@ -1,17 +1,18 @@
 //! A signed-in IMAP connection.
 //!
 //! The crate below ignores a refused FETCH, LIST, STORE and SEARCH and a lost connection, so that a
-//! failure looks like an empty folder. Send these commands through [`exec`], which reports both.
+//! failure looks like an empty folder. Send these commands through [`exec`] or [`ask`], which report both.
 //! After an error or a timeout drop the session and connect again, its answers may still be on the way.
 
 use std::time::Duration;
 
-use async_imap::imap_proto::{Response, ResponseCode, Status};
+use async_imap::imap_proto::{MailboxDatum, Outcome, RequestId, Response, ResponseCode, Status};
 use async_imap::{Authenticator, Client};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use parcel_model::{ApiError, ApiResult, Endpoint, ErrorCode, Security, ServerSettings};
-use tokio::time::timeout;
+use tokio::io::AsyncWriteExt;
+use tokio::time::{Instant, timeout};
 
 use super::tls::{self, Stream};
 use crate::features::accounts::Proof;
@@ -87,26 +88,138 @@ async fn greeting(client: &mut Client<Stream>) -> ApiResult<()> {
 }
 
 /// Sends a command and hands every answer to `on`. Fails when the server refuses it or goes away.
-pub async fn exec(session: &mut Session, command: &str, mut on: impl FnMut(&Response<'_>)) -> ApiResult<()> {
+pub async fn exec(session: &mut Session, command: &str, on: impl FnMut(&Response<'_>)) -> ApiResult<()> {
+    ask(session, command, on).await?.map(|_| ()).map_err(|refusal| refusal.error)
+}
+
+/// How a command ended: the code the server added to its OK, or its refusal.
+pub type Verdict = Result<Option<ResponseCode<'static>>, Refusal>;
+
+/// The server understood a command and did not do it. The connection is still good.
+#[derive(Debug)]
+pub struct Refusal {
+    /// The folder does not exist and could be created.
+    pub no_folder: bool,
+    pub error: ApiError,
+}
+
+/// Like [`exec`], for when a refusal is not the end or the code of the OK matters.
+pub async fn ask(session: &mut Session, command: &str, on: impl FnMut(&Response<'_>)) -> ApiResult<Verdict> {
     if command.contains(['\r', '\n', '\0']) {
         return Err(ApiError::internal("a line break inside a command"));
     }
     let id = session.run_command(command).await.map_err(broken)?;
+    finish(session, &id, on).await
+}
+
+/// Reads up to the end of a command.
+async fn finish(session: &mut Session, id: &RequestId, mut on: impl FnMut(&Response<'_>)) -> ApiResult<Verdict> {
     loop {
-        let next = timeout(ANSWER_LIMIT, session.read_response()).await.map_err(|_| ApiError::new(ErrorCode::Timeout))?;
-        let Some(answer) = next.map_err(|error| ApiError::with(ErrorCode::Offline, error))? else {
+        let end = read(session, |answer| match answer {
+            Response::Done { tag, status, outcome } if tag == id => Some(verdict(status, outcome)),
+            other => {
+                on(other);
+                None
+            }
+        });
+        if let Some(verdict) = end.await? {
+            return Ok(verdict);
+        }
+    }
+}
+
+fn verdict(status: &Status, outcome: &Outcome<'_>) -> Verdict {
+    let code = outcome.code.as_ref();
+    match status {
+        // Only these two codes are ever needed, and they own everything they hold.
+        Status::Ok => Ok(match code {
+            Some(ResponseCode::AppendUid(validity, uids)) => Some(ResponseCode::AppendUid(*validity, uids.clone())),
+            Some(ResponseCode::CopyUid(validity, from, to)) => Some(ResponseCode::CopyUid(*validity, from.clone(), to.clone())),
+            _ => None,
+        }),
+        _ => Err(Refusal {
+            no_folder: matches!(code, Some(ResponseCode::TryCreate)),
+            error: refusal(code, outcome.information.as_deref().unwrap_or_default()),
+        }),
+    }
+}
+
+async fn read<T>(session: &mut Session, on: impl FnOnce(&Response<'_>) -> T) -> ApiResult<T> {
+    match timeout(ANSWER_LIMIT, session.read_response()).await {
+        Ok(Ok(Some(answer))) => Ok(on(answer.parsed())),
+        Ok(Ok(None)) => Err(ApiError::with(ErrorCode::Offline, "the server closed the connection")),
+        Ok(Err(error)) => Err(lost(error)),
+        Err(_) => Err(ErrorCode::Timeout.into()),
+    }
+}
+
+/// Waits until the server wants the rest of a command.
+async fn go_ahead(session: &mut Session, id: &RequestId, mut on: impl FnMut(&Response<'_>)) -> ApiResult<Result<(), Refusal>> {
+    loop {
+        let go = read(session, |answer| match answer {
+            Response::Continue(_) => Some(Ok(())),
+            Response::Done { tag, status, outcome } if tag == id => Some(verdict(status, outcome).map(|_| ())),
+            other => {
+                on(other);
+                None
+            }
+        });
+        if let Some(go) = go.await? {
+            return Ok(go);
+        }
+    }
+}
+
+/// Uploads a message. `date` is when it was written, in the form that [`exec`] gets as INTERNALDATE.
+pub async fn append(session: &mut Session, folder: &str, flags: &str, date: &str, raw: &[u8]) -> ApiResult<Verdict> {
+    let command = format!("APPEND {} ({flags}) \"{date}\" {{{}}}", quoted(folder), raw.len());
+    if command.contains(['\r', '\n', '\0']) {
+        return Err(ApiError::internal("a line break inside a command"));
+    }
+    let id = session.run_command(command).await.map_err(broken)?;
+    if let Err(refusal) = go_ahead(session, &id, |_| {}).await? {
+        return Ok(Err(refusal));
+    }
+    let stream = session.get_mut();
+    for piece in raw.chunks(64 * 1024).chain([&b"\r\n"[..]]) {
+        timeout(ANSWER_LIMIT, stream.write_all(piece)).await.map_err(|_| ApiError::new(ErrorCode::Timeout))?.map_err(lost)?;
+    }
+    timeout(ANSWER_LIMIT, stream.flush()).await.map_err(|_| ApiError::new(ErrorCode::Timeout))?.map_err(lost)?;
+    finish(session, &id, |_| {}).await
+}
+
+/// Waits in the open folder and calls `on_change` whenever something happens there. Returns after `limit`.
+pub async fn idle(session: &mut Session, limit: Duration, mut on_change: impl FnMut()) -> ApiResult<()> {
+    let changes = |answer: &Response<'_>| {
+        matches!(
+            answer,
+            Response::MailboxData(MailboxDatum::Exists(_))
+                | Response::Expunge(_)
+                | Response::Vanished { .. }
+                | Response::Fetch(..)
+        )
+    };
+    let mut watch = |answer: &Response<'_>| {
+        if changes(answer) {
+            on_change();
+        }
+    };
+    let id = session.run_command("IDLE").await.map_err(broken)?;
+    go_ahead(session, &id, &mut watch).await?.map_err(|refusal| refusal.error)?;
+    let end = Instant::now() + limit;
+    while let Some(left) = end.checked_duration_since(Instant::now()) {
+        // Nothing is lost when the time runs out while reading, the session keeps what it has so far.
+        let Ok(next) = timeout(left, session.read_response()).await else { break };
+        let Some(answer) = next.map_err(lost)? else {
             return Err(ApiError::with(ErrorCode::Offline, "the server closed the connection"));
         };
         match answer.parsed() {
-            Response::Done { tag, status, outcome } if *tag == id => {
-                return match status {
-                    Status::Ok => Ok(()),
-                    _ => Err(refusal(outcome.code.as_ref(), outcome.information.as_deref().unwrap_or_default())),
-                };
-            }
-            other => on(other),
+            Response::Done { tag, .. } if *tag == id => return Ok(()),
+            other => watch(other),
         }
     }
+    session.run_command_untagged("DONE").await.map_err(broken)?;
+    finish(session, &id, &mut watch).await?.map(|_| ()).map_err(|refusal| refusal.error)
 }
 
 /// Puts text into quotes for a command, for example a folder name.
@@ -132,7 +245,18 @@ impl Authenticator for Once {
 }
 
 fn broken(error: async_imap::error::Error) -> ApiError {
-    ApiError::with(ErrorCode::Offline, error)
+    match error {
+        async_imap::error::Error::Io(error) => lost(error),
+        other => ApiError::with(ErrorCode::Offline, other),
+    }
+}
+
+/// The parser puts the whole answer into its error, and that can be mail. Only the kind goes into the log.
+fn lost(error: std::io::Error) -> ApiError {
+    match error.kind() {
+        std::io::ErrorKind::Other => ApiError::internal("an answer of the server was not understood"),
+        kind => ApiError::with(ErrorCode::Offline, kind),
+    }
 }
 
 /// Finds out why a sign-in did not work.

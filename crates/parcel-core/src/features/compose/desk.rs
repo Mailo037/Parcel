@@ -58,8 +58,8 @@ impl Desk for Office {
     async fn store(&self, account: &AccountId, folder: FolderRole, raw: Vec<u8>, replaces: Option<MailId>) -> ApiResult<MailId> {
         self.mail.store(account, folder, raw, replaces).await
     }
-    async fn erase(&self, _id: MailId) -> ApiResult<()> {
-        Ok(())
+    async fn erase(&self, id: MailId) -> ApiResult<()> {
+        self.mail.erase(id).await
     }
     async fn mark_answered(&self, id: MailId) -> ApiResult<()> {
         self.mail.mark_answered(id).await

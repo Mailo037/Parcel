@@ -117,6 +117,7 @@ mod tests {
                 has_files: false,
             },
             cc: cc.iter().map(|cc| person(cc)).collect(),
+            bcc: vec![],
             reply_to: vec![],
             body: MailBody::default(),
             files: vec![],

@@ -169,6 +169,7 @@ impl Compose {
             account: draft.row.account,
             to: draft.row.to,
             cc: draft.cc,
+            bcc: draft.bcc,
             subject: draft.row.subject,
             text: draft.body.text.trim_end().to_owned(),
             ..DraftContent::default()

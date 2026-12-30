@@ -70,16 +70,8 @@ pub struct Context {
 }
 
 impl Context {
-    /// An empty database in memory. The tables of the features are up to the test.
-    #[cfg(test)]
-    pub(crate) fn for_test() -> Self {
-        Self {
-            db: Db::in_memory().unwrap(),
-            secrets: Arc::new(crate::MemorySecrets::default()),
-            platform: Platform::Desktop,
-            oauth: Arc::default(),
-            events: broadcast::channel(256).0,
-        }
+    pub fn new(db: Db, secrets: Arc<dyn SecretStore>, platform: Platform, oauth: OauthClients) -> Self {
+        Self { db, secrets, platform, oauth: Arc::new(oauth), events: broadcast::channel(256).0 }
     }
 
     /// Tells the interface that something changed.
@@ -117,13 +109,7 @@ impl Engine {
     pub async fn open(config: Config) -> ApiResult<Self> {
         tokio::fs::create_dir_all(&config.data_dir).await.map_err(ApiError::storage)?;
         let db = Db::open(&config.data_dir.join("parcel.db"))?;
-        let context = Context {
-            db,
-            secrets: config.secrets,
-            platform: config.platform,
-            oauth: Arc::new(config.oauth),
-            events: broadcast::channel(256).0,
-        };
+        let context = Context::new(db, config.secrets, config.platform, config.oauth);
         let features = features::all(&context);
         for feature in &features {
             context.db.migrate(feature.name(), feature.migrations())?;

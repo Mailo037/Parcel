@@ -22,6 +22,13 @@ fn reads_every_field() {
 }
 
 #[test]
+fn a_draft_knows_who_gets_it_in_secret() {
+    let read = header("From: ana@x.example\nTo: ben@y.example\nBcc: Eva Berg <eva@z.example>, tim@z.example\nSubject: Hi");
+    assert_eq!(read.bcc, [person("Eva Berg", "eva@z.example"), person("", "tim@z.example")]);
+    assert_eq!(read.to, [person("", "ben@y.example")]);
+}
+
+#[test]
 fn list_and_reader_agree() {
     for (name, raw) in samples() {
         let (header, body) = split(&raw);

@@ -171,6 +171,7 @@
   min-height: 0;
   position: relative;
   overflow: hidden;
+  overflow: clip;
 }
 .pg {
   position: absolute;

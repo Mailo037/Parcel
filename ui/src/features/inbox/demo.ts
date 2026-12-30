@@ -45,6 +45,7 @@ export const mails: Mail[] = SAMPLES.map((sample, index) => {
     answered: false,
     has_files: sample.files.length > 0,
     cc: [],
+    bcc: [],
     reply_to: [],
     body: { text: sample.text, html: sample.html, remote_images: sample.html?.includes("data-remote-src") ?? false },
     files: sample.files.map((file, part) => ({
@@ -69,7 +70,7 @@ onLoaded.push((account) => {
 const has = (mail: Mail, view: View) =>
   view === "starred" ? mail.starred && mail.folder !== "bin" && mail.folder !== "spam" : mail.folder === view;
 const live = (mail: Mail) => accounts.some((account) => account.id === mail.account);
-const row = ({ cc: _cc, reply_to: _reply, body: _body, files: _files, ...rest }: Mail): MailRow => rest;
+const row = ({ cc: _cc, bcc: _bcc, reply_to: _reply, body: _body, files: _files, ...rest }: Mail): MailRow => rest;
 
 export function changed(ids: number[]): void {
   for (const account of accounts)

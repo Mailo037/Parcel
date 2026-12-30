@@ -47,6 +47,14 @@ async fn open(dir: &Path, secrets: Arc<MemorySecrets>, platform: Platform) -> En
     Engine::open(Config { data_dir: dir.into(), secrets, platform, oauth: OauthClients::default() }).await.unwrap()
 }
 
+/// The user names that were tried for a new mailbox. Mailboxes that are connected sign in as well, to load their mail.
+fn tries(imap: &Imap, start: &str) -> Vec<String> {
+    let mut tries = imap.tries();
+    tries.retain(|name| name.starts_with(start));
+    tries.dedup();
+    tries
+}
+
 #[tokio::test]
 async fn a_mailbox_is_connected_and_still_there_after_a_restart() {
     let mut parcel = Parcel::on(Platform::Desktop).await;
@@ -67,7 +75,10 @@ async fn a_mailbox_is_connected_and_still_there_after_a_restart() {
 
     parcel.engine.stop().await;
     parcel.engine = open(parcel.dir.path(), parcel.secrets.clone(), Platform::Desktop).await;
-    assert_eq!(parcel.list().await, [first, second], "in the order of adding");
+    let mut list = parcel.list().await;
+    // The sync is at work already and finds out that this server has no mail.
+    list.iter_mut().for_each(|account| account.state = AccountState::Syncing);
+    assert_eq!(list, [first, second], "in the order of adding");
     let file = std::fs::read(parcel.dir.path().join("parcel.db")).unwrap();
     let journal = std::fs::read(parcel.dir.path().join("parcel.db-wal")).unwrap_or_default();
     for part in [b"correct horse".as_slice(), b"abcdefghijklmnop"] {
@@ -105,7 +116,7 @@ async fn a_refused_sign_in_saves_nothing() {
     assert_eq!((refused.unwrap_err(), imap.tries()), (ErrorCode::SignInFailed, vec!["someone".to_owned()]));
 
     parcel.add("other", "ana@x.example", "right", &imap.servers("")).await.unwrap();
-    assert_eq!(imap.tries(), ["ana@x.example", "ana"]);
+    assert_eq!(tries(&imap, "ana"), ["ana@x.example", "ana"]);
 }
 
 #[tokio::test]
@@ -113,9 +124,9 @@ async fn icloud_takes_the_short_name_first() {
     let parcel = Parcel::on(Platform::Desktop).await;
     let imap = Imap::plain(&[("ana", "x"), ("ben@icloud.com", "x")]).await;
     parcel.add("icloud", "ana@icloud.com", "x", &imap.servers("")).await.unwrap();
-    assert_eq!(imap.tries(), ["ana"]);
+    assert_eq!(tries(&imap, "ana"), ["ana"]);
     parcel.add("icloud", "ben@icloud.com", "x", &imap.servers("ben")).await.unwrap();
-    assert_eq!(imap.tries(), ["ben", "ben@icloud.com"]);
+    assert_eq!(tries(&imap, "ben"), ["ben", "ben@icloud.com"]);
 }
 
 #[tokio::test]
@@ -164,11 +175,11 @@ async fn the_same_mailbox_is_connected_once() {
     let imap = Imap::plain(&[("ana@x.example", "x"), ("Ana@x.example", "x"), ("ana.bell@gmail.com", "x")]).await;
     parcel.add("other", "ana@x.example", "x", &imap.servers("")).await.unwrap();
     parcel.add("gmail", "ana.bell@gmail.com", "x", &imap.servers("")).await.unwrap();
-    imap.tries();
+    let other = Imap::plain(&[]).await;
     for address in ["ana@x.example", "ANA@X.example", "anabell@googlemail.com"] {
-        assert_eq!(parcel.add("other", address, "x", &imap.servers("")).await.unwrap_err(), ErrorCode::AlreadyConnected);
+        assert_eq!(parcel.add("other", address, "x", &other.servers("")).await.unwrap_err(), ErrorCode::AlreadyConnected);
     }
-    assert!(imap.tries().is_empty());
+    assert!(other.tries().is_empty());
 
     // Two at the same time: one of them wins, and the other leaves no password behind.
     let imap = Imap::plain(&[("ben@x.example", "x")]).await;
