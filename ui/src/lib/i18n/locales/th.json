@@ -100,6 +100,7 @@
   "mail.from": "จาก",
   "mail.to": "ถึง",
   "mail.to_line": "ถึง {people}",
+  "mail.more_people": { "other": "อีก {n} คน" },
   "mail.refused": "{name} ไม่รับการเปลี่ยนแปลง จึงย้อนกลับให้แล้ว",
   "mail.star": "ติดดาว",
   "mail.unstar": "นำดาวออก",

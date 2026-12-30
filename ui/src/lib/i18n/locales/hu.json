@@ -100,6 +100,7 @@
   "mail.from": "Feladó",
   "mail.to": "Címzett",
   "mail.to_line": "címzett: {people}",
+  "mail.more_people": { "one": "további {n}", "other": "további {n}" },
   "mail.refused": "{name} nem fogadott el egy módosítást, ezért az visszavonásra került",
   "mail.star": "Csillagozás",
   "mail.unstar": "Csillag eltávolítása",

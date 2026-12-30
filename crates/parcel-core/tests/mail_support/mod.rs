@@ -222,6 +222,12 @@ impl Parcel {
         events.iter().flat_map(|event| if let Event::MailArrived { ids, .. } = event { ids.clone() } else { vec![] }).collect()
     }
 
+    /// Waits for the word about so many new mails. It comes a moment after the mails are in the lists.
+    pub async fn announced(&self, count: usize) -> Vec<MailId> {
+        until(&format!("the word about {count} new mails"), async || self.arrived().len() >= count).await;
+        self.arrived()
+    }
+
     /// Every mail with a change that the server refused for good, once for each time.
     pub fn refused(&self) -> Vec<MailId> {
         let read = |event: &Event| match event {

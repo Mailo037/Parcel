@@ -1,5 +1,6 @@
 import { ICONS } from "$lib/ui/icons";
-import { foldsAway } from "./quotes";
+import { type Direction, directionOf } from "./direction";
+import { cut, foldsAway } from "./quotes";
 
 /**
  * What a mail lies on. `open` is the panel itself, for mail without own colours. `card` is white paper.
@@ -110,14 +111,18 @@ export function buildDoc(html: string, { paper, dark, pictures, size }: Look): s
     "html{overflow-x:auto;overflow-y:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}",
     `body{margin:0;display:flow-root;overflow-wrap:anywhere;font:${size}px/1.6 "Segoe UI",system-ui,sans-serif;color:${INK[tone]}}`,
     `:root{color-scheme:${tone}}a{color:${LINK[tone]}}`,
+    // Nothing is drawn before HtmlFrame went through the mail. Otherwise the browser would begin with texts that are not cut yet.
+    "html:not([data-seen])>body{display:none}",
     "img{max-width:100%}pre{white-space:pre-wrap}body>:first-child,body>:first-child>:first-child{margin-top:0}",
     "blockquote{margin:0;margin-inline-start:12px}",
+    // Columns stay as wide as their longest word. A table that is too wide then gets smaller as a whole, see HtmlFrame.
+    "td,th{overflow-wrap:break-word}.parcel-long{overflow-wrap:anywhere;min-width:8em}",
     '.parcel-picture{box-sizing:border-box;max-width:100%;max-height:120px;overflow:hidden;align-items:center;justify-content:center;padding:8px;font:13px/1.4 "Segoe UI",system-ui,sans-serif;text-align:center;background:rgba(127,150,190,.18);border-radius:8px}',
     // The same button as for plain mail, see .fold in inbox.css.
     `details>summary{display:grid;place-items:center;width:44px;height:28px;margin:12px 0;border-radius:8px;cursor:pointer;list-style:none;background:rgba(127,150,190,.22)}`,
     `summary::-webkit-details-marker{display:none}summary:focus-visible{outline:2px solid ${LINK[tone]};outline-offset:2px}`,
-    // The dots jump as in the rest of Parcel. No script runs in here, so this one is plain CSS.
-    "@media(prefers-reduced-motion:no-preference){summary:hover path,summary:focus-visible path{animation:hop 480ms cubic-bezier(.3,1.5,.5,1)}summary path:nth-child(2){animation-delay:80ms}summary path:nth-child(3){animation-delay:160ms}}@keyframes hop{35%{transform:translateY(-3.8px)}}",
+    // The dots rise one after the other and fall back, also when the mouse only passes by. No script runs in here, so this one is plain CSS.
+    "@media(prefers-reduced-motion:no-preference){summary path{transition:transform 320ms cubic-bezier(.3,1.8,.5,1)}summary path:nth-child(2){transition-delay:60ms}summary path:nth-child(3){transition-delay:120ms}summary:focus-visible path{transform:translateY(-3px)}@media(hover:hover){summary:hover path{transform:translateY(-3px)}}}",
     "summary svg{width:20px;height:20px;overflow:visible;fill:currentColor}@media(pointer:coarse){details>summary{width:56px;height:44px}}",
     paper === "open"
       ? `body *{color:inherit!important;background-color:transparent!important}a,a *{color:${LINK[tone]}!important}summary{background:rgba(127,150,190,.22)!important}`
@@ -127,7 +132,7 @@ export function buildDoc(html: string, { paper, dark, pictures, size }: Look): s
   return (
     `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${policy}">` +
     `<meta http-equiv="x-dns-prefetch-control" content="off"><meta name="referrer" content="no-referrer">` +
-    `<style>${css}</style></head><body dir="auto">${pictures ? withPictures(html) : html}</body></html>`
+    `<style>${css}</style></head><body>${pictures ? withPictures(html) : html}</body></html>`
   );
 }
 
@@ -146,7 +151,10 @@ function followed(element: Element): boolean {
 
 /** Puts earlier mails behind a small button. `details` works without a script, so it works in every engine. */
 export function foldQuotes(doc: Document, label: string): void {
-  const quotes = [...doc.querySelectorAll("div.parcel-quote")].filter((quote) => !quote.parentElement?.closest("div.parcel-quote"));
+  // Empty ones are left out here. With thousands of them, looking for what follows would never end.
+  const quotes = [...doc.querySelectorAll("div.parcel-quote")].filter(
+    (quote) => !quote.parentElement?.closest("div.parcel-quote") && hasContent(quote),
+  );
   const length = (nodes: Element[]) => nodes.reduce((sum, node) => sum + (node.textContent ?? "").replace(/\s+/g, "").length, 0);
   const picture = [...doc.images].some((image) => !image.closest("div.parcel-quote"));
   const alone = !picture && length([doc.body]) === length(quotes);
@@ -192,6 +200,39 @@ export function holdPlaces(doc: Document): void {
       if (!image.alt.trim() && !style.height) style.display = "none";
     }
     image.replaceWith(place);
+  }
+}
+
+/** Longer than words of any language. Web addresses are. */
+const LONG_WORD = /\S{30}/;
+/** Longer than what somebody writes without a new paragraph. */
+const LONG_TEXT = 20_000;
+
+/**
+ * Goes through the words of the mail once. The first letter says in which direction it reads.
+ * Cells with a very long word may cut it, or one address would shrink the whole mail.
+ * Very long texts are cut into blocks, see `cut`.
+ */
+export function arrangeTexts(doc: Document): void {
+  const long: Text[] = [];
+  let direction: Direction | undefined;
+  const texts = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const text = texts.currentNode as Text;
+    if (text.parentElement!.localName === "style") continue;
+    if (!direction && !text.parentElement!.closest("[dir]")) direction = directionOf(text.data);
+    if (LONG_WORD.test(text.data)) text.parentElement!.closest("td,th")?.classList.add("parcel-long");
+    if (text.length > LONG_TEXT) long.push(text);
+  }
+  if (direction) doc.body.dir = direction;
+  for (const text of long) {
+    const blocks = cut(text.data).map((piece) => {
+      const block = doc.createElement("span");
+      block.style.display = "block";
+      block.append(piece);
+      return block;
+    });
+    text.replaceWith(...blocks);
   }
 }
 

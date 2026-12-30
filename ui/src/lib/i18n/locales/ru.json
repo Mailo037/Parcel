@@ -110,6 +110,7 @@
   "mail.from": "От",
   "mail.to": "Кому",
   "mail.to_line": "кому: {people}",
+  "mail.more_people": { "one": "ещё {n}", "few": "ещё {n}", "many": "ещё {n}", "other": "ещё {n}" },
   "mail.refused": "Ящик {name} не принял изменение, поэтому оно отменено",
   "mail.star": "Пометить",
   "mail.unstar": "Снять пометку",

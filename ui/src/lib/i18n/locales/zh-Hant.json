@@ -100,6 +100,7 @@
   "mail.from": "寄件者",
   "mail.to": "收件者",
   "mail.to_line": "寄給 {people}",
+  "mail.more_people": { "other": "另外 {n} 人" },
   "mail.refused": "{name} 未接受變更，變更已復原",
   "mail.star": "加上星號",
   "mail.unstar": "移除星號",

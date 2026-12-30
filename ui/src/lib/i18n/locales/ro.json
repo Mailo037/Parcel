@@ -108,6 +108,7 @@
   "mail.from": "De la",
   "mail.to": "Către",
   "mail.to_line": "către {people}",
+  "mail.more_people": { "one": "încă {n}", "few": "încă {n}", "other": "încă {n}" },
   "mail.refused": "{name} nu a acceptat o modificare, așa că a fost anulată",
   "mail.star": "Adaugă stea",
   "mail.unstar": "Elimină steaua",

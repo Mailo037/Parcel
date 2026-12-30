@@ -100,6 +100,7 @@
   "mail.from": "Από",
   "mail.to": "Προς",
   "mail.to_line": "προς {people}",
+  "mail.more_people": { "one": "{n} ακόμη", "other": "{n} ακόμη" },
   "mail.refused": "Το γραμματοκιβώτιο {name} δεν δέχτηκε μια αλλαγή και αυτή αναιρέθηκε",
   "mail.star": "Προσθήκη αστεριού",
   "mail.unstar": "Αφαίρεση αστεριού",

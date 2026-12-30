@@ -110,6 +110,7 @@
   "mail.from": "Від",
   "mail.to": "Кому",
   "mail.to_line": "кому: {people}",
+  "mail.more_people": { "one": "ще {n}", "few": "ще {n}", "many": "ще {n}", "other": "ще {n}" },
   "mail.refused": "Скринька {name} не прийняла зміну, тому її скасовано",
   "mail.star": "Позначити зірочкою",
   "mail.unstar": "Зняти зірочку",

@@ -115,6 +115,7 @@
   "mail.from": "Od",
   "mail.to": "Do",
   "mail.to_line": "do: {people}",
+  "mail.more_people": { "one": "jeszcze {n}", "few": "jeszcze {n}", "many": "jeszcze {n}", "other": "jeszcze {n}" },
   "mail.refused": "Skrzynka {name} nie przyjęła zmiany, więc została cofnięta",
   "mail.star": "Oznacz gwiazdką",
   "mail.unstar": "Usuń gwiazdkę",
