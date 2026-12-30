@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { layers } from "$lib/state/layers.svelte";
 import { place } from "$lib/state/place.svelte";
 import { screen } from "$lib/state/screen.svelte";
-import { back } from "./device.svelte";
+import { back } from "./back.svelte";
 
 beforeEach(() => {
   screen.width = 400;

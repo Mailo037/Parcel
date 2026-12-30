@@ -522,6 +522,32 @@ async fn an_unknown_domain_asks_for_the_servers() {
 }
 
 #[tokio::test]
+async fn nobody_can_agree_to_a_strange_certificate_of_a_known_provider() {
+    let imap = Imap::self_signed(&[("ana@g.example", "x")]).await;
+    let entry = json!([{
+        "id": "gmx", "name": "Example Mail", "domains": ["g.example"], "imap": imap.endpoint(), "smtp": imap.endpoint(),
+        "sign_in": ["password"],
+    }]);
+    let context = Context::for_tests(Platform::Desktop, OauthClients::default());
+    context.db.migrate("accounts", store::MIGRATIONS).unwrap();
+    let world = World { table: Table::parse(&entry.to_string()).unwrap(), ..World::real(Platform::Desktop) };
+    let accounts = Accounts::with(context, world);
+    let add = async |provider: &str, servers| {
+        let params = AddAccount {
+            provider: provider.into(),
+            address: "ana@g.example".into(),
+            password: "x".into(),
+            servers,
+            trust_certificate: Some(imap.fingerprint.clone()),
+        };
+        accounts.add(params).await.map_err(|error| error.code)
+    };
+    assert_eq!(add("gmx", None).await.unwrap_err(), ErrorCode::CertificateUntrusted);
+    assert_eq!(add("other", Some(imap.servers(""))).await.unwrap_err(), ErrorCode::CertificateUntrusted);
+    assert!(imap.tries().is_empty(), "the password was not sent");
+}
+
+#[tokio::test]
 async fn access_holds_what_other_features_need() {
     let context = Context::for_tests(Platform::Desktop, OauthClients::default());
     context.db.migrate("accounts", store::MIGRATIONS).unwrap();

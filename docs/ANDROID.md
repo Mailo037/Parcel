@@ -2,13 +2,13 @@
 
 The interface and the mail engine are the same as everywhere. This page is about the part around them.
 
-| Where                                                               | What                                                                    |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `native/src/android.rs`                                             | The Rust half: one engine for the window and for runs in the background |
-| `native/gen/android/app/src/main/java/app/parcel/mail`              | The Kotlin half                                                         |
-| `ui/src/lib/api/android.ts`                                         | What the interface can ask of the phone, as `host().phone`              |
-| `ui/src/shell/device.svelte.ts`, `ui/src/features/phone`            | Back button and bars, notifications and their rows in the settings      |
-| `native/tauri.android.conf.json`, `native/capabilities/mobile.json` | Settings and permissions of Tauri for Android                           |
+| Where                                                                         | What                                                                    |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `native/src/android.rs`                                                       | The Rust half: one engine for the window and for runs in the background |
+| `native/gen/android/app/src/main/java/app/parcel/mail`                        | The Kotlin half                                                         |
+| `ui/src/lib/api/android.ts`                                                   | What the interface can ask of the phone, as `host().phone`              |
+| `ui/src/shell/device.svelte.ts` and `back.svelte.ts`, `ui/src/features/phone` | Back button and bars, notifications and their rows in the settings      |
+| `native/tauri.android.conf.json`, `native/capabilities/mobile.json`           | Settings and permissions of Tauri for Android                           |
 
 `tauri android init` made `native/gen/android`. The files belong to this repository and are changed by hand. Do not run it again.
 

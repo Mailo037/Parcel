@@ -10,6 +10,7 @@
   import { prefs } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import { sidebar } from "$lib/state/sidebar.svelte";
+  import { followHistory } from "./shell/back.svelte";
   import Desktop from "./shell/Desktop.svelte";
   import Overlays from "./shell/Overlays.svelte";
   import { follow } from "./shell/device.svelte";
@@ -30,6 +31,7 @@
 
   const phone = host().phone;
   if (phone) follow(phone);
+  if (host().platform === "web") followHistory();
 
   $effect(() => {
     document.documentElement.lang = language();

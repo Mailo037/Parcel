@@ -2,7 +2,7 @@
 
 ## What you need
 
-- Node 22 or newer
+- Node 24.15 or newer, or 22.22.2 or a newer 22
 - Rust 1.98 or newer
 - For the Windows app: the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (WebView2 is part of Windows 11)
 - For the Android app: JDK 17 or newer, the Android SDK with platform 37, and NDK 28 or newer
@@ -68,11 +68,13 @@ The security policy (CSP) only counts in a built app, not in `npm run tauri dev`
 
 They need client IDs. Parcel reads them from the environment when it starts, or else keeps the ones that were in the environment when it was built. Without them it offers only passwords.
 
-| Variable                      | Meaning                                                                                                              |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `PARCEL_GOOGLE_CLIENT_ID`     | Google Cloud, Google Auth Platform, Clients: a client of the type "Desktop app"                                      |
-| `PARCEL_GOOGLE_CLIENT_SECRET` | Belongs to the ID. Google does not treat it as a secret in a desktop app, but asks for it                            |
-| `PARCEL_MICROSOFT_CLIENT_ID`  | Microsoft Entra, App registrations: `http://localhost` for "Mobile and desktop applications", public clients allowed |
+| Variable                      | Meaning                                                                                                                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PARCEL_GOOGLE_CLIENT_ID`     | Google Cloud, Google Auth Platform, Clients: a client of the type "Desktop app". Read the note below before a release                                                                   |
+| `PARCEL_GOOGLE_CLIENT_SECRET` | Belongs to the ID. Google does not treat it as a secret in a desktop app, but asks for it                                                                                               |
+| `PARCEL_MICROSOFT_CLIENT_ID`  | Microsoft Entra, App registrations: account types "Any Entra ID Tenant + Personal Microsoft accounts", `http://localhost` for "Mobile and desktop applications", public clients allowed |
+
+Google lets everybody sign in only after it has checked the app. Under "Audience", publish the app and have the scope `https://mail.google.com/` verified. Until then only 100 people can sign in, and while the app is in "Testing", every sign-in ends after seven days. Leave the variable empty as long as that is not done: Gmail then connects with app passwords.
 
 ### Where the app keeps things
 
@@ -96,14 +98,15 @@ A vault whose key is gone is renamed to `vault-<time>.old`, and the mailboxes as
 | `node scripts/phone.mjs <apk>` | Installs the debug app fresh on a connected phone or emulator and tries it, also with a real mail server, see [docs/ANDROID.md](docs/ANDROID.md) |
 | `cargo test`                   | Tests of the engine and the server. Also writes the TypeScript types                                                                             |
 | `cargo clippy --all-targets`   | Rust warnings                                                                                                                                    |
+| `npm run licenses`             | Collects the licenses of all libraries. Needed after new or updated ones                                                                         |
 
 `cargo test` leaves out `native`, because it needs the webview of the system. Use `cargo clippy -p parcel-app --all-targets` and `cargo test -p parcel-app` for it.
 
-On GitHub, `check.yml` runs all of this for every pull request. `windows.yml` tests the app on Windows and attaches the installer to the run, unsigned.
+On GitHub, `check.yml` runs all of this for every pull request, except `npm run shots`. `windows.yml` tests the app on Windows and attaches the installer to the run, unsigned.
 
 ## Releases
 
-1. Set the new version in `Cargo.toml`, under `[workspace.package]`.
+1. Set the new version in `Cargo.toml`, under `[workspace.package]`. Then run `cargo update --workspace` and `npm run licenses`.
 2. Give `CHANGELOG.md` a heading for it, for example `## 1.2.0`, with what is new.
 3. Merge that into `main`. `release.yml` builds and signs the app and publishes it with the text from the changelog. It does nothing when the version has no text or is released already.
 
@@ -116,7 +119,7 @@ These belong into the settings of the repository, under "Secrets and variables",
 | `PARCEL_GOOGLE_CLIENT_SECRET`                           | Secret   | See above, may be missing                     |
 | `PARCEL_GOOGLE_CLIENT_ID`, `PARCEL_MICROSOFT_CLIENT_ID` | Variable | See above, may be missing                     |
 
-A release without the certificate stops with an error. `[Convert]::ToBase64String([IO.File]::ReadAllBytes("parcel.pfx"))` in PowerShell turns the file into text.
+A release without the certificate stops with an error. Certificates sold since June 2023 do not come as a PFX file any more: their key stays on a USB key or in the cloud of the seller. So choose a seller with signing in the cloud, and let `windows.yml` sign with its tool through [`signCommand`](https://v2.tauri.app/distribute/sign/windows/). If you do have a PFX file, `[Convert]::ToBase64String([IO.File]::ReadAllBytes("parcel.pfx"))` in PowerShell turns the file into text.
 
 ## Structure
 

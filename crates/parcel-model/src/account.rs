@@ -155,6 +155,11 @@ pub struct Discovery {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub servers: Option<ServerSettings>,
+    /// Somebody in the network could have made the servers up. The person has to see them before the
+    /// password goes there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub unsure: bool,
     pub sign_in: Vec<SignInKind>,
 }
 

@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 
 /// Where passwords and tokens live. Never in the database, never in a log.
 ///
-/// The native app uses the credential store of the system, the website server uses [`Vault`].
+/// The native app and the website both use [`Vault`]. The app keeps its key in the credential store of the system.
 /// A key names its owner, for example `account/<id>/password`.
 #[async_trait]
 pub trait SecretStore: Send + Sync {

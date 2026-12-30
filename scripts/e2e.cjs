@@ -35,7 +35,13 @@ async function website() {
   const program = ["release", "debug"].map((kind) => path.join(root, "target", kind, "parcel-server")).filter(fs.existsSync);
   program.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
   if (program.length === 0) throw new Error("build the server first: cargo build -p parcel-server");
-  const env = { ...process.env, PARCEL_DATA: `${work}/data`, PARCEL_UI: `${root}/ui/dist`, PARCEL_LISTEN: `127.0.0.1:${port}` };
+  const env = {
+    ...process.env,
+    PARCEL_DATA: `${work}/data`,
+    PARCEL_UI: `${root}/ui/dist`,
+    PARCEL_LISTEN: `127.0.0.1:${port}`,
+    RUST_LOG: "debug",
+  };
   let running;
   const start = async () => {
     const child = spawn(program[0], { env, stdio: ["ignore", "pipe", "pipe"] });
@@ -189,7 +195,11 @@ async function run() {
     if (bytes.includes(PASSWORD) || bytes.includes("correct horse battery")) throw new Error(`${file} holds a password`);
   }
   console.log("ok  no password lies in the data folder");
-  if (fs.readFileSync(`${work}/server.log`, "utf8").includes(PASSWORD)) throw new Error("the log holds a password");
+  const log = fs.readFileSync(`${work}/server.log`, "utf8");
+  for (const secret of [PASSWORD, "correct horse battery", "Liebe Leserin", "second key", "Boathouse"]) {
+    if (log.includes(secret)) throw new Error(`the log holds "${secret}"`);
+  }
+  console.log("ok  no password and no mail lies in the log, not even with every detail");
 
   // The same on a phone, after logging in.
   const phone = await browser.newContext({ ...devices["Pixel 7"], locale: "en-US" });
@@ -208,6 +218,9 @@ async function run() {
   await small.frameLocator(".mailframe").locator("h1, h2").first().waitFor();
   await pause(400);
   await picture("8-phone-mail", small);
+  await small.goBack();
+  await small.locator('.pread[data-open="false"]').waitFor({ state: "attached" });
+  equal(await small.locator(".prow").first().isVisible(), true, "the back button of the phone leads from the mail to the list");
 
   // Removing a mailbox takes its mail out of Parcel and leaves it on the server.
   const left = mail.files("ben@y.example").length;

@@ -158,6 +158,7 @@ export class Connect {
     this.provider = provider;
     this.kinds = kinds;
     this.wrong = {};
+    this.note = "";
     this.#trusted = undefined;
     const kind = kinds[0];
     if (!kind) {
@@ -173,7 +174,12 @@ export class Connect {
     // An empty user name means the address, so that it follows when the address is corrected.
     this.userName = kind === "bridge" ? user || address : user === address ? "" : user;
     this.#found = found ? address : "";
-    this.serversOpen = found !== undefined && provider.id === OTHER.id && !found.servers;
+    this.serversOpen = found !== undefined && provider.id === OTHER.id && (!found.servers || found.unsure === true);
+    if (found?.servers && found.unsure) {
+      const own = (host: string) => `.${host}`.endsWith(`.${domainOf(address)}`);
+      const { imap, smtp } = found.servers;
+      this.note = t("mailboxes.check_server", { domain: domainOf(address), server: own(imap.host) ? smtp.host : imap.host });
+    }
     this.step = "sign_in";
   }
 
@@ -293,7 +299,8 @@ export class Connect {
       return false;
     }
     if (!found.servers) this.#fail({ servers: errorText({ code: "server_unknown" }) });
-    return found.servers !== undefined;
+    // Servers that could be made up have to be seen first.
+    return found.servers !== undefined && !found.unsure;
   }
 
   /** The person saw the fingerprint and wants to go on. */
@@ -405,8 +412,9 @@ export class Connect {
   /** Shows an error where the person can do something about it. */
   #refuse(error: CallError): void {
     const { code, detail } = error;
-    // A second question about the certificate that was trusted a moment ago would never end.
-    if (code === "certificate_untrusted" && detail && detail !== this.#trusted && !this.again) {
+    // A second question about the certificate that was trusted a moment ago would never end. Known providers have
+    // certificates in order, so a strange one is somebody in between and there is nothing to agree to.
+    if (code === "certificate_untrusted" && detail && detail !== this.#trusted && this.ownServers) {
       this.fingerprint = detail;
       this.step = "certificate";
       return;

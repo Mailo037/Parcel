@@ -5,10 +5,10 @@ All your mailboxes in one calm place.
 - **One inbox for everything.** Connect Gmail, Outlook, iCloud, Proton Mail, GMX, your own domain and every other mailbox that speaks IMAP. Their mail arrives in one shared inbox.
 - **Always clear where a mail belongs.** Every mailbox has its own stamp and colour. Pick one to see only its mail.
 - **Tidy up in one place.** Read, star, archive and delete, and it happens at your provider too.
-- **Private.** Parcel talks directly to your mail providers. Passwords stay in the credential store of your device. Pictures from the web, which can tell a sender that you read the mail, load only when you ask for them.
+- **Private.** Parcel talks directly to your mail providers. Passwords are stored encrypted, on your device or on your own server. Pictures from the web, which can tell a sender that you read the mail, load only when you ask for them.
 - **Your way.** Light or dark, spacious or compact, in many languages.
 
-Parcel runs on Windows, on Android and as a website on your own server.
+Parcel runs on Windows and as a website on your own server. The app for Android follows.
 
 Parcel is being built right now. [CHANGELOG.md](CHANGELOG.md) shows what works already.
 
