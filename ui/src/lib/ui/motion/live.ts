@@ -131,7 +131,7 @@ export class Live {
   #on: boolean | undefined;
   #filled: Level;
   #runs: { take: Take; start: number; end: number }[] = [];
-  #morph: { from: IconName; to: IconName; draw: (part: number) => Drawing; part: Level } | undefined;
+  #morph: { from: IconName; to: IconName; draw: (now: number) => Drawing; part: Level } | undefined;
   #fade: Animation | undefined;
   #pressed = -Infinity;
 
@@ -175,8 +175,10 @@ export class Live {
       const part = new Level(0);
       part.to(1, now);
       const moved = this.#runs.length > 0 && this.#shown === before ? pose(before, this.#times(now)) : undefined;
-      const from = (at: number) => (it: IconName) => (moved && it === before ? settle(moved, restOf(it), at) : restOf(it));
-      this.#morph = { from: before, to: name, draw: (at) => draw(from(at), at), part };
+      // What moved comes to rest once, also when the icon changes its mind and turns back.
+      const from = (time: number) => (it: IconName) =>
+        moved && it === before ? settle(moved, restOf(it), TURN.value(time - now)) : restOf(it);
+      this.#morph = { from: before, to: name, draw: (time) => draw(from(time), part.at(time)), part };
     }
     this.#runs = [];
     this.#go();
@@ -208,7 +210,7 @@ export class Live {
     if (this.#runs.every(({ end }) => now >= end)) this.#runs = [];
     if (this.#morph) {
       const { draw, part } = this.#morph;
-      if (!part.resting(now)) return this.#draw(draw(part.at(now)));
+      if (!part.resting(now)) return this.#draw(draw(now));
       this.#morph = undefined;
       this.#shown = this.#name;
     } else if (this.#runs.length > 0 || !this.#filled.resting(now)) {

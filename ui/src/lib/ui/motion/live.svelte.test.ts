@@ -151,6 +151,26 @@ describe("an icon on the screen", () => {
     expect(paths()).toEqual(drawn("hide"));
   });
 
+  it("comes to rest without a jump when it turns back while it still moved", () => {
+    const { target, props, paths } = show("show");
+    target.click();
+    wait(432);
+    props.name = "hide";
+    flushSync();
+    wait(224);
+    props.name = "show";
+    flushSync();
+    let [last, step] = [highest(paths()[0]!), 0];
+    for (let time = 0; time < 3000; time += 16) {
+      wait(16);
+      const now = highest(paths()[0]!);
+      step = Math.max(step, Math.abs(now - last));
+      last = now;
+    }
+    expect(paths()).toEqual(drawn("show"));
+    expect(step).toBeLessThan(1.5);
+  });
+
   it("does not fade for people who want less motion when nothing changes", () => {
     wishes.matches = true;
     const { props, svg } = show("filter", false);

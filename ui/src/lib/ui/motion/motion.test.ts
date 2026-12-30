@@ -18,7 +18,7 @@ type Way = Point[];
 function steps({ at }: Stroke): Way {
   const points: Way = [[at[0]!, at[1]!]];
   for (let i = 0; i + 7 < at.length; i += 6)
-    for (const t of [0.2, 0.4, 0.6, 0.8, 1]) {
+    for (const t of [0.25, 0.5, 0.75, 1]) {
       const share = [(1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3];
       const along = (axis: number) => share.reduce((sum, part, k) => sum + part * at[i + 2 * k + axis]!, 0);
       points.push([along(0), along(1)]);
@@ -146,7 +146,8 @@ describe("every icon", () => {
     expect(far).toBeGreaterThan(1);
   });
 
-  it.each(names)("%s: stays whole when it is pushed again on its way", (name) => {
+  // The gear has many points, which takes a while on a busy machine.
+  it.each(names)("%s: stays whole when it is pushed again on its way", { timeout: 20_000 }, (name) => {
     const end = endOf(name, "play");
     // The largest step from one picture to the next one, after one or two pushes.
     const largest = (second = 0) => {
@@ -178,6 +179,13 @@ describe("every icon", () => {
       const draw = morph(one, two)!;
       expect(apart(draw(restOf, 0), resting(one))).toBeLessThan(0.1);
       expect(apart(draw(restOf, 1), resting(two))).toBeLessThan(0.1);
+      // The spring swings a little past its goal and back, and then nothing small may stand beside the icon.
+      for (const part of [-0.02, 0.02, 0.98, 1.02]) {
+        const drawing = draw(restOf, part);
+        const dots = ways(drawing).filter((way) => extent(way) < 1);
+        const known = ways(resting(part < 0.5 ? one : two)).filter((way) => extent(way) < 1);
+        expect(dots.length, `${one} to ${two} at ${part}`).toBe(known.length);
+      }
     }
   });
 

@@ -232,6 +232,8 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     draw: ({ l: [frame, left, right, mark], f: [head] }, now) => {
       const y = 20 - now.page * 11;
       const curl = 2.6 * hill(now.page);
+      // Near the lower edge it is as wide as the frame, whose corners are round there.
+      const side = 6.5 - Math.sqrt(6.25 - Math.max(0, y - 17.5) ** 2);
       const turning = now.page > 0 && now.page < 1;
       return {
         l: [
@@ -239,7 +241,7 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
           move(left, 0, now.left),
           move(right, 0, now.right),
           stretched(mark, 1 + now.mark),
-          turning ? read(`M4 ${y}C8 ${y - curl} 16 ${y - curl} 20 ${y}`)[0]! : NOTHING,
+          turning ? read(`M${side} ${y}C8 ${y - curl} 16 ${y - curl} ${24 - side} ${y}`)[0]! : NOTHING,
         ],
         f: [head],
       };
@@ -286,9 +288,21 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     },
     draw: ({ l: [box, label], f: [lid] }, { lid: open, gone, sheet: fallen, dip }) => {
       const left = 1 - fallen;
-      const wide = gone < 1 ? 1 - gone : (1 + 0.3 * left) * arriving(fallen);
-      const paper = move(size(label, [wide, 1], [12, 13]), gone < 1 ? 0 : -12 * left, gone < 1 ? 0 : -10 * left - 13 * left * fallen);
-      return { l: [move(box, 0, dip), move(paper, 0, dip)], f: [turn(move(lid, 0, dip), shut(open), [20, 9.2])] };
+      const paper = gone < 1 ? size(label, [1 - gone, 1], [12, 13]) : fallen < 1 ? NOTHING : label;
+      // The sheet tips over while it falls, until it lies flat and is the label.
+      const falling =
+        fallen > 0 && fallen < 1
+          ? move(
+              turn(
+                size(letter, [0.71 * arriving(fallen), (0.24 + 0.62 * Math.sqrt(left)) * arriving(fallen)], [12, 0]),
+                -40 * left,
+                [12, 0],
+              ),
+              -9.5 * left ** 1.5,
+              13 - 14 * left,
+            )
+          : NOTHING;
+      return { l: [move(box, 0, dip), move(paper, 0, dip)], f: [turn(move(lid, 0, dip), shut(open), [20, 9.2]), falling] };
     },
   }),
 
@@ -328,9 +342,9 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     },
   }),
 
-  // Both arms make a quarter turn, one after the other.
+  // Both arms make a quarter turn, one just ahead of the other.
   plus: motion({
-    play: { first: goals("bouncy", [0, -12], [90, 90]), second: goals("bouncy", [25, -12], [115, 90]) },
+    play: { first: goals("bouncy", [0, -12], [90, 90]), second: goals("bouncy", [10, -12], [100, 90]) },
     draw: ({ l: [up, across] }, { first, second }) => ({ l: [turn(up, first, MIDDLE), turn(across, second, MIDDLE)], f: [] }),
   }),
 
@@ -353,10 +367,10 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
   left: chevron([-1, 0]),
   right: chevron([1, 0]),
 
-  // Closes and opens like scissors.
+  // Winds up and snaps round by a quarter turn, one arm just ahead of the other.
   x: motion({
-    play: { snip: goals("bouncy", [0, -7], [80, 14], [220, 0]) },
-    draw: ({ l: [a, b] }, { snip }) => ({ l: [turn(a, -snip, MIDDLE), turn(b, snip, MIDDLE)], f: [] }),
+    play: { first: goals("bouncy", [0, 12], [90, -90]), second: goals("bouncy", [10, 12], [100, -90]) },
+    draw: ({ l: [a, b] }, { first, second }) => ({ l: [turn(a, first, MIDDLE), turn(b, second, MIDDLE)], f: [] }),
   }),
 
   // Drops to where the taskbar is and jumps back.
@@ -454,6 +468,8 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
           0,
           dip,
         ),
+        // Folded shut, the edge where the flap is folded stays on top.
+        roof > 1 ? line(4, 10.5 + dip, 20, 10.5 + dip) : NOTHING,
         up > 0.06 && roof < 0.6 ? bend(sheet, (x, y) => [x, Math.min(14.2, y + (1 - up) * 5.8) + dip]) : NOTHING,
       ],
       f: [move(pocket, 0, dip)],
@@ -507,7 +523,7 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
     draw: ({ l: [a, b] }, now) => ({ l: [move(a, 0, now.a), move(b, 0, now.b)], f: [] }),
   }),
   dense: motion({
-    play: { a: goals("bouncy", [0, -0.42], [170, 0]), b: goals("bouncy", [50, -0.42], [220, 0]) },
+    play: { a: goals("bouncy", [0, -0.3], [170, 0]), b: goals("bouncy", [50, -0.3], [220, 0]) },
     draw: ({ l: [a, b, c, d] }, now) => ({
       l: [move(a, 0, -6 * now.a), move(b, 0, -2 * now.b), move(c, 0, 2 * now.b), move(d, 0, 6 * now.a)],
       f: [],
@@ -714,7 +730,8 @@ const MORPHS: Morph[] = [
     to: "hide",
     draw: ({ l: [open], f: [pupil] }, { l: [shut, bar] }, part) => {
       const [outline, ball] = eyeOf(mix(open, shut, clamp(part)), pupil, 1 - 0.75 * hill(part));
-      return { l: [outline, again(bar, 1, clamp(part, 0, 1.3))], f: [size(ball, clamp(1 - 1.4 * part), MIDDLE)] };
+      // The spring swings a little past its goal and back. A bar as short as that would only be a dot beside the eye.
+      return { l: [outline, part > 0.04 ? again(bar, 1, clamp(part, 0, 1.3)) : NOTHING], f: [size(ball, clamp(1 - 1.4 * part), MIDDLE)] };
     },
   },
 ];
