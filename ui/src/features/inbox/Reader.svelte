@@ -48,7 +48,7 @@
       <div class="scroll letter" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
         <header class="face paper" data-tone={mailbox?.stamp ?? "other"}>
           <div class="who" data-selectable>
-            <strong dir="auto">{mail.from.name || mail.from.address}</strong>
+            <strong><bdi>{mail.from.name || mail.from.address}</bdi></strong>
             {#if mail.from.name}<span>{mail.from.address}</span>{/if}
             <span class="via" dir="auto">
               {t("mail.to_line", {

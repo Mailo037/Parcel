@@ -3,12 +3,13 @@
   import type { HTMLButtonAttributes } from "svelte/elements";
   import Icon from "./Icon.svelte";
   import type { IconName } from "./icons";
+  import Spinner from "./Spinner.svelte";
 
   interface Props extends HTMLButtonAttributes {
-    /** `main` is the one thing to do on a screen, `danger` cannot be undone easily. */
-    kind?: "plain" | "main" | "danger";
+    /** `main` is the one thing to do on a screen, `danger` cannot be undone easily, `warn` leads to such a question. */
+    kind?: "plain" | "main" | "danger" | "warn";
     icon?: IconName;
-    /** The button is working. It stays in place and does not react. */
+    /** The button is working. It turns a small wheel and does not react. */
     waiting?: boolean;
     children: Snippet;
   }
@@ -23,5 +24,5 @@
   disabled={disabled || waiting}
   {...rest}
 >
-  {#if icon}<Icon name={icon} />{/if}{@render children()}
+  {#if waiting}<Spinner />{:else if icon}<Icon name={icon} />{/if}{@render children()}
 </button>
