@@ -53,7 +53,7 @@ pub enum View {
     Bin,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "types.gen.ts")]
 pub struct Person {
     /// May be empty. Then the address is shown.

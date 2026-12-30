@@ -10,6 +10,8 @@ use super::accounts::Accounts;
 use super::{Feature, answer, unknown_method};
 use crate::{Context, FileContent};
 
+pub mod content;
+
 pub struct MailFeature {
     #[allow(dead_code)]
     context: Context,
