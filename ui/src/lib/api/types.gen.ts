@@ -185,6 +185,12 @@ export type MarkMail = { ids: Array<number>, unread?: boolean, starred?: boolean
 export type MoveMail = { ids: Array<number>, to: FolderRole, };
 
 /**
+ * Parameters of `accounts.oauth_answer`: what the sign-in page sent back to the website. The app
+ * listens for it by itself. The end arrives as an event, as always.
+ */
+export type OauthAnswer = { state: string, code?: string, error?: string, };
+
+/**
  * Parameters of `accounts.oauth_cancel`.
  */
 export type OauthCancel = { flow: string, };
@@ -266,12 +272,20 @@ export type ServerSettings = { imap: Endpoint, smtp: Endpoint,
 /**
  * What the server wants as user name. Often the whole address.
  */
-user_name: string, };
+user_name: string, 
+/**
+ * Only there when sending needs another user name than reading, as at iCloud.
+ */
+smtp_user_name?: string, };
 
 /**
  * Parameters of `accounts.sign_in`: a new password for a mailbox that is connected already.
  */
-export type SignInAgain = { id: string, password: string, };
+export type SignInAgain = { id: string, password: string, 
+/**
+ * The fingerprint from `certificate_untrusted` that the person agreed to, when the server has a new one.
+ */
+trust_certificate?: string, };
 
 /**
  * How a person proves to a provider that the mailbox is theirs.
