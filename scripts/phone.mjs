@@ -1,9 +1,11 @@
 // Tries the debug app on the phone or emulator that is connected through adb, and takes pictures on the way.
 // Usage: node scripts/phone.mjs <apk> [folder for pictures]
-// It removes an installed Parcel with all its data first.
+// It removes an installed Parcel with all its data first. With Dovecot on this computer it also tries real mail.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
+import { PASSWORD, mailServer, plain } from "./mail-server.cjs";
 
 const APP = "app.parcel.mail";
 const PORT = 9333;
@@ -92,6 +94,19 @@ async function tap(selector) {
   shell(`input tap ${spot.map(Math.round).join(" ")}`);
 }
 
+/** Where something with these words is, also outside of Parcel. */
+function onScreen(words) {
+  const seen = shell("uiautomator dump /sdcard/screen.xml > /dev/null; cat /sdcard/screen.xml; rm /sdcard/screen.xml");
+  const node = seen.split("<node ").find((node) => node.includes(words));
+  const [x1, y1, x2, y2] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1).map(Number);
+  return `${(x1 + x2) / 2} ${(y1 + y2) / 2}`;
+}
+async function press(words) {
+  const spot = await until(() => onScreen(words), 30);
+  if (!spot) throw new Error(`not on the screen: ${words}`);
+  shell(`input tap ${spot}`);
+}
+
 /** A fresh emulator is busy for a while, and "System UI isn't responding" would catch every touch. */
 async function calm() {
   const load = () => parseFloat(shell("cat /proc/loadavg"));
@@ -100,9 +115,7 @@ async function calm() {
   const blocked = () => /mCurrentFocus=.*Not Responding/.test(shell("dumpsys window"));
   await until(() => {
     if (!blocked()) return true;
-    const seen = shell("uiautomator dump /sdcard/screen.xml > /dev/null; cat /sdcard/screen.xml; rm /sdcard/screen.xml");
-    const [x1, y1, x2, y2] = /aerr_wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(seen).slice(1).map(Number);
-    shell(`input tap ${(x1 + x2) / 2} ${(y1 + y2) / 2}`);
+    shell(`input tap ${onScreen("aerr_wait")}`);
     return false;
   }, 60);
   shell("settings put global hide_error_dialogs 1");
@@ -173,6 +186,10 @@ process.on("exit", (code) => {
     quiet(() => shell(before[at] === "null" ? `settings delete ${name}` : `settings put ${name} ${before[at]}`));
 });
 
+// An emulator allows more than a phone that somebody uses.
+const root = /restarting|already/.test(quiet(() => adb("root")));
+await sleep(3000);
+adb("wait-for-device");
 quiet(() => adb("uninstall", APP));
 run(["install", "-r", apk], { timeout: 180_000 });
 quiet(() => adb("logcat", "-G", "16M"));
@@ -264,16 +281,20 @@ start();
 await sleep(3000);
 check("back behaves like Home", running() === same && (await state()).page === "Inbox", [same, running()]);
 
-// Without a window
-const root = quiet(() => adb("root"));
-await sleep(3000);
-adb("wait-for-device");
-if (/root/.test(root) && !/cannot/.test(root)) {
+/** Leaves Parcel, and then Android needs the memory. */
+async function leaveAndEnd() {
   shell("input keyevent KEYCODE_HOME");
-  await sleep(500);
-  shell(`am kill ${APP}`);
-  await until(() => !running(), 5);
+  await sleep(1000);
+  await until(() => {
+    shell(`am kill ${APP}`);
+    return !running();
+  }, 15);
   check("Android ended the process", !running());
+}
+
+// Without a window
+if (root) {
+  await leaveAndEnd();
   const results = () => log().match(/Worker result [A-Z]+ for Work.*app\.parcel\.mail\.CatchUp.*/g) ?? [];
   const old = results().length;
   shell(`am broadcast -n ${APP}/.Alarm`);
@@ -281,7 +302,101 @@ if (/root/.test(root) && !/cannot/.test(root)) {
   const done = results().slice(old).at(-1);
   check("the background run works without a window", Boolean(done?.includes("SUCCESS")), done ?? "no result");
   check("the background run opened the engine", !log().includes("the engine did not start in the background"));
-} else console.log("skip the background run, this phone has no root");
+} else console.log("skip the background runs, this phone has no root");
+
+// With a real mailbox
+if (existsSync("/usr/sbin/dovecot")) await realMail();
+else console.log("skip real mail, this computer has no Dovecot");
+
+async function realMail() {
+  const work = mkdtempSync(`${tmpdir()}/parcel-phone-`);
+  const mail = await mailServer(work);
+  process.on("exit", () => {
+    quiet(mail.stop);
+    rmSync(work, { recursive: true, force: true });
+  });
+  const me = "ana@x.example";
+  const arrive = (from, subject, minutesAgo = 0) => mail.deliver(me, plain(from, subject, "The words inside.", minutesAgo));
+  arrive("Priya Raman <priya@rowing.example>", "Boathouse key on Saturday", 30);
+  // The phone finds the server of this computer on itself.
+  adb("reverse", `tcp:${mail.port}`, `tcp:${mail.port}`);
+
+  await again();
+  await tap(".dock button:nth-of-type(3)");
+  await expect("the mailboxes are there again", (now) => now.page === "Mailboxes");
+  await tap('.plist[data-shown="true"] .pprovs button:last-child');
+  await expect("the sheet for a mailbox opens", (now) => now.layers === 1);
+  const sheet = `document.querySelector(".conn[data-open='true']")`;
+  const type = (label, value, at = 0) =>
+    page(`(() => {
+      const field = [...${sheet}.querySelectorAll("label")].filter((el) => el.textContent.trim() === ${JSON.stringify(label)})[${at}].control;
+      field.value = ${JSON.stringify(value)};
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+  const click = (name) =>
+    page(`[...${sheet}.querySelectorAll("button")].find((el) => el.textContent.trim() === ${JSON.stringify(name)}).click()`);
+  const says = async (words) => {
+    const text = () => page(`${sheet}?.textContent ?? ""`);
+    const good = await until(async () => (await text()).includes(words), 40);
+    check(`the sheet says: ${words}`, Boolean(good), good ? undefined : await text());
+  };
+  await type("Address", me);
+  await type("Password", PASSWORD);
+  await click("Server settings");
+  await type("Server", "127.0.0.1", 0);
+  await type("Port", String(mail.port), 0);
+  await type("Server", "127.0.0.1", 1);
+  await type("Port", "465", 1);
+  await click("Connect");
+  await says("Do you know this server?");
+  await click("Trust and connect");
+  await says("is connected");
+  picture("connected");
+  await click("Done");
+  if (Number(shell("getprop ro.build.version.sdk")) >= 33) {
+    await press("permission_allow_button");
+    const granted = () => /POST_NOTIFICATIONS: granted=true/.test(shell(`dumpsys package ${APP}`));
+    check("Android asks about notifications", Boolean(await until(granted)));
+  }
+  await tap(".dock button:nth-of-type(1)");
+  const listed = (subject) => page(`document.querySelector(".prows").textContent.includes(${JSON.stringify(subject)})`);
+  check("the mail is in the inbox", Boolean(await until(() => listed("Boathouse key on Saturday"), 40)));
+  picture("inbox");
+
+  const notified = (subject) => shell("dumpsys notification --noredact").includes(`(${subject})`);
+  shell("input keyevent KEYCODE_HOME");
+  await until(() => !inFront());
+  arrive("Kiln Works <hello@kiln.example>", "Your tiles are ready");
+  check(
+    "new mail makes a notification while Parcel is in the background",
+    Boolean(await until(() => notified("Your tiles are ready"), 40)),
+  );
+  start();
+  await until(inFront);
+  check("opening Parcel takes the notification away", Boolean(await until(() => !notified("Your tiles are ready"))));
+
+  if (root) {
+    await leaveAndEnd();
+    arrive("Tomás Oliveira <tomas@lake.example>", "Photos from the lake");
+    shell(`am broadcast -n ${APP}/.Alarm`);
+    check("new mail makes a notification while Parcel is closed", Boolean(await until(() => notified("Photos from the lake"), 60)));
+    shell("cmd statusbar expand-notifications");
+    await sleep(1500);
+    picture("notification");
+    await press("Photos from the lake");
+    await until(inFront);
+    await attach();
+    const opened = () => page(`document.querySelector(".pread[data-open='true'] h1")?.textContent`);
+    check("a tap on it opens the mail", Boolean(await until(async () => (await opened()) === "Photos from the lake", 40)), await opened());
+    picture("mail");
+    const read = () => mail.files(me).filter((flags) => flags.includes("S")).length;
+    check("the mail is read on the server too", Boolean(await until(() => read() === 1, 40)), read());
+  }
+
+  const holders = quiet(() => shell(`run-as ${APP} grep -rl ${PASSWORD} .`));
+  check("no file of Parcel holds the password", holders === "", holders);
+  check("the log holds no password and no mail", !log().includes(PASSWORD) && !log().includes("The words inside."));
+}
 
 const crashes = [
   /FATAL EXCEPTION.*\n.*Process: app\.parcel\.mail[\s\S]{0,1500}/,

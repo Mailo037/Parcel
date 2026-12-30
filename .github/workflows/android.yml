@@ -12,6 +12,7 @@ on:
       - Cargo.*
       - package*.json
       - scripts/phone.mjs
+      - scripts/mail-server.cjs
       - .github/workflows/android.yml
   workflow_dispatch:
 
@@ -69,13 +70,16 @@ jobs:
   # Starts the app on an emulator and tries what only Android can show.
   phone:
     needs: apk
-    runs-on: ubuntu-latest
+    # The test starts Dovecot 2.3. Newer images have 2.4, which reads another configuration.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: parcel-debug-apk
+      - name: Install a mail server for the test
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends dovecot-core dovecot-imapd
       # The emulator needs about 12 GB and stops in the middle of a test without them.
       - run: sudo rm -rf /usr/local/lib/android/sdk/ndk
       - name: Let the emulator use the processor directly
