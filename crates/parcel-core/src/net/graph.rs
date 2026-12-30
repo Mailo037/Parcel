@@ -105,7 +105,7 @@ mod tests {
     }
 
     async fn send(address: &str) -> Result<(), Refusal> {
-        Parting::by_graph(Mail::new(address, "t", b"Hello").unwrap()).finish().await
+        Parting::by_graph(Mail::new(address, "t", b"Hello").unwrap()).finish().await.map(|_| ())
     }
 
     #[tokio::test]

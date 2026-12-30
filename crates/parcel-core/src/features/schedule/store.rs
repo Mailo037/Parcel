@@ -5,7 +5,7 @@ use rusqlite::{OptionalExtension, Result, Transaction, params};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::features::compose::Summary;
+use crate::features::compose::{Sent, Summary};
 
 pub const MIGRATIONS: &[&str] = &["
     CREATE TABLE schedule_outbox (
@@ -24,7 +24,8 @@ pub const MIGRATIONS: &[&str] = &["
         tries INTEGER NOT NULL DEFAULT 0,
         tried_at INTEGER,
         code TEXT,
-        refused TEXT NOT NULL DEFAULT '[]'
+        refused TEXT NOT NULL DEFAULT '[]',
+        filed INTEGER NOT NULL DEFAULT 0
     ) STRICT;
     CREATE TABLE schedule_reminders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -128,6 +129,16 @@ pub fn due(tx: &Transaction<'_>, now: i64) -> Result<Vec<DraftId>> {
         .collect()
 }
 
+/// Nobody waits because of a clock that was wrong when the mail came here.
+pub fn mend_times(tx: &Transaction<'_>, now: i64, undo: i64) -> Result<()> {
+    tx.execute(
+        "UPDATE schedule_outbox SET try_at = ?1
+         WHERE state = 'waiting' AND ((right_away = 1 AND code IS NULL AND try_at > ?1 + ?2) OR (code IS NOT NULL AND tried_at > ?1))",
+        [now, undo],
+    )?;
+    Ok(())
+}
+
 /// It could not leave. With `next` it stays in line, otherwise it waits for the person.
 pub fn fail(tx: &Transaction<'_>, id: DraftId, code: ErrorCode, refused: &[String], next: Option<i64>) -> Result<()> {
     let state = if next.is_some() { Step::Waiting } else { Step::Failed };
@@ -165,17 +176,41 @@ pub fn end_undo(tx: &Transaction<'_>, now: i64) -> Result<()> {
     Ok(())
 }
 
-/// These mailboxes have a connection again. Mail that waited for one does not have to wait longer.
-pub fn try_again(tx: &Transaction<'_>, account: &AccountId, codes: &[ErrorCode], tried_before: i64, now: i64) -> Result<usize> {
+/// The mailbox has a connection again. Mail that waited for one does not have to wait longer, only `rest`
+/// milliseconds after its last try.
+pub fn try_again(tx: &Transaction<'_>, account: &AccountId, codes: &[ErrorCode], rest: i64, now: i64) -> Result<usize> {
     let mut changed = 0;
     for code in codes {
         changed += tx.execute(
-            "UPDATE schedule_outbox SET try_at = ?4
-             WHERE state = 'waiting' AND account = ?1 AND code = ?2 AND tried_at < ?3 AND try_at > ?4",
-            params![account, json(code), tried_before, now],
+            "UPDATE schedule_outbox SET try_at = max(?4, tried_at + ?3)
+             WHERE state = 'waiting' AND account = ?1 AND code = ?2 AND try_at > max(?4, tried_at + ?3)",
+            params![account, json(code), rest, now],
         )?;
     }
     Ok(changed)
+}
+
+/// The provider has the mail, and maybe gave it another Message-ID.
+pub fn has_left(tx: &Transaction<'_>, id: DraftId, new_id: Option<&str>, filed: bool) -> Result<()> {
+    tx.execute(
+        "UPDATE schedule_outbox SET state = 'sent', message_id = coalesce(?2, message_id), filed = ?3
+         WHERE draft = ?1 AND state = 'leaving'",
+        params![id, new_id, filed],
+    )?;
+    Ok(())
+}
+
+/// Whether nobody knows if the mail has left.
+pub fn is_unclear(tx: &Transaction<'_>, id: DraftId) -> Result<bool> {
+    let code: Option<String> = tx.query_row("SELECT code FROM schedule_outbox WHERE draft = ?1", [id], |row| row.get(0))?;
+    Ok(code == Some(json(&ErrorCode::SendUnclear)))
+}
+
+/// Whether a mail is between two steps.
+pub fn is_moving(tx: &Transaction<'_>) -> Result<bool> {
+    tx.query_row("SELECT EXISTS (SELECT 1 FROM schedule_outbox WHERE state IN ('sending', 'leaving', 'sent'))", [], |row| {
+        row.get(0)
+    })
 }
 
 /// Parcel ended in the middle of something. A mail that was not handed over yet starts again.
@@ -195,15 +230,16 @@ pub fn remove(tx: &Transaction<'_>, id: DraftId) -> Result<()> {
     Ok(())
 }
 
-pub fn drafts(tx: &Transaction<'_>) -> Result<Vec<DraftId>> {
-    tx.prepare("SELECT draft FROM schedule_outbox")?.query_map([], |row| row.get(0))?.collect()
+/// Mails that left, but whose own copy is not in the sent folder yet.
+pub fn all_sent(tx: &Transaction<'_>) -> Result<Vec<DraftId>> {
+    tx.prepare("SELECT draft FROM schedule_outbox WHERE state = 'sent'")?.query_map([], |row| row.get(0))?.collect()
 }
 
-/// Mails that left, but whose own copy is not in the sent folder yet, with the time they left.
-pub fn sent(tx: &Transaction<'_>) -> Result<Vec<(DraftId, i64)>> {
-    tx.prepare("SELECT draft, tried_at FROM schedule_outbox WHERE state = 'sent'")?
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
-        .collect()
+pub fn sent(tx: &Transaction<'_>, id: DraftId) -> Result<Option<Sent>> {
+    tx.query_row("SELECT tried_at, message_id, filed FROM schedule_outbox WHERE draft = ?1 AND state = 'sent'", [id], |row| {
+        Ok(Sent { time: row.get(0)?, message_id: row.get(1)?, filed: row.get(2)? })
+    })
+    .optional()
 }
 
 /// Without mails that leave right away and have no trouble. The person thinks of them as sent.

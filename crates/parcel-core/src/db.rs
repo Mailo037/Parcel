@@ -65,21 +65,38 @@ impl Db {
         F: FnOnce(&rusqlite::Transaction<'_>) -> rusqlite::Result<T> + Send + 'static,
     {
         let db = self.clone();
-        tokio::task::spawn_blocking(move || {
+        tokio::task::spawn_blocking(move || transact(&mut db.lock(), work)).await.map_err(ApiError::internal)?
+    }
+
+    /// Like [`Db::run`], but the change is on the disk when this returns. Otherwise a power cut can take
+    /// back the last seconds. It is slower, so it is only for what must never happen twice.
+    pub async fn run_synced<T, F>(&self, work: F) -> ApiResult<T>
+    where
+        T: Send + 'static,
+        F: FnOnce(&rusqlite::Transaction<'_>) -> rusqlite::Result<T> + Send + 'static,
+    {
+        let db = self.clone();
+        let run = move || {
             let mut conn = db.lock();
-            let tx = conn.transaction().map_err(ApiError::storage)?;
-            let value = work(&tx).map_err(ApiError::storage)?;
-            tx.commit().map_err(ApiError::storage)?;
-            Ok(value)
-        })
-        .await
-        .map_err(ApiError::internal)?
+            conn.pragma_update(None, "synchronous", "FULL").map_err(ApiError::storage)?;
+            let result = transact(&mut conn, work);
+            conn.pragma_update(None, "synchronous", "NORMAL").map_err(ApiError::storage)?;
+            result
+        };
+        tokio::task::spawn_blocking(run).await.map_err(ApiError::internal)?
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Connection> {
         // A panic inside `work` drops the transaction, which rolls it back, so the connection is fine.
         self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
+}
+
+fn transact<T>(conn: &mut Connection, work: impl FnOnce(&rusqlite::Transaction<'_>) -> rusqlite::Result<T>) -> ApiResult<T> {
+    let tx = conn.transaction().map_err(ApiError::storage)?;
+    let value = work(&tx).map_err(ApiError::storage)?;
+    tx.commit().map_err(ApiError::storage)?;
+    Ok(value)
 }
 
 #[cfg(test)]
@@ -96,6 +113,14 @@ mod tests {
         let sum: i64 = db.run(|tx| tx.query_row("SELECT sum(a) FROM t", [], |row| row.get(0))).await.unwrap();
         assert_eq!(sum, 3);
         assert!(db.migrate("test", &first).is_err(), "older code must not touch newer data");
+    }
+
+    #[tokio::test]
+    async fn only_important_changes_wait_for_the_disk() {
+        let db = Db::in_memory().unwrap();
+        let level = |tx: &rusqlite::Transaction<'_>| tx.query_row("PRAGMA synchronous", [], |row| row.get::<_, i64>(0));
+        assert_eq!(db.run_synced(level).await.unwrap(), 2);
+        assert_eq!(db.run(level).await.unwrap(), 1);
     }
 
     #[tokio::test]

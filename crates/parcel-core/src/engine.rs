@@ -143,7 +143,11 @@ impl Engine {
             .iter()
             .find(|feature| feature.name() == name)
             .ok_or_else(|| ApiError::not_found(format!("no such feature: {name}")))?;
-        let result = feature.call(method, call.params).await;
+        // In a task of its own, so that it runs to its end even if nobody waits for the answer any more,
+        // for example because the browser was closed right after "Send".
+        let (feature, method, params) = (feature.clone(), method.to_owned(), call.params);
+        let work = tokio::spawn(async move { feature.call(&method, params).await });
+        let result = work.await.unwrap_or_else(|error| Err(ApiError::internal(error)));
         if let Err(error) = &result {
             tracing::warn!(method = %call.method, %error, "call failed");
         }

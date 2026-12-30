@@ -171,6 +171,10 @@ async fn without_a_connection_a_mail_waits_for_one() {
     office.schedule.catch_up().await.unwrap();
     let PlannedState::Retrying { code: ErrorCode::ServerUnreachable, next } = office.state().await else { panic!() };
     assert_eq!(office.schedule.wake_at().await.unwrap(), Some(next));
+    // Its mailbox says right after the try that the connection is back.
+    office.schedule.is_back().await.unwrap();
+    let soon_again = office.schedule.wake_at().await.unwrap().unwrap();
+    assert!((1..=20_000).contains(&(soon_again - now())), "{soon_again}");
     let mut delayed = 0;
     while let Ok(Event::Feature { data, .. }) = events.try_recv() {
         delayed += i32::from(matches!(serde_json::from_value(data).unwrap(), ScheduleEvent::Delayed { .. }));
@@ -178,7 +182,7 @@ async fn without_a_connection_a_mail_waits_for_one() {
     assert_eq!(delayed, 1, "the person has to hear that it did not leave");
 
     *office.desk.port.lock().unwrap() = port;
-    office.sql("UPDATE schedule_outbox SET tried_at = 0").await;
+    office.sql("UPDATE schedule_outbox SET tried_at = 0, try_at = try_at + 3600000").await;
     Feature::start(&*office.schedule).await.unwrap();
     tokio::time::sleep(Duration::from_millis(50)).await;
     assert_eq!(office.arrived(), 0);
@@ -245,14 +249,67 @@ async fn a_mail_that_may_have_left_is_never_repeated() {
 }
 
 #[tokio::test]
-async fn a_plan_that_was_never_written_down_is_a_draft_again() {
+async fn a_mail_is_planned_or_stays_a_draft() {
     let office = Office::new().await;
     let id = office.write("jonas@weber.example", |_| {}).await;
-    office.compose.plan(id).await.unwrap();
-    Feature::start(&*office.schedule).await.unwrap();
+    office.sql("ALTER TABLE schedule_outbox RENAME TO away").await;
+    assert_eq!(office.call::<Planned>("add", json!({ "id": id })).await.unwrap_err().code, ErrorCode::Storage);
+    office.sql("ALTER TABLE away RENAME TO schedule_outbox").await;
     assert!(ask::<Value>(&*office.compose, "close", json!({ "id": id })).await.is_ok());
     assert_eq!(office.desk.folder(FolderRole::Drafts).len(), 1);
-    office.schedule.stop().await;
+
+    office.desk.accounts.lock().unwrap().remove(0);
+    let error = office.call::<Planned>("add", json!({ "id": id })).await.unwrap_err();
+    assert_eq!(error.code, ErrorCode::SenderMissing, "it has not left, only its mailbox is gone");
+}
+
+#[tokio::test]
+async fn a_changed_mail_does_not_look_like_the_one_that_may_have_left() {
+    let office = Office::new().await;
+    *office.desk.mood.lock().unwrap() = Mood::Rude;
+    let id = office.write("jonas@weber.example", |_| {}).await;
+    for step in ["", "again", "pause"] {
+        if step == "pause" {
+            office.call::<()>("pause", json!({ "id": id })).await.unwrap();
+        }
+        office.call::<Planned>("add", json!({ "id": id })).await.unwrap();
+        office.schedule.catch_up().await.unwrap();
+    }
+    let arrived = office.desk.arrived.lock().unwrap().clone();
+    let name = |mail: usize| arrived[mail].1.lines().find(|line| line.starts_with("Message-ID")).unwrap().to_owned();
+    assert_eq!(name(0), name(1), "the same mail again");
+    assert_ne!(name(0), name(2));
+}
+
+#[tokio::test]
+async fn a_provider_may_give_a_mail_another_name() {
+    let office = Office::new().await;
+    *office.desk.mood.lock().unwrap() = Mood::Renaming;
+    let id = office.write("jonas@weber.example", |mail| mail.remind_days = Some(1)).await;
+    office.call::<Planned>("add", json!({ "id": id })).await.unwrap();
+    office.schedule.catch_up().await.unwrap();
+    office.sql("UPDATE schedule_reminders SET due_at = 1000").await;
+    let reminder = office.outbox().await.unanswered.remove(0);
+    let copy = office.desk.folder(FolderRole::Sent).remove(0);
+    assert_eq!((reminder.message_id.as_str(), reminder.mail), ("new@prod.outlook.example", Some(copy.id)));
+    assert!(String::from_utf8_lossy(&copy.raw).contains("Message-ID: <new@prod.outlook.example>"));
+}
+
+#[tokio::test]
+async fn a_wrong_clock_or_a_sudden_end_holds_nothing_back() {
+    let office = Office::new().await;
+    let id = office.write("jonas@weber.example", |_| {}).await;
+    office.call::<Planned>("add", json!({ "id": id })).await.unwrap();
+    // The clock was five hours ahead, and now it is right.
+    office.sql("UPDATE schedule_outbox SET try_at = try_at + 18000000").await;
+    office.schedule.catch_up().await.unwrap();
+    assert_eq!(office.arrived(), 1);
+
+    let id = office.write("jonas@weber.example", |_| {}).await;
+    office.call::<Planned>("add", json!({ "id": id, "at": now() + 48 * HOUR })).await.unwrap();
+    office.sql("UPDATE schedule_outbox SET state = 'sending'").await;
+    let back = office.schedule.wake_at().await.unwrap().unwrap() - now();
+    assert!((1..HOUR).contains(&back), "somebody has to look after it: {back}");
 }
 
 #[tokio::test]

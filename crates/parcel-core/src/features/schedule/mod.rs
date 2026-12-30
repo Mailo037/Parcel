@@ -18,7 +18,7 @@ use tokio::time::{sleep, timeout};
 
 use self::store::Step;
 use super::compose::desk::Desk;
-use super::compose::{Compose, now};
+use super::compose::{Compose, now, token};
 use super::{Feature, answer, read, unknown_method};
 use crate::net::smtp::Refusal;
 use crate::{Context, Platform};
@@ -33,6 +33,14 @@ const UNDO: i64 = if cfg!(test) { 1_000 } else { 8_000 };
 const SLOTS: u32 = 4;
 /// Looks at the clock at least this often, because a computer may sleep or change its time.
 const IDLE: i64 = 30_000;
+/// Rests this long after something went wrong here, for example because the disk is full.
+const TROUBLE: i64 = 5_000;
+/// Looks this often for sent mails whose own copy is missing.
+const LEFTOVERS: i64 = 5 * 60_000;
+/// A mail gets some rest after a try, also when its mailbox says that it has a connection again.
+const REST: i64 = 20_000;
+/// When the system ended Parcel while a mail was on its way, it looks after it this much later.
+const CHECK_BACK: i64 = 10 * 60_000;
 /// How long Parcel waits for mails that are on their way before it ends. Android ends it by force soon after.
 const FAREWELL: Duration = Duration::from_secs(15);
 const FAREWELL_PHONE: Duration = Duration::from_secs(7);
@@ -51,6 +59,18 @@ pub struct Schedule {
     slots: Arc<Semaphore>,
     wake: Notify,
     work: Mutex<Option<JoinHandle<()>>>,
+    /// Only one own copy at a time goes to the sent folder, so that none goes there twice.
+    filing: tokio::sync::Mutex<()>,
+}
+
+/// What happens to a mail that is taken out of the line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stop {
+    /// Somebody changes it, and it stays in the list.
+    Pause,
+    /// It is a draft again.
+    TakeBack,
+    Remove,
 }
 
 impl Schedule {
@@ -63,6 +83,7 @@ impl Schedule {
             slots: Arc::new(Semaphore::new(SLOTS as usize)),
             wake: Notify::new(),
             work: Mutex::new(None),
+            filing: tokio::sync::Mutex::new(()),
         })
     }
 
@@ -76,18 +97,18 @@ impl Schedule {
         if let Some(Step::Sending | Step::Leaving | Step::Sent) = self.context.db.run(move |tx| store::step(tx, id)).await? {
             return Err(ErrorCode::AlreadySent.into());
         }
-        let mail = self.compose.plan(id).await.map_err(|error| match error.code {
+        let put = self.compose.plan(id, move |tx, mail| {
+            let time = now();
+            let later = plan.at.filter(|at| *at > time);
+            let send_at = later.unwrap_or(time + UNDO);
+            let put = store::put(tx, id, &mail, later.is_none(), send_at)?;
+            Ok(if put { Ok((mail, send_at)) } else { Err(ErrorCode::AlreadySent.into()) })
+        });
+        let (mail, send_at) = put.await.map_err(|error| match error.code {
             // A sent mail is not here any more.
             ErrorCode::NotFound => ApiError::with(ErrorCode::AlreadySent, error),
             _ => error,
         })?;
-        let time = now();
-        let later = plan.at.filter(|at| *at > time);
-        let send_at = later.unwrap_or(time + UNDO);
-        let summary = mail.clone();
-        if !self.context.db.run(move |tx| store::put(tx, id, &summary, later.is_none(), send_at)).await? {
-            return Err(ErrorCode::AlreadySent.into());
-        }
         self.wake.notify_one();
         self.tell(ScheduleEvent::Changed);
         Ok(Planned {
@@ -114,34 +135,32 @@ impl Schedule {
     }
 
     /// Takes the mail out of the line, unless it is too late.
-    async fn stop_mail(&self, id: DraftId, pause: bool) -> ApiResult<()> {
+    async fn stop_mail(&self, id: DraftId, how: Stop) -> ApiResult<()> {
+        let token = token()?;
         let stopped = self.context.db.run(move |tx| {
             let Some(step @ (Step::Waiting | Step::Paused | Step::Failed)) = store::step(tx, id)? else { return Ok(false) };
-            if pause { store::advance(tx, id, step, Step::Paused) } else { store::remove(tx, id).map(|()| true) }
+            if how != Stop::Remove && store::is_unclear(tx, id)? {
+                Compose::rename(tx, id, &token)?;
+            }
+            match how {
+                Stop::Pause => {
+                    store::advance(tx, id, step, Step::Paused)?;
+                    Compose::pause(tx, id)?;
+                }
+                Stop::TakeBack => {
+                    store::remove(tx, id)?;
+                    Compose::free(tx, id)?;
+                }
+                Stop::Remove => {
+                    store::remove(tx, id)?;
+                    Compose::throw_away(tx, id)?;
+                }
+            }
+            Ok(true)
         });
         if !stopped.await? {
             return Err(ErrorCode::AlreadySent.into());
         }
-        Ok(())
-    }
-
-    async fn pause(&self, id: DraftId) -> ApiResult<()> {
-        self.stop_mail(id, true).await?;
-        self.compose.pause(id).await?;
-        self.tell(ScheduleEvent::Changed);
-        Ok(())
-    }
-
-    async fn take_back(&self, id: DraftId) -> ApiResult<()> {
-        self.stop_mail(id, false).await?;
-        self.compose.free(id).await?;
-        self.tell(ScheduleEvent::Changed);
-        Ok(())
-    }
-
-    async fn remove(&self, id: DraftId) -> ApiResult<()> {
-        self.stop_mail(id, false).await?;
-        self.compose.throw_away(id).await?;
         self.tell(ScheduleEvent::Changed);
         Ok(())
     }
@@ -166,19 +185,26 @@ impl Schedule {
     /// Runs as long as Parcel does.
     async fn work(self: Arc<Self>) {
         let mut events = self.context.events();
-        self.file_leftovers().await;
         let mut seen = now();
+        let mut leftovers = 0;
         loop {
+            let mut rest = 0;
             if let Err(error) = self.send_due().await {
                 tracing::warn!(%error, "the outbox could not be read");
+                rest = TROUBLE;
             }
             let time = now();
+            // The clock may have been set back.
+            if !(leftovers..leftovers + LEFTOVERS).contains(&time) {
+                self.file_leftovers().await;
+                leftovers = time;
+            }
             if let Err(error) = self.look_for_answers(seen).await {
                 tracing::warn!(%error, "answers could not be looked for");
             }
             seen = time;
             let next = self.context.db.run(move |tx| store::next(tx, time)).await.ok().flatten();
-            let pause = next.map_or(IDLE, |at| (at - now()).clamp(0, IDLE));
+            let pause = next.map_or(IDLE, |at| (at - now()).clamp(rest, IDLE));
             tokio::select! {
                 () = sleep(Duration::from_millis(pause as u64)) => {}
                 () = self.wake.notified() => {}
@@ -196,6 +222,10 @@ impl Schedule {
                     // A sync reports many changes in a row.
                     sleep(Duration::from_secs(2)).await;
                     *events = events.resubscribe();
+                    // One of the changes may have been about a connection.
+                    if let Err(error) = self.is_back().await {
+                        tracing::warn!(%error, "waiting mails could not be moved up");
+                    }
                     return;
                 }
                 Ok(Event::AccountsChanged) => {
@@ -213,23 +243,30 @@ impl Schedule {
         let accounts = self.desk.accounts().await?;
         let ready: Vec<_> =
             accounts.into_iter().filter(|account| account.state == AccountState::Ready).map(|account| account.id).collect();
-        let time = now();
         let changed = self.context.db.run(move |tx| {
-            ready.iter().try_fold(0, |sum, account| Ok(sum + store::try_again(tx, account, &NO_CONNECTION, time - 20_000, time)?))
+            ready.iter().try_fold(0, |sum, account| Ok(sum + store::try_again(tx, account, &NO_CONNECTION, REST, now())?))
         });
         Ok(changed.await? > 0)
     }
 
     /// Sends everything whose time has come. The mails are on their way when this returns, not yet there.
     async fn send_due(&self) -> ApiResult<()> {
-        for id in self.context.db.run(|tx| store::due(tx, now())).await? {
+        let due = self.context.db.run(|tx| {
+            store::mend_times(tx, now(), UNDO)?;
+            store::due(tx, now())
+        });
+        for id in due.await? {
             let slot = self.slots.clone().acquire_owned().await.map_err(ApiError::internal)?;
-            let time = now();
-            if self.context.db.run(move |tx| store::claim(tx, id, time)).await?
-                && let Some(me) = self.me.upgrade()
-            {
-                tokio::spawn(async move { me.send(id, time, slot).await });
-            }
+            let Some(me) = self.me.upgrade() else { return Ok(()) };
+            // In a task of its own: whoever waits here may be stopped, but a mail that was claimed has to go on.
+            let claim = tokio::spawn(async move {
+                let time = now();
+                if me.context.db.run(move |tx| store::claim(tx, id, time)).await? {
+                    tokio::spawn(async move { me.send(id, time, slot).await });
+                }
+                ApiResult::Ok(())
+            });
+            claim.await.map_err(ApiError::internal)??;
         }
         Ok(())
     }
@@ -244,7 +281,7 @@ impl Schedule {
     async fn send(&self, id: DraftId, time: i64, _slot: OwnedSemaphorePermit) {
         self.tell(ScheduleEvent::Changed);
         let result = match self.deliver(id, time).await {
-            Ok(unconfirmed) => self.is_sent(id, time, unconfirmed).await,
+            Ok((new_id, by_graph)) => self.is_sent(id, new_id, by_graph).await,
             Err(refusal) => self.is_refused(id, refusal).await,
         };
         if let Err(error) = result {
@@ -252,34 +289,36 @@ impl Schedule {
         }
     }
 
-    async fn deliver(&self, id: DraftId, time: i64) -> Result<bool, Refusal> {
+    /// The new Message-ID if the provider gave it one, and whether Microsoft Graph took it.
+    async fn deliver(&self, id: DraftId, time: i64) -> Result<(Option<String>, bool), Refusal> {
         let broken = |error: ApiError| Refusal { error, recipients: vec![] };
-        let (parting, unconfirmed) = self.compose.hand_over(id, time).await?;
+        let (parting, by_graph) = self.compose.hand_over(id, time).await?;
         let leaving =
-            self.context.db.run(move |tx| store::advance(tx, id, Step::Sending, Step::Leaving)).await.map_err(broken)?;
+            self.context.db.run_synced(move |tx| store::advance(tx, id, Step::Sending, Step::Leaving)).await.map_err(broken)?;
         if !leaving {
             return Err(broken(ApiError::internal("the mail is not in the outbox any more")));
         }
-        parting.finish().await?;
-        Ok(unconfirmed)
+        Ok((parting.finish().await?, by_graph))
     }
 
-    async fn is_sent(&self, id: DraftId, time: i64, unconfirmed: bool) -> ApiResult<()> {
-        let account = self.context.db.run(move |tx| {
-            store::advance(tx, id, Step::Leaving, Step::Sent)?;
+    async fn is_sent(&self, id: DraftId, new_id: Option<String>, by_graph: bool) -> ApiResult<()> {
+        let account = self.context.db.run_synced(move |tx| {
+            store::has_left(tx, id, new_id.as_deref(), by_graph)?;
             store::remember(tx, id)?;
             store::account(tx, id)
         });
-        self.tell(ScheduleEvent::Sent { id, account: account.await?, unconfirmed });
+        self.tell(ScheduleEvent::Sent { id, account: account.await?, unconfirmed: by_graph });
         self.wake.notify_one();
-        self.file(id, time).await?;
+        self.file(id).await?;
         self.tell(ScheduleEvent::Changed);
         Ok(())
     }
 
     /// The own copy goes to the sent folder, and the mail out of here.
-    async fn file(&self, id: DraftId, time: i64) -> ApiResult<()> {
-        let mail = self.compose.file_sent(id, time).await?;
+    async fn file(&self, id: DraftId) -> ApiResult<()> {
+        let _one = self.filing.lock().await;
+        let Some(sent) = self.context.db.run(move |tx| store::sent(tx, id)).await? else { return Ok(()) };
+        let mail = self.compose.file_sent(id, sent).await?;
         let done = move |tx: &rusqlite::Transaction<'_>| {
             if let Some(mail) = mail {
                 store::set_mail(tx, id, mail)?;
@@ -289,10 +328,10 @@ impl Schedule {
         self.context.db.run(done).await
     }
 
-    /// Parcel ended after a mail had left and before its copy was in the sent folder.
+    /// Mails that had left when Parcel ended, or whose copy could not be stored.
     async fn file_leftovers(&self) {
-        for (id, time) in self.context.db.run(store::sent).await.unwrap_or_default() {
-            if let Err(error) = self.file(id, time).await {
+        for id in self.context.db.run(store::all_sent).await.unwrap_or_default() {
+            if let Err(error) = self.file(id).await {
                 tracing::warn!(id, %error, "the copy of a sent mail is still missing");
             }
         }
@@ -366,9 +405,9 @@ impl Feature for Schedule {
         match method {
             "add" => answer(self.add(read(params)?).await?),
             "list" => answer(self.list(read(params)?).await?),
-            "pause" => answer(self.pause(read::<PlannedRef>(params)?.id).await?),
-            "take_back" => answer(self.take_back(read::<PlannedRef>(params)?.id).await?),
-            "remove" => answer(self.remove(read::<PlannedRef>(params)?.id).await?),
+            "pause" => answer(self.stop_mail(read::<PlannedRef>(params)?.id, Stop::Pause).await?),
+            "take_back" => answer(self.stop_mail(read::<PlannedRef>(params)?.id, Stop::TakeBack).await?),
+            "remove" => answer(self.stop_mail(read::<PlannedRef>(params)?.id, Stop::Remove).await?),
             "dismiss" => answer(self.dismiss(read::<DismissReminder>(params)?.id).await?),
             "remind" => answer(self.remind(read(params)?).await?),
             _ => Err(unknown_method(self.name(), method)),
@@ -376,11 +415,7 @@ impl Feature for Schedule {
     }
 
     async fn start(&self) -> ApiResult<()> {
-        let known = self.context.db.run(|tx| {
-            store::recover(tx, now())?;
-            store::drafts(tx)
-        });
-        self.compose.free_all_but(known.await?).await?;
+        self.context.db.run(|tx| store::recover(tx, now())).await?;
         if let Some(me) = self.me.upgrade() {
             *self.work.lock().unwrap() = Some(tokio::spawn(me.work()));
         }
@@ -416,6 +451,13 @@ impl Feature for Schedule {
     }
 
     async fn wake_at(&self) -> ApiResult<Option<i64>> {
-        self.context.db.run(|tx| store::next(tx, now())).await
+        self.context
+            .db
+            .run(|tx| {
+                let time = now();
+                let back = store::is_moving(tx)?.then_some(time + CHECK_BACK);
+                Ok([store::next(tx, time)?, back].into_iter().flatten().min())
+            })
+            .await
     }
 }

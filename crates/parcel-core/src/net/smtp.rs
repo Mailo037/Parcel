@@ -64,12 +64,16 @@ impl Parting {
     }
 
     /// Says the last word. An error with `send_unclear` means that the answer got lost and the mail may have left.
-    pub async fn finish(self) -> Result<(), Refusal> {
+    ///
+    /// Gives back the Message-ID with which the mail goes on, if the provider replaced the one inside it.
+    pub async fn finish(self) -> Result<Option<String>, Refusal> {
         match self.0 {
-            Way::Smtp(connection) => connection.finish(LAST_ANSWER_LIMIT).await?,
-            Way::Graph(mail) => mail.finish().await?,
+            Way::Smtp(connection) => Ok(connection.finish(LAST_ANSWER_LIMIT).await?.new_id()),
+            Way::Graph(mail) => {
+                mail.finish().await?;
+                Ok(None)
+            }
         }
-        Ok(())
     }
 }
 
@@ -306,7 +310,7 @@ impl Connection {
         self.write(&ready).await
     }
 
-    async fn finish(mut self, limit: Duration) -> ApiResult<()> {
+    async fn finish(mut self, limit: Duration) -> ApiResult<Answer> {
         // The server may have lost its patience in the meantime. Then nothing has been sent.
         let waiting = timeout(Duration::ZERO, self.stream.fill_buf()).await;
         match waiting.map(|read| read.map(<[u8]>::is_empty)) {
@@ -320,7 +324,7 @@ impl Connection {
         let answer = self.answer(limit).await.map_err(unclear)?;
         self.quit();
         match answer.code / 100 {
-            2 => Ok(()),
+            2 => Ok(answer),
             4 | 5 => Err(answer.refusal(Stage::Mail)),
             _ => Err(ApiError::with(ErrorCode::SendUnclear, "the last answer makes no sense")),
         }
@@ -412,6 +416,7 @@ enum Stage {
     Mail,
 }
 
+#[derive(Debug)]
 struct Answer {
     code: u16,
     /// What stands behind the code, at least one line.
@@ -432,6 +437,14 @@ impl Answer {
         let word = self.lines[0].split(' ').next().unwrap_or_default().trim_matches(|c: char| !c.is_ascii_digit());
         let is_number = |part: &str| (1..=3).contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit());
         if word.split('.').count() == 3 && word.split('.').all(is_number) { word } else { "" }
+    }
+
+    /// Outlook gives every mail a new Message-ID and says it in its last answer:
+    /// `250 2.0.0 OK <new@prod.outlook.com> [Hostname=…]`. Answers to the mail name only that one.
+    fn new_id(&self) -> Option<String> {
+        let (_, rest) = self.lines.iter().find(|line| line.contains("[Hostname="))?.split_once('<')?;
+        let (id, _) = rest.split_once('>')?;
+        (id.contains('@') && id.bytes().all(|byte| byte.is_ascii_graphic())).then(|| id.to_owned())
     }
 
     fn refusal(&self, stage: Stage) -> ApiError {
@@ -604,7 +617,11 @@ mod tests {
 
         /// Sends a small mail to one recipient.
         async fn send(&self) -> Result<(), Refusal> {
-            self.hand_over(password(), "ana@x.example", &["bo@y.example"], b"Subject: Hi\r\n\r\nHello\r\n").await?.finish().await
+            self.hand_over(password(), "ana@x.example", &["bo@y.example"], b"Subject: Hi\r\n\r\nHello\r\n")
+                .await?
+                .finish()
+                .await
+                .map(|_| ())
         }
 
         async fn talk(&mut self) -> Talk {
@@ -702,6 +719,15 @@ mod tests {
         );
         assert!(talk.sent);
         assert_eq!(talk.mail, raw);
+    }
+
+    #[test]
+    fn outlook_gives_a_mail_a_new_name() {
+        let new_id = |line: &str| Answer { code: 250, lines: vec![line.into()] }.new_id();
+        let outlook = "2.0.0 OK <AS8P0123@AS8P0123.eurprd08.prod.outlook.com> [Hostname=AS8P0123.eurprd08.prod.outlook.com]";
+        assert_eq!(new_id(outlook).as_deref(), Some("AS8P0123@AS8P0123.eurprd08.prod.outlook.com"));
+        assert_eq!(new_id("2.0.0 Ok: queued for <bo@y.example>"), None);
+        assert_eq!(new_id("2.0.0 OK <> [Hostname=a]"), None);
     }
 
     #[tokio::test]

@@ -26,6 +26,15 @@ fn text(desk: &FakeDesk, folder: FolderRole) -> Vec<String> {
     desk.folder(folder).into_iter().map(|mail| String::from_utf8(mail.raw).unwrap()).collect()
 }
 
+/// Plans a mail, and nobody writes down when it leaves.
+async fn plan(compose: &Compose, id: i64) -> ApiResult<super::Summary> {
+    compose.plan(id, |_, summary| Ok(Ok(summary))).await
+}
+
+async fn change(compose: &Compose, work: fn(&rusqlite::Transaction<'_>, i64) -> rusqlite::Result<()>, id: i64) {
+    compose.context.db.run(move |tx| work(tx, id)).await.unwrap();
+}
+
 async fn attach(compose: &Compose, id: i64, name: &str, bytes: &[u8]) -> DraftFile {
     let file: DraftFile =
         ask(compose, "attach", json!({ "id": id, "name": name, "mime": "application/pdf", "size": bytes.len() })).await.unwrap();
@@ -129,10 +138,13 @@ async fn files_have_limits() {
         assert_eq!(ask::<Value>(&*compose, "upload", piece).await.unwrap_err().code, ErrorCode::BadRequest);
     }
     ask::<()>(&*compose, "upload", json!({ "file": half.id, "offset": 0, "data": "AAAA" })).await.unwrap();
-    assert!(compose.plan(draft.id).await.is_err(), "the file is not complete");
+    assert!(plan(&compose, draft.id).await.is_err(), "the file is not complete");
     let again: Draft = ask(&*compose, "get", json!({ "id": draft.id })).await.unwrap();
     assert!(again.files.is_empty());
-    ask::<DraftFile>(&*compose, "attach", file(6 << 20)).await.unwrap();
+    let next = json!({ "file": half.id, "offset": 3, "data": "AAAA" });
+    ask::<()>(&*compose, "upload", next.clone()).await.expect("looking at a draft does not disturb whoever writes it");
+    ask::<ClosedDraft>(&*compose, "close", json!({ "id": draft.id })).await.unwrap();
+    assert_eq!(ask::<Value>(&*compose, "upload", next).await.unwrap_err().code, ErrorCode::NotFound);
 }
 
 #[tokio::test]
@@ -153,7 +165,14 @@ async fn a_draft_from_another_device_can_be_continued() {
 
 #[tokio::test]
 async fn what_was_left_open_goes_to_the_drafts_folder() {
-    let (_, desk, compose) = compose().await;
+    let (context, desk, compose) = compose().await;
+    let empty: Draft = ask(&*compose, "start", json!({})).await.unwrap();
+    compose.tidy(now()).await;
+    save(&compose, empty.id, &empty.content).await.expect("the window may still be open");
+    context.db.run(|tx| tx.execute("UPDATE compose_drafts SET changed_at = 0", [])).await.unwrap();
+    compose.tidy(now()).await;
+    assert_eq!(save(&compose, empty.id, &empty.content).await.unwrap_err().code, ErrorCode::NotFound);
+
     let draft: Draft = ask(&*compose, "start", json!({ "account": "home" })).await.unwrap();
     save(&compose, draft.id, &DraftContent { text: "Do not lose me".into(), ..draft.content }).await.unwrap();
     compose.tidy(now() - 1000).await;
@@ -168,6 +187,8 @@ async fn what_was_left_open_goes_to_the_drafts_folder() {
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
     assert!(text(&desk, FolderRole::Drafts)[0].contains("Do not lose me"));
+    let kept: Draft = ask(&*compose, "get", json!({ "id": draft.id })).await.unwrap();
+    assert_eq!(kept.content.account, "studio", "it can be sent from there");
     compose.stop().await;
 }
 
@@ -175,22 +196,22 @@ async fn what_was_left_open_goes_to_the_drafts_folder() {
 async fn a_mail_is_checked_before_it_is_planned() {
     let (_, desk, compose) = compose().await;
     let draft: Draft = ask(&*compose, "start", json!({})).await.unwrap();
-    assert_eq!(compose.plan(draft.id).await.unwrap_err().code, ErrorCode::RecipientMissing);
+    assert_eq!(plan(&compose, draft.id).await.unwrap_err().code, ErrorCode::RecipientMissing);
     let mut content = DraftContent { to: vec![person("jonas")], text: "Hi\n\nthere".into(), ..draft.content };
     save(&compose, draft.id, &content).await.unwrap();
-    assert_eq!(compose.plan(draft.id).await.unwrap_err().code, ErrorCode::RecipientInvalid);
+    assert_eq!(plan(&compose, draft.id).await.unwrap_err().code, ErrorCode::RecipientInvalid);
     content.to = vec![person("jonas@weber.example")];
     save(&compose, draft.id, &content).await.unwrap();
     ask::<ClosedDraft>(&*compose, "close", json!({ "id": draft.id })).await.unwrap();
     assert_eq!(desk.folder(FolderRole::Drafts).len(), 1);
 
-    assert_eq!(compose.plan(draft.id).await.unwrap().snippet, "Hi there");
+    assert_eq!(plan(&compose, draft.id).await.unwrap().snippet, "Hi there");
     assert!(desk.folder(FolderRole::Drafts).is_empty(), "it waits in the outbox now");
     content.text = "Too late".into();
     assert_eq!(save(&compose, draft.id, &content).await.unwrap_err().code, ErrorCode::AlreadySent);
-    compose.pause(draft.id).await.unwrap();
+    change(&compose, Compose::pause, draft.id).await;
     save(&compose, draft.id, &content).await.unwrap();
-    compose.free_all_but(vec![]).await.unwrap();
+    change(&compose, Compose::free, draft.id).await;
     assert!(ask::<ClosedDraft>(&*compose, "close", json!({ "id": draft.id })).await.unwrap().kept);
 }
 

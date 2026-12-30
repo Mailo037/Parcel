@@ -1,6 +1,6 @@
 //! The tables of the mails that are being written.
 
-use parcel_model::{Answer, DraftContent, DraftFile, DraftId, FileKind, MailId, OriginalMail};
+use parcel_model::{AccountId, Answer, DraftContent, DraftFile, DraftId, FileKind, MailId, OriginalMail};
 use rusqlite::{OptionalExtension, Result, Transaction, params};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -222,16 +222,25 @@ pub fn set_mail(tx: &Transaction<'_>, id: DraftId, mail: Option<MailId>) -> Resu
     Ok(())
 }
 
-/// The drafts folder has it now. Whatever was written in the meantime stays marked as new.
-pub fn set_kept(tx: &Transaction<'_>, id: DraftId, mail: MailId, content: &DraftContent, files: &[i64]) -> Result<()> {
-    set_mail(tx, id, Some(mail))?;
-    if let Some(row) = load(tx, id)?
+/// The drafts folder of `account` has it now, the way it looked in `seen`. Whatever was written in the meantime
+/// stays marked as new.
+pub fn set_kept(tx: &Transaction<'_>, seen: &Row, mail: MailId, account: &AccountId) -> Result<()> {
+    set_mail(tx, seen.id, Some(mail))?;
+    let numbers = |row: &Row| row.files.iter().map(|file| file.shown.id).collect::<Vec<_>>();
+    if let Some(row) = load(tx, seen.id)?
         && row.state == State::Open
-        && row.content == *content
-        && row.files.iter().map(|file| file.shown.id).eq(files.iter().copied())
+        && row.content == seen.content
+        && numbers(&row) == numbers(seen)
     {
-        tx.execute("UPDATE compose_drafts SET state = 'kept' WHERE id = ?1", [id])?;
+        let content = DraftContent { account: account.clone(), ..row.content };
+        tx.execute("UPDATE compose_drafts SET state = 'kept', content = ?2 WHERE id = ?1", params![seen.id, json(&content)])?;
     }
+    Ok(())
+}
+
+/// The mail leaves as a new one, not as a repetition of what may have left before.
+pub fn set_token(tx: &Transaction<'_>, id: DraftId, token: &str) -> Result<()> {
+    tx.execute("UPDATE compose_drafts SET token = ?2 WHERE id = ?1", params![id, token])?;
     Ok(())
 }
 
@@ -270,6 +279,12 @@ pub fn add_piece(tx: &Transaction<'_>, file: i64, start: u64, data: &[u8]) -> Re
 
 pub fn remove_file(tx: &Transaction<'_>, id: i64) -> Result<()> {
     tx.execute("DELETE FROM compose_files WHERE id = ?1", [id])?;
+    Ok(())
+}
+
+/// Files that only arrived in part. The window that was sending them is gone.
+pub fn drop_unfinished(tx: &Transaction<'_>, draft: DraftId) -> Result<()> {
+    tx.execute("DELETE FROM compose_files WHERE draft = ?1 AND received < size", [draft])?;
     Ok(())
 }
 

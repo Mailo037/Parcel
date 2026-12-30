@@ -183,7 +183,7 @@ export type EraseMail = { ids: Array<number>, };
  * Why something did not work. The interface turns the code into a sentence in the
  * person's language, so nothing in here is ever shown as it is.
  */
-export type ErrorCode = "bad_request" | "not_found" | "login_needed" | "offline" | "timeout" | "server_unknown" | "server_unreachable" | "tls_failed" | "certificate_untrusted" | "sign_in_failed" | "app_password_needed" | "imap_disabled" | "oauth_not_configured" | "oauth_failed" | "oauth_cancelled" | "bridge_not_running" | "already_connected" | "unsupported" | "recipient_missing" | "recipient_invalid" | "recipient_refused" | "too_many_recipients" | "sender_refused" | "sending_disabled" | "too_large" | "provider_busy" | "send_refused" | "send_unclear" | "already_sent" | "storage" | "internal";
+export type ErrorCode = "bad_request" | "not_found" | "login_needed" | "offline" | "timeout" | "server_unknown" | "server_unreachable" | "tls_failed" | "certificate_untrusted" | "sign_in_failed" | "app_password_needed" | "imap_disabled" | "oauth_not_configured" | "oauth_failed" | "oauth_cancelled" | "bridge_not_running" | "already_connected" | "unsupported" | "recipient_missing" | "recipient_invalid" | "recipient_refused" | "too_many_recipients" | "sender_missing" | "sender_refused" | "sending_disabled" | "too_large" | "provider_busy" | "send_refused" | "send_unclear" | "already_sent" | "storage" | "internal";
 
 /**
  * Something changed. The interface answers by asking again, so an event never carries mail content.

@@ -34,6 +34,8 @@ pub enum Mood {
     Picky,
     /// Hangs up as soon as it has the whole mail.
     Rude,
+    /// Gives every mail another Message-ID, like Outlook.
+    Renaming,
 }
 
 pub struct FakeDesk {
@@ -149,7 +151,10 @@ async fn serve(listener: TcpListener, desk: Arc<FakeDesk>) {
                         if mood == Mood::Rude {
                             return;
                         }
-                        "250 ok\r\n"
+                        match mood {
+                            Mood::Renaming => "250 2.0.0 OK <new@prod.outlook.example> [Hostname=prod.outlook.example]\r\n",
+                            _ => "250 ok\r\n",
+                        }
                     }
                     "QUIT" => "221 bye\r\n",
                     _ => "250 ok\r\n",

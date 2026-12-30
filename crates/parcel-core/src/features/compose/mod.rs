@@ -38,6 +38,8 @@ mod tests;
 const TIDY: Duration = Duration::from_secs(300);
 /// A draft that nobody touched for so long goes to the drafts folder, for example because the browser was closed.
 const FORGOTTEN: i64 = 10 * 60_000;
+/// A window in which nobody wrote anything yet can still be open much later, for example on a laptop that slept.
+const UNTOUCHED: i64 = 24 * 60 * 60_000;
 /// How long something thrown away can be brought back.
 const GONE: i64 = 60 * 60_000;
 /// The drafts folder has these too, so they do not need to stay here forever.
@@ -82,8 +84,7 @@ impl Compose {
     }
 
     async fn account(&self, id: &AccountId) -> ApiResult<Account> {
-        let accounts = self.desk.accounts().await?;
-        accounts.into_iter().find(|account| account.id == *id).ok_or_else(|| ApiError::not_found("no such mailbox"))
+        find(self.desk.accounts().await?, id)
     }
 
     async fn row(&self, id: DraftId) -> ApiResult<Row> {
@@ -93,17 +94,11 @@ impl Compose {
 
     async fn get(&self, id: DraftId) -> ApiResult<Draft> {
         let row = self.row(id).await?;
-        // Whoever opens a draft again cannot go on with a half uploaded file.
-        let (files, broken): (Vec<_>, Vec<_>) = row.files.into_iter().partition(|file| file.is_complete());
-        if !broken.is_empty() {
-            let remove =
-                move |tx: &rusqlite::Transaction<'_>| broken.iter().try_for_each(|file| store::remove_file(tx, file.shown.id));
-            self.context.db.run(remove).await?;
-        }
         Ok(Draft {
             id,
             content: row.content,
-            files: files.into_iter().map(|file| file.shown).collect(),
+            // Whoever opens a draft again cannot go on with a file that another window is sending.
+            files: row.files.into_iter().filter(|file| file.is_complete()).map(|file| file.shown).collect(),
             original: row.thread.original.map(|original| original.shown),
         })
     }
@@ -157,7 +152,11 @@ impl Compose {
 
     /// Goes on with a mail from the drafts folder.
     async fn open(&self, mail: MailId) -> ApiResult<Draft> {
-        if let Some(id) = self.context.db.run(move |tx| store::find_by_mail(tx, mail)).await? {
+        let known = self.context.db.run(move |tx| {
+            let known = store::find_by_mail(tx, mail)?;
+            known.map(|id| store::drop_unfinished(tx, id).map(|()| id)).transpose()
+        });
+        if let Some(id) = known.await? {
             return self.get(id).await;
         }
         let draft = self.desk.mail(mail).await?;
@@ -241,7 +240,7 @@ impl Compose {
         if data.is_empty() || data.len() > PIECE_LIMIT {
             return Err(ApiError::bad_request("a piece has 1 byte to 1 MB"));
         }
-        self.of_file(piece.file, move |tx, _, (size, received)| {
+        self.of_file(piece.file, move |tx, row, (size, received)| {
             let end = piece.offset.saturating_add(data.len() as u64);
             if end <= received {
                 // The answer to this piece got lost and it came again.
@@ -251,6 +250,8 @@ impl Compose {
                 return Ok(Err(ApiError::bad_request("the piece does not fit")));
             }
             store::add_piece(tx, piece.file, piece.offset, &data)?;
+            // Also shows that somebody still has the window open.
+            store::set_state(tx, row.id, edited(row.state), now())?;
             Ok(Ok(()))
         })
         .await
@@ -278,6 +279,7 @@ impl Compose {
     /// The person closed the window. An empty mail goes away, everything else into the drafts folder.
     async fn close(&self, id: DraftId) -> ApiResult<ClosedDraft> {
         let _one = self.keeping.lock().await;
+        self.context.db.run(move |tx| store::drop_unfinished(tx, id)).await?;
         let mut row = self.row(id).await?;
         match row.state {
             State::Kept => Ok(ClosedDraft { kept: true }),
@@ -286,17 +288,16 @@ impl Compose {
                 Ok(ClosedDraft { kept: false })
             }
             State::Open => {
-                let files: Vec<i64> = row.files.iter().map(|file| file.shown.id).collect();
-                let (content, old) = (row.content.clone(), row.mail);
+                let seen = row.clone();
                 // A mailbox may be gone while its drafts are still here.
                 let accounts = self.desk.accounts().await?;
-                if !accounts.iter().any(|account| account.id == content.account) {
+                if !accounts.iter().any(|account| account.id == row.content.account) {
                     row.content.account = accounts.first().ok_or_else(|| ApiError::not_found("no mailbox"))?.id.clone();
                 }
                 let account = row.content.account.clone();
                 let raw = message::build(&self.outgoing(row, now(), true).await?, Bcc::Shown)?;
-                let mail = self.desk.store(&account, FolderRole::Drafts, raw, old).await?;
-                self.context.db.run(move |tx| store::set_kept(tx, id, mail, &content, &files)).await?;
+                let mail = self.desk.store(&account, FolderRole::Drafts, raw, seen.mail).await?;
+                self.context.db.run(move |tx| store::set_kept(tx, &seen, mail, &account)).await?;
                 Ok(ClosedDraft { kept: true })
             }
             _ => Err(ApiError::bad_request("a planned mail is not a draft")),
@@ -338,21 +339,15 @@ impl Compose {
         })
     }
 
-    /// Notes that the mail is planned and takes the copy out of the drafts folder.
-    async fn leave_drafts(&self, id: DraftId) -> ApiResult<()> {
-        let _one = self.keeping.lock().await;
-        let mail = self.context.db.run(move |tx| {
-            let mail = store::load(tx, id)?.and_then(|row| row.mail);
-            store::set_state(tx, id, State::Planned, now())?;
-            store::set_mail(tx, id, None)?;
-            Ok(mail)
-        });
-        if let Some(mail) = mail.await?
-            && let Err(error) = self.desk.erase(mail).await
-        {
-            tracing::warn!(%error, "an old draft stays in the drafts folder");
+    /// Takes the copy of a planned mail out of the drafts folder.
+    async fn leave_drafts(&self, id: DraftId, mail: MailId) {
+        let done = match self.desk.erase(mail).await {
+            Ok(()) => self.context.db.run(move |tx| store::set_mail(tx, id, None)).await,
+            Err(error) => Err(error),
+        };
+        if let Err(error) = done {
+            tracing::warn!(%error, "an old draft stays in the drafts folder until the mail has left");
         }
-        Ok(())
     }
 
     async fn people(&self, words: &str) -> ApiResult<Vec<Person>> {
@@ -371,7 +366,16 @@ impl Compose {
                     store::delete(tx, id)?;
                 }
             }
-            store::in_state(tx, State::Open, forgotten)
+            let old = store::in_state(tx, State::Open, time - UNTOUCHED)?;
+            let mut written = vec![];
+            for id in store::in_state(tx, State::Open, forgotten)? {
+                if !store::load(tx, id)?.is_some_and(|row| row.is_untouched()) {
+                    written.push(id);
+                } else if old.contains(&id) {
+                    store::delete(tx, id)?;
+                }
+            }
+            Ok(written)
         });
         match found.await {
             Ok(ids) => {
@@ -388,72 +392,60 @@ impl Compose {
 
 /// For `schedule`.
 impl Compose {
-    /// The mail is finished: checks it and takes it out of the drafts folder.
-    pub async fn plan(&self, id: DraftId) -> ApiResult<Summary> {
-        let row = self.context.db.run(move |tx| store::load(tx, id)).await?;
-        let row = row.ok_or_else(|| ApiError::not_found(format!("no such draft: {id}")))?;
-        let content = &row.content;
-        if content.to.is_empty() && content.cc.is_empty() && content.bcc.is_empty() {
-            return Err(ErrorCode::RecipientMissing.into());
-        }
-        for people in [&content.to, &content.cc, &content.bcc] {
-            address::clean_all(people)?;
-        }
-        if !row.files.iter().all(|file| file.is_complete()) {
-            return Err(ApiError::bad_request("a file is still on its way"));
-        }
-        let account = self.account(&content.account).await?;
-        let summary = Summary {
-            account: content.account.clone(),
-            to: [&content.to, &content.cc, &content.bcc]
-                .into_iter()
-                .find(|people| !people.is_empty())
-                .cloned()
-                .unwrap_or_default(),
-            subject: content.subject.clone(),
-            snippet: content.text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect(),
-            has_files: !row.files.is_empty(),
-            remind_days: content.remind_days.filter(|days| (1..=365).contains(days)),
-            message_id: message_id(&row.token, &address::clean(&account.address).ok_or(ErrorCode::SenderRefused)?, false),
+    /// The mail is finished: checks it, lets `put` note when it leaves, and takes it out of the drafts folder.
+    /// Whenever Parcel ends, either both know that the mail is planned or nobody does.
+    pub async fn plan<T: Send + 'static>(
+        &self,
+        id: DraftId,
+        put: impl FnOnce(&rusqlite::Transaction<'_>, Summary) -> rusqlite::Result<ApiResult<T>> + Send + 'static,
+    ) -> ApiResult<T> {
+        let accounts = self.desk.accounts().await?;
+        let _one = self.keeping.lock().await;
+        let plan = move |tx: &rusqlite::Transaction<'_>| {
+            let Some(row) = store::load(tx, id)? else {
+                return Ok(Err(ApiError::not_found(format!("no such draft: {id}"))));
+            };
+            let summary = match check(&row, accounts) {
+                Ok(summary) => summary,
+                Err(error) => return Ok(Err(error)),
+            };
+            let put = put(tx, summary)?;
+            if put.is_ok() {
+                store::set_state(tx, id, State::Planned, now())?;
+            }
+            Ok(put.map(|value| (value, row.mail)))
         };
-        self.leave_drafts(id).await?;
-        Ok(summary)
+        let (value, copy) = self.context.db.run_synced(plan).await??;
+        if let Some(mail) = copy {
+            self.leave_drafts(id, mail).await;
+        }
+        Ok(value)
     }
 
     /// Somebody opened the planned mail to change it.
-    pub async fn pause(&self, id: DraftId) -> ApiResult<()> {
-        self.set_state(id, State::Paused).await
+    pub fn pause(tx: &rusqlite::Transaction<'_>, id: DraftId) -> rusqlite::Result<()> {
+        store::drop_unfinished(tx, id)?;
+        store::set_state(tx, id, State::Paused, now())
     }
 
     /// The mail is a draft again.
-    pub async fn free(&self, id: DraftId) -> ApiResult<()> {
-        self.set_state(id, State::Open).await
+    pub fn free(tx: &rusqlite::Transaction<'_>, id: DraftId) -> rusqlite::Result<()> {
+        store::set_state(tx, id, State::Open, now())
     }
 
     /// Thrown away, but [`Compose::plan`] brings it back for a while.
-    pub async fn throw_away(&self, id: DraftId) -> ApiResult<()> {
-        self.set_state(id, State::Gone).await
+    pub fn throw_away(tx: &rusqlite::Transaction<'_>, id: DraftId) -> rusqlite::Result<()> {
+        store::set_state(tx, id, State::Gone, now())
     }
 
-    async fn set_state(&self, id: DraftId, state: State) -> ApiResult<()> {
-        self.context.db.run(move |tx| store::set_state(tx, id, state, now())).await
-    }
-
-    /// Planned mails of which `schedule` knows nothing, because Parcel ended at a bad moment, become drafts again.
-    pub async fn free_all_but(&self, known: Vec<DraftId>) -> ApiResult<()> {
-        let free = move |tx: &rusqlite::Transaction<'_>| {
-            for state in [State::Planned, State::Paused] {
-                for id in store::in_state(tx, state, i64::MAX)?.into_iter().filter(|id| !known.contains(id)) {
-                    store::set_state(tx, id, State::Open, now())?;
-                }
-            }
-            Ok(())
-        };
-        self.context.db.run(free).await
+    /// Nobody knows whether the mail has left, and now it changes. With its old Message-ID the provider could take
+    /// the new version for the old one and drop it.
+    pub fn rename(tx: &rusqlite::Transaction<'_>, id: DraftId, token: &str) -> rusqlite::Result<()> {
+        store::set_token(tx, id, token)
     }
 
     /// Hands the mail to the provider, except for the last word. True when Microsoft Graph takes it,
-    /// which says nothing about a delivery.
+    /// which says nothing about a delivery and puts the own copy into the sent folder by itself.
     pub async fn hand_over(&self, id: DraftId, date: i64) -> Result<(Parting, bool), Refusal> {
         let refused = |error: ApiError| Refusal { error, recipients: vec![] };
         let row = self.row(id).await.map_err(refused)?;
@@ -483,20 +475,67 @@ impl Compose {
         }
     }
 
-    /// The mail has left: puts the own copy into the sent folder and forgets the draft.
-    pub async fn file_sent(&self, id: DraftId, date: i64) -> ApiResult<Option<MailId>> {
+    /// The mail has left: puts the own copy into the sent folder, unless the provider does that, and forgets the draft.
+    pub async fn file_sent(&self, id: DraftId, sent: Sent) -> ApiResult<Option<MailId>> {
         let Some(row) = self.context.db.run(move |tx| store::load(tx, id)).await? else { return Ok(None) };
-        let (account, answers) = (row.content.account.clone(), row.thread.answers());
-        let raw = message::build(&self.outgoing(row, date, false).await?, Bcc::Shown)?;
-        let mail = self.desk.store(&account, FolderRole::Sent, raw, None).await?;
+        let (draft, answers) = (row.mail, row.thread.answers());
+        let mut copy = None;
+        if !sent.filed {
+            let account = row.content.account.clone();
+            let mail = Outgoing { message_id: sent.message_id, ..self.outgoing(row, sent.time, false).await? };
+            copy = Some(self.desk.store(&account, FolderRole::Sent, message::build(&mail, Bcc::Shown)?, None).await?);
+        }
+        if let Some(mail) = draft {
+            self.leave_drafts(id, mail).await;
+        }
         self.context.db.run(move |tx| store::delete(tx, id)).await?;
         if let Some(original) = answers
             && let Err(error) = self.desk.mark_answered(original).await
         {
             tracing::warn!(%error, "a mail could not be marked as answered");
         }
-        Ok(Some(mail))
+        Ok(copy)
     }
+}
+
+/// How a mail left.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sent {
+    pub time: i64,
+    /// The one that the recipients see.
+    pub message_id: String,
+    /// The provider puts the own copy into the sent folder.
+    pub filed: bool,
+}
+
+fn find(accounts: Vec<Account>, id: &AccountId) -> ApiResult<Account> {
+    accounts.into_iter().find(|account| account.id == *id).ok_or_else(|| ErrorCode::SenderMissing.into())
+}
+
+/// Whether the mail can leave like this.
+fn check(row: &Row, accounts: Vec<Account>) -> ApiResult<Summary> {
+    let content = &row.content;
+    if content.to.is_empty() && content.cc.is_empty() && content.bcc.is_empty() {
+        return Err(ErrorCode::RecipientMissing.into());
+    }
+    for people in [&content.to, &content.cc, &content.bcc] {
+        address::clean_all(people)?;
+    }
+    if !row.files.iter().all(|file| file.is_complete()) {
+        return Err(ApiError::bad_request("a file is still on its way"));
+    }
+    let account = find(accounts, &content.account)?;
+    let from = address::clean(&account.address).ok_or(ErrorCode::SenderRefused)?;
+    let to = [&content.to, &content.cc, &content.bcc].into_iter().find(|people| !people.is_empty());
+    Ok(Summary {
+        account: account.id,
+        to: to.cloned().unwrap_or_default(),
+        subject: content.subject.clone(),
+        snippet: content.text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect(),
+        has_files: !row.files.is_empty(),
+        remind_days: content.remind_days.filter(|days| (1..=365).contains(days)),
+        message_id: message_id(&row.token, &from, false),
+    })
 }
 
 async fn give(access: &Access, letter: Letter<'_>) -> Result<Parting, Refusal> {
@@ -508,7 +547,8 @@ fn edited(state: State) -> State {
     if state == State::Kept { State::Open } else { state }
 }
 
-fn token() -> ApiResult<String> {
+/// The random part of a Message-ID.
+pub fn token() -> ApiResult<String> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(ApiError::internal)?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())

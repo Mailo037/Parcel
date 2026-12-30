@@ -51,6 +51,8 @@ pub enum ErrorCode {
     RecipientRefused,
     /// The provider does not send one mail to so many people.
     TooManyRecipients,
+    /// The mailbox that the mail leaves from is not connected any more.
+    SenderMissing,
     /// The provider does not let this mailbox send with this address.
     SenderRefused,
     /// The provider does not let other apps send from this mailbox.
