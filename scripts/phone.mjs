@@ -241,12 +241,13 @@ shell("cmd uimode night yes");
 await expect("follows the dark theme", (now) => now.theme === "dark");
 picture("dark");
 shell("settings put system user_rotation 1");
-await expect("turns without starting again", (now) => now.layout === "desktop" && now.width > now.height);
+const sides = (now) => parseFloat(now.left) + parseFloat(now.right);
+await expect("turns without starting again", (now) => now.layout === "desktop" && now.width > now.height && sides(now) > 10);
 picture("landscape");
 await reachable("landscape");
 shell("settings put system user_rotation 0");
 shell("cmd uimode night no");
-await expect("turns back", (now) => now.layout === "phone" && now.theme === "light");
+await expect("turns back", (now) => now.layout === "phone" && now.theme === "light" && sides(now) === 0);
 back();
 check("back leaves the app", Boolean(await until(() => !inFront())));
 
@@ -290,6 +291,7 @@ async function leaveAndEnd() {
     return !running();
   }, 15);
   check("Android ended the process", !running());
+  if (running()) console.log(quiet(() => shell(`dumpsys activity processes ${APP} | grep -iE 'adj|state|reason' | head -20`)));
 }
 
 // Without a window
