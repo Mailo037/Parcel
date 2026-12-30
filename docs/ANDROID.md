@@ -14,7 +14,7 @@ The interface and the mail engine are the same as everywhere. This page is about
 
 ## Passwords
 
-`VaultKey.kt` makes a random key for the vault of the engine and stores it in a file that only a key from the Android Keystore can open. That second key never leaves the Keystore. It also works while the phone is locked, because mail has to arrive then too. If the key is lost for good, Parcel starts with an empty vault and every mailbox asks for its password again. Backups of Android leave everything out.
+`VaultKey.kt` makes a random key for the vault of the engine and stores it in a file that only a key from the Android Keystore can open. That second key never leaves the Keystore. It also works while the phone is locked, because mail has to arrive then too. If that key is lost for good, Parcel starts with an empty vault and every mailbox asks for its password again. If the Keystore only does not answer, Parcel asks the person to try again and keeps everything. Backups of Android leave everything out.
 
 ## While Parcel is closed
 
@@ -22,6 +22,7 @@ Android stops the app soon after the person leaves it. There is no server of Par
 
 - `CatchUp.kt` runs about every 15 minutes, the shortest time Android allows. It starts the engine without a window and calls `Engine::catch_up`, which fetches new mail and sends what is due.
 - For planned mail an alarm wakes Parcel in between, at `Engine::wake_at`. It rings on the minute when the person allows "Alarms and reminders". Otherwise Android may let it wait for up to an hour. The settings of Parcel show a button for it.
+- Before Android 12, planned mail waits for the next time the phone wakes up when it has been lying still for long.
 - A phone that is used rarely, or a maker that saves battery harder, can make both later.
 
 `ndk_context`, plugins and everything else from Tauri do not exist in such a run. A feature that works in `catch_up` must not need them.
@@ -29,6 +30,10 @@ Android stops the app soon after the person leaves it. There is no server of Par
 ## Notifications
 
 Each mailbox has its own channel, so the person can choose its sound or mute it in Android. The lock screen shows only "New mail" when the phone hides private content. A tap opens the mail. There are none while Parcel is in front.
+
+## Servers at home
+
+From Android 17 on, an app needs a permission before it may reach a server in the home network. Call `host().phone?.askLocalNetwork()` before the first connection to such an address.
 
 ## Bars and the keyboard
 
@@ -38,4 +43,4 @@ The symbols in the status bar are light on the phone, because the head is blue. 
 
 ## Trying it
 
-`node scripts/phone.mjs <apk>` installs the debug app on the phone or emulator that `adb` sees, tries everything on this page that works without a mailbox, and takes pictures. The job `Android` on GitHub does the same and keeps the app for download.
+`node scripts/phone.mjs <apk>` **removes an installed Parcel with all its data**, installs the debug app on the phone or emulator that `adb` sees, tries everything on this page that works without a mailbox, and takes pictures. The job `Android` on GitHub does the same and keeps the app for download. When Android refuses to install a newer debug app over an older one, remove the old one first, because the two have different keys.

@@ -6,8 +6,8 @@ object Native {
     System.loadLibrary("parcel_app")
   }
 
-  /** Says where the data lies and which key opens the vault. [fresh] means that an older vault is lost. */
-  external fun unlock(folder: String, key: String, fresh: Boolean)
+  /** Says where the data lies and which key opens the vault. */
+  external fun unlock(folder: String, key: String)
 
   /** Fetches new mail and sends planned mail. Blocks until that is done. Empty when it could not even start. */
   external fun catchUp(): String

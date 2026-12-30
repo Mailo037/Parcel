@@ -11,6 +11,7 @@ fn main() {
             "tapped",
             "allowed",
             "ask_notifications",
+            "ask_local_network",
             "open_settings",
             "register_listener",
             "remove_listener",

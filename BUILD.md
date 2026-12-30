@@ -44,15 +44,15 @@ The server only answers this computer until it has a login.
 
 ## Checks
 
-| Command                      | What it checks                                                                               |
-| ---------------------------- | -------------------------------------------------------------------------------------------- |
-| `npm run check`              | Types and Svelte warnings                                                                    |
-| `npm run lint`               | Formatting, complete languages, design rules                                                 |
-| `npm test`                   | Tests of the interface                                                                       |
-| `npm run shots`              | Takes pictures of the running demo in many sizes and looks, into `shots/`                    |
-| `node scripts/phone.mjs`     | Tries the debug app on a connected phone or emulator, see [docs/ANDROID.md](docs/ANDROID.md) |
-| `cargo test`                 | Tests of the engine and the server. Also writes the TypeScript types                         |
-| `cargo clippy --all-targets` | Rust warnings                                                                                |
+| Command                        | What it checks                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `npm run check`                | Types and Svelte warnings                                                                                          |
+| `npm run lint`                 | Formatting, complete languages, design rules                                                                       |
+| `npm test`                     | Tests of the interface                                                                                             |
+| `npm run shots`                | Takes pictures of the running demo in many sizes and looks, into `shots/`                                          |
+| `node scripts/phone.mjs <apk>` | Installs the debug app fresh on a connected phone or emulator and tries it, see [docs/ANDROID.md](docs/ANDROID.md) |
+| `cargo test`                   | Tests of the engine and the server. Also writes the TypeScript types                                               |
+| `cargo clippy --all-targets`   | Rust warnings                                                                                                      |
 
 `cargo test` leaves out `native`, because it needs the webview of the system. Use `cargo check -p parcel-app` for it.
 

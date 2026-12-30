@@ -5,11 +5,14 @@ import android.app.Activity
 import android.app.UiModeManager
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Log
 import android.webkit.MimeTypeMap
+import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import app.tauri.annotation.Command
 import app.tauri.annotation.Permission
@@ -23,24 +26,30 @@ import java.io.IOException
 import kotlin.concurrent.thread
 
 private const val NOTIFICATIONS = "notifications"
+private const val LOCAL_NETWORK = "local_network"
 
 /**
  * What the interface and the engine can ask of the phone. The interface calls it in `ui/src/lib/api/android.ts`,
  * the engine in `native/src/android.rs`. Everything here runs on the main thread.
  */
-@TauriPlugin(permissions = [Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = NOTIFICATIONS)])
+@TauriPlugin(
+  permissions = [
+    Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = NOTIFICATIONS),
+    Permission(strings = [Manifest.permission.ACCESS_LOCAL_NETWORK], alias = LOCAL_NETWORK),
+  ]
+)
 class PhonePlugin(activity: Activity) : Plugin(activity) {
   private val activity = activity as MainActivity
 
   /** The mail whose notification was tapped, until the interface asks for it. */
-  private var tapped: Long? = Notifications.mailOf(activity.intent)
+  private var tapped: Long? = Notifications.mailOf(activity, activity.intent)
 
   init {
     this.activity.onEdges = { trigger("edges", edges()) }
   }
 
   override fun onNewIntent(intent: Intent) {
-    tapped = Notifications.mailOf(intent) ?: return
+    tapped = Notifications.mailOf(activity, intent) ?: return
     trigger("tapped", JSObject())
   }
 
@@ -82,14 +91,15 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
   /** The interface has drawn itself. */
   @Command
   fun ready(invoke: Invoke) {
+    Log.i("Parcel", "the interface is ready")
     activity.ready = true
     invoke.resolve()
   }
 
-  /** Text for the time when no interface is there that could translate. */
+  /** Text for the time when no interface is there that could translate. See [word]. */
   @Command
   fun words(invoke: Invoke) {
-    Notifications.words(activity, invoke.getArgs().getString("newMail"))
+    notes(activity).edit { putString(WORDS, invoke.getArgs().toString()) }
     invoke.resolve()
   }
 
@@ -114,6 +124,19 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
 
   @PermissionCallback
   fun answered(invoke: Invoke) = allowed(invoke)
+
+  /** Android 17 asks before an app may reach a mail server in the home network. */
+  @Command
+  fun askLocalNetwork(invoke: Invoke) {
+    if (reachesLocalNetwork()) invoke.resolve(JSObject().put("allowed", true))
+    else requestPermissionForAlias(LOCAL_NETWORK, invoke, "answeredLocalNetwork")
+  }
+
+  @PermissionCallback
+  fun answeredLocalNetwork(invoke: Invoke) = invoke.resolve(JSObject().put("allowed", reachesLocalNetwork()))
+
+  private fun reachesLocalNetwork() = Build.VERSION.SDK_INT < 37 ||
+    activity.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
 
   /** Opens the page of Android where the person can allow something: `notifications` or `on_time`. */
   @Command

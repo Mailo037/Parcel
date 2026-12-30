@@ -1,16 +1,20 @@
 package app.parcel.mail
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
+import java.io.IOException
 import kotlin.concurrent.thread
 
 /** The window of Parcel. What it shows is in `ui`. */
@@ -36,8 +40,9 @@ class MainActivity : TauriActivity() {
   private var page: WebView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    val app = applicationContext
-    thread { VaultKey.unlock(app, window = true) }
+    unlock()
+    // Android restores a window with the intent that once started it. That tap is long over.
+    if (savedInstanceState != null) intent = Intent(this, MainActivity::class.java)
     enableEdgeToEdge()
     window.isNavigationBarContrastEnforced = false
     super.onCreate(savedInstanceState)
@@ -52,6 +57,39 @@ class MainActivity : TauriActivity() {
         return done
       }
     })
+  }
+
+  /** The engine waits for the key of the vault. The window does not, so that Android never sees it hang. */
+  private fun unlock(startOver: Boolean = false) {
+    val app = applicationContext
+    thread {
+      val done = try {
+        VaultKey.unlock(app, window = true, startOver)
+      } catch (error: IOException) {
+        Log.w("Parcel", "no key for the vault", error)
+        false
+      }
+      if (!done) runOnUiThread { askAboutKey() }
+    }
+  }
+
+  /** The Keystore may only be busy, so the person decides whether the passwords are given up. */
+  private fun askAboutKey() {
+    if (isFinishing || isDestroyed) return
+    ready = true
+    AlertDialog.Builder(this)
+      .setTitle(word(this, "lockedTitle", "Parcel can't reach your passwords"))
+      .setMessage(word(this, "lockedText", "The secure storage of this phone does not answer."))
+      .setPositiveButton(word(this, "tryAgain", "Try again")) { _, _ -> unlock() }
+      .setNegativeButton(word(this, "startOver", "Start over")) { _, _ -> unlock(startOver = true) }
+      .setCancelable(false)
+      .show()
+  }
+
+  /** A tap can wake Parcel before the plugin exists. The plugin then looks at the intent of the window. */
+  override fun onNewIntent(intent: Intent) {
+    setIntent(intent)
+    super.onNewIntent(intent)
   }
 
   /**

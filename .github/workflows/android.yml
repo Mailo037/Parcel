@@ -3,8 +3,16 @@ name: Android
 on:
   push:
     branches: [main, claude/project-thread-j8az1z]
+    paths-ignore: ["**.md", docs/**, crates/parcel-server/**, .github/workflows/check.yml]
   pull_request:
-    paths: [native/**, Cargo.lock, scripts/phone.mjs, .github/workflows/android.yml]
+    paths:
+      - native/**
+      - crates/parcel-core/**
+      - crates/parcel-model/**
+      - Cargo.*
+      - package*.json
+      - scripts/phone.mjs
+      - .github/workflows/android.yml
   workflow_dispatch:
 
 permissions:
@@ -17,6 +25,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     env:
       # Without debug info the libraries are a tenth of the size.
       CARGO_PROFILE_DEV_DEBUG: "0"
@@ -40,7 +49,8 @@ jobs:
           key: apk
           cache-on-failure: true
       - run: npm ci
-      # Android only updates an app that has the same key. This one is for test versions and worth nothing else.
+      # Android only updates an app that has the same key. This one is made up on the first run and only for test
+      # versions. When GitHub drops it from the cache, the next version needs a fresh installation.
       - uses: actions/cache@v6
         with:
           path: ~/.android/debug.keystore
@@ -60,6 +70,7 @@ jobs:
   phone:
     needs: apk
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

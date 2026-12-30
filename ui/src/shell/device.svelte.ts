@@ -7,7 +7,7 @@ import { screen } from "$lib/state/screen.svelte";
 /** What the back button does right now: close what lies on top, then go home, then nothing. */
 export function back(): (() => void) | null {
   if (layers.count > 0) return () => layers.closeTop();
-  if (place.page !== "mail" || place.folder !== "inbox") return () => place.go("inbox");
+  if ((screen.phone && place.page !== "mail") || place.folder !== "inbox") return () => place.go("inbox");
   return null;
 }
 

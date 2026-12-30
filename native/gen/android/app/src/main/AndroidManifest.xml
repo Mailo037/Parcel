@@ -5,6 +5,8 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- Planned mail goes out on the minute. The person has to allow it. -->
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+  <!-- A mail server at home. Android 17 blocks it otherwise. -->
+  <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
   <!-- The short buzz when a menu opens. -->
   <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -20,7 +22,7 @@
     <!-- A changed configuration must not start the page again, somebody may be writing a mail. -->
     <activity
       android:name=".MainActivity"
-      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|uiMode|colorMode|locale|layoutDirection|fontScale|density|fontWeightAdjustment|grammaticalGender|mcc|mnc"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|uiMode|colorMode|locale|layoutDirection|fontScale|density|fontWeightAdjustment|grammaticalGender|assetsPaths|mcc|mnc"
       android:exported="true"
       android:launchMode="singleTask"
       android:windowSoftInputMode="adjustResize">

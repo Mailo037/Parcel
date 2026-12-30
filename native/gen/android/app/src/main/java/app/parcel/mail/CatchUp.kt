@@ -38,11 +38,13 @@ class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, 
       return later()
     }
     val report = JSONObject(answer)
-    val plan = report.getJSONObject("plan")
-    Notifications.channels(applicationContext, plan.getJSONArray("mailboxes"))
+    val plan = report.optJSONObject("plan")
+    if (plan != null && !followed) {
+      Notifications.channels(applicationContext, plan.getJSONArray("mailboxes"))
+      remember(applicationContext, plan)
+      wake(applicationContext)
+    }
     Notifications.show(applicationContext, report.getJSONArray("news"))
-    remember(applicationContext, plan)
-    wake(applicationContext)
     return if (report.getBoolean("again")) later() else Result.success()
   }
 
@@ -55,10 +57,15 @@ class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, 
     private const val WAKE_AT = "wake_at"
     private const val A_MOMENT = 60_000L
 
+    /** There is a window, and it sends every new plan itself. The process ends together with it. */
+    @Volatile
+    private var followed = false
+
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
     /** Called while Parcel is open: [plan] is `Plan` from `native/src/android.rs`. */
     fun plan(context: Context, plan: JSONObject) {
+      followed = true
       val mailboxes = plan.getJSONArray("mailboxes")
       Notifications.channels(context, mailboxes)
       remember(context, plan)
@@ -79,16 +86,19 @@ class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, 
     /** The person has left Parcel. Android may stop it soon, so whatever is about to happen happens now. */
     fun left(context: Context) {
       val at = notes(context).getLong(WAKE_AT, Long.MAX_VALUE)
-      if (at < System.currentTimeMillis() + A_MOMENT) now(context) else wake(context)
+      wake(context)
+      // A run that waits already does the same work.
+      if (at < System.currentTimeMillis() + A_MOMENT) now(context, ExistingWorkPolicy.KEEP)
     }
 
-    fun now(context: Context) {
+    /** Behind a run that is busy, because that one may have looked at the planned mail already. */
+    fun now(context: Context, policy: ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE) {
       val request = OneTimeWorkRequestBuilder<CatchUp>().setConstraints(online)
       // Before Android 12 this would need a notification of its own.
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
       }
-      WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.APPEND_OR_REPLACE, request.build())
+      WorkManager.getInstance(context).enqueueUniqueWork(NOW, policy, request.build())
     }
 
     /** Android wakes Parcel on the minute. Otherwise it can take up to an hour while the phone sleeps. */

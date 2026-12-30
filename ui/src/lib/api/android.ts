@@ -45,6 +45,7 @@ export function androidPhone(): Phone {
     },
     allowed: () => run("allowed"),
     askNotifications: () => run("ask_notifications"),
+    askLocalNetwork: async () => (await run<{ allowed: boolean }>("ask_local_network")).allowed,
     openSettings: (page) => void run("open_settings", { page }).catch(failed),
   };
 }

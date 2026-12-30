@@ -39,9 +39,11 @@ async fn save_file(app: AppHandle, engine: State<'_, Engine>, mail: i64, part: u
 }
 
 /// The name comes from a stranger. Only its last part counts, and no character that a system treats specially.
+/// Characters that turn the direction of writing go too, because `x<turn>fdp.exe` looks like `xexe.pdf`.
 fn safe_name(wanted: &str) -> String {
     let last = wanted.rsplit(['/', '\\']).next().unwrap_or_default();
-    let clean: String = last.chars().filter(|c| !c.is_control() && !r#"<>:"|?*"#.contains(*c)).collect();
+    let turns = |c: char| matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let clean: String = last.chars().filter(|c| !c.is_control() && !turns(*c) && !r#"<>:"|?*"#.contains(*c)).collect();
     let clean = clean.trim_matches(['.', ' ']);
     if clean.is_empty() { "file".into() } else { clean.into() }
 }
@@ -119,6 +121,9 @@ pub fn run() {
 
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
+            #[cfg(target_os = "android")]
+            tauri::async_runtime::block_on(android::leave(&app.state::<Engine>()));
+            #[cfg(not(target_os = "android"))]
             tauri::async_runtime::block_on(app.state::<Engine>().stop());
         }
     });
@@ -131,9 +136,14 @@ mod tests {
     #[test]
     fn names_from_strangers_stay_inside_the_folder() {
         let dir = std::env::temp_dir().join("parcel-names-that-do-not-exist");
-        for (wanted, name) in
-            [("../../evil.txt", "evil.txt"), (r"C:\Windows\a.dll", "a.dll"), ("a:b?.pdf", "ab.pdf"), ("..", "file"), ("", "file")]
-        {
+        for (wanted, name) in [
+            ("../../evil.txt", "evil.txt"),
+            (r"C:\Windows\a.dll", "a.dll"),
+            ("a:b?.pdf", "ab.pdf"),
+            ("Invoice\u{202e}fdp.apk", "Invoicefdp.apk"),
+            ("..", "file"),
+            ("", "file"),
+        ] {
             assert_eq!(free_path(dir.clone(), &safe_name(wanted)), dir.join(name), "{wanted}");
         }
     }

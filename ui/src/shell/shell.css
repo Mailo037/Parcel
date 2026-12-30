@@ -418,6 +418,9 @@
   z-index: 24;
   inset-inline: var(--s2);
   top: calc(var(--sb) - 4px);
+  max-height: calc(100% - var(--sb) - var(--dock));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--s2);
   background: var(--panel);
   border-radius: var(--radius-lg);

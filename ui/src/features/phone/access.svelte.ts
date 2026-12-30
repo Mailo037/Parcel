@@ -26,7 +26,15 @@ class Access {
     });
     void this.look();
     $effect.root(() => {
-      $effect(() => phone.words({ newMail: t("phone.new_mail") }));
+      $effect(() =>
+        phone.words({
+          newMail: t("phone.new_mail"),
+          lockedTitle: t("phone.locked_title"),
+          lockedText: t("phone.locked_text"),
+          tryAgain: t("common.try_again"),
+          startOver: t("phone.start_over"),
+        }),
+      );
       // The question comes when it makes sense: there is a mailbox, and nothing else is going on.
       $effect(() => {
         if (mailboxes.all.length > 0 && layers.count === 0 && this.now?.notifications === "ask" && !localStorage.getItem(ASKED))

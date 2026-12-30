@@ -18,15 +18,17 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tauri::plugin::{PluginHandle, TauriPlugin};
-use tauri::tao::platform::android::prelude::{JClass, JNIEnv, JString, android_fn, jni};
+use tauri::tao::platform::android::prelude::{JClass, JNIEnv, JString, android_fn};
 use tauri::{AppHandle, Manager, Wry};
 use tokio::sync::Mutex;
 use tokio::sync::broadcast::error::RecvError;
 
-/// Android gives a background job ten minutes. Parcel stops long before that.
-const BACKGROUND_LIMIT: Duration = Duration::from_secs(5 * 60);
+/// Android guarantees an urgent job three minutes. What is not done by then waits for the next run.
+const BACKGROUND_LIMIT: Duration = Duration::from_secs(2 * 60);
+/// Saying goodbye to a server that does not answer must not hold anybody up.
+const GOODBYE_LIMIT: Duration = Duration::from_secs(2);
 
-android_fn!(app_parcel, mail, Native, unlock, [JString<'local>, JString<'local>, jni::sys::jboolean]);
+android_fn!(app_parcel, mail, Native, unlock, [JString<'local>, JString<'local>]);
 android_fn!(app_parcel, mail, Native, catchUp, [], JString<'local>);
 
 /// Where the data of Parcel lies and the key of its vault. Kotlin gets the key from the Android Keystore.
@@ -37,16 +39,10 @@ struct Home {
 static HOME: OnceLock<Home> = OnceLock::new();
 
 /// `Native.unlock` in Kotlin. It has to run once in every process, before anything else.
-/// `fresh` says that the key is new, so an older vault can never be opened again.
-fn unlock(mut env: JNIEnv, _: JClass, folder: JString, key: JString, fresh: jni::sys::jboolean) {
+fn unlock(mut env: JNIEnv, _: JClass, folder: JString, key: JString) {
     let mut text = |value: &JString| env.get_string(value).map(String::from).unwrap_or_default();
     let home = Home { folder: text(&folder).into(), key: text(&key) };
-    HOME.get_or_init(|| {
-        if fresh != 0 {
-            let _ = std::fs::remove_file(home.folder.join("vault"));
-        }
-        home
-    });
+    HOME.get_or_init(|| home);
 }
 
 /// The passwords. Waits until Kotlin has the key, which takes a moment on the first start.
@@ -60,6 +56,9 @@ struct Shared {
 }
 static SHARED: Mutex<Option<Shared>> = Mutex::const_new(None);
 
+/// Held during a run in the background.
+static RUN: Mutex<()> = Mutex::const_new(());
+
 /// The one engine of this process. It is opened when it does not run yet.
 pub async fn engine(config: Config, window: bool) -> ApiResult<Engine> {
     let mut shared = SHARED.lock().await;
@@ -69,6 +68,18 @@ pub async fn engine(config: Config, window: bool) -> ApiResult<Engine> {
     };
     *shared = Some(Shared { engine: engine.clone(), window: window || had_window });
     Ok(engine)
+}
+
+async fn stop(engine: &Engine) {
+    if tokio::time::timeout(GOODBYE_LIMIT, engine.stop()).await.is_err() {
+        tracing::warn!("the engine did not stop in time");
+    }
+}
+
+/// The window is closed, and Tauri ends the process with it. A background run may finish first.
+pub async fn leave(engine: &Engine) {
+    let _run = tokio::time::timeout(Duration::from_secs(5), RUN.lock()).await;
+    stop(engine).await;
 }
 
 /// `Native.catchUp` in Kotlin: does what waited while Parcel was closed. Blocks until it is done.
@@ -92,7 +103,9 @@ fn catchUp<'local>(env: JNIEnv<'local>, _: JClass<'local>) -> JString<'local> {
 #[derive(Serialize)]
 struct Report {
     news: Vec<News>,
-    plan: Plan,
+    /// Left out when the engine could not say it. The last one stays valid then.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plan: Option<Plan>,
     /// Something did not work, for example because the network went away. Android tries again soon.
     again: bool,
 }
@@ -137,9 +150,7 @@ struct Mailbox {
 }
 
 async fn catch_up() -> ApiResult<Report> {
-    static ONE_AT_A_TIME: Mutex<()> = Mutex::const_new(());
-    let _turn = ONE_AT_A_TIME.lock().await;
-
+    let _run = RUN.lock().await;
     let config = crate::config(HOME.wait().folder.clone())?;
     let engine = engine(config, false).await?;
     let mut events = engine.events();
@@ -161,22 +172,29 @@ async fn catch_up() -> ApiResult<Report> {
     while let Ok(event) = events.try_recv() {
         note(Ok(event));
     }
-    let again = !matches!(result, Ok(Ok(())));
-    if let Ok(Err(error)) = result {
+    // From here on nothing may return early. The person has to hear about mail that is here already.
+    let mut again = !matches!(result, Ok(Ok(())));
+    let mut failed = |error: ApiError| {
         tracing::warn!(%error, "not everything was caught up");
+        again = true;
+    };
+    if let Ok(Err(error)) = result {
+        failed(error);
     }
-
     let mut news = vec![];
     for (account, ids) in arrived {
-        news.extend(headlines(&engine, account, &ids).await?);
+        match headlines(&engine, account, &ids).await {
+            Ok(found) => news.extend(found),
+            Err(error) => failed(error),
+        }
     }
-    let plan = plan(&engine).await?;
+    let plan = plan(&engine).await.map_err(failed).ok();
 
     // Nobody looks at Parcel, so its connections close. An open window keeps them.
     let mut shared = SHARED.lock().await;
     if shared.as_ref().is_some_and(|shared| !shared.window) {
         *shared = None;
-        engine.stop().await;
+        stop(&engine).await;
     }
     Ok(Report { news, plan, again })
 }

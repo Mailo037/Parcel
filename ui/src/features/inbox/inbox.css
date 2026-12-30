@@ -492,7 +492,7 @@
   display: none;
 }
 [data-layout="phone"][data-density="compact"] .pletter {
-  padding: var(--s4);
+  padding-top: var(--s4);
   line-height: 1.5;
 }
 [data-layout="phone"][data-density="compact"] .pletter h1 {

@@ -43,12 +43,17 @@ export interface Phone {
   bars(look: { darkTop: boolean; darkBottom: boolean; theme: "system" | "light" | "dark" }): void;
   /** The first picture is drawn. Until then Android shows the icon of Parcel. */
   ready(): void;
-  /** Text for notifications that arrive while the interface is not there. */
-  words(words: { newMail: string }): void;
+  /** Text for the moments when the interface is not there. */
+  words(words: Record<"newMail" | "lockedTitle" | "lockedText" | "tryAgain" | "startOver", string>): void;
   /** Somebody tapped the notification of a mail, maybe before Parcel had even started. */
   onTapped(listener: (mail: number) => void): void;
   allowed(): Promise<Allowed>;
   askNotifications(): Promise<Allowed>;
+  /**
+   * Asks for the way to servers in the home network, which newer versions of Android close.
+   * Call it before the first connection to such a server. Says whether Parcel may.
+   */
+  askLocalNetwork(): Promise<boolean>;
   /** Opens the page of Android for it. */
   openSettings(page: "notifications" | "on_time"): void;
 }

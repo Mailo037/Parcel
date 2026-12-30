@@ -12,22 +12,31 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
+import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** What Kotlin has to remember while the interface is not there. */
 fun notes(context: Context): SharedPreferences = context.getSharedPreferences("phone", Context.MODE_PRIVATE)
 
+const val WORDS = "words"
+
+/** A text in the language of the person, as the interface left it here. English before its first start. */
+fun word(context: Context, key: String, english: String): String =
+  JSONObject(notes(context).getString(WORDS, null) ?: "{}").optString(key, english)
+
 /** New mail. Every mailbox has its own channel, so the person can mute it or give it a sound in Android. */
 object Notifications {
   /** More would bury everything else. The group still says that there is new mail. */
   private const val MOST_PER_MAILBOX = 8
+
+  /** Android 10 shows 25 for each app and then drops the newest without a word. All mailboxes share these. */
+  private const val MOST = 16
   private const val MAIL = "mail:"
   private const val GROUP = "mailbox:"
+  private const val STAMP = "stamp"
 
   private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
-
-  fun words(context: Context, newMail: String) = notes(context).edit { putString("new_mail", newMail) }
 
   /** `on`, `off`, or `ask` as long as Android still shows its question. */
   fun allowed(activity: MainActivity): String = when {
@@ -63,11 +72,14 @@ object Notifications {
   private fun show(context: Context, news: JSONObject) {
     val manager = manager(context)
     val channel = news.getString("account")
-    val there = manager.activeNotifications.map { it.tag }.toSet()
-    val mails = news.getJSONArray("mails").objects().take(MOST_PER_MAILBOX).filter { MAIL + it.getLong("id") !in there }
+    val most = (MOST / manager.notificationChannels.size.coerceAtLeast(1) - 1).coerceIn(1, MOST_PER_MAILBOX)
+    val old = manager.activeNotifications.filter { it.notification.channelId == channel && it.tag.orEmpty().startsWith(MAIL) }
+    val there = old.map { it.tag }.toSet()
+    val mails = news.getJSONArray("mails").objects().take(most).filter { MAIL + it.getLong("id") !in there }
     if (mails.isEmpty()) return
+    old.sortedByDescending { it.notification.`when` }.drop(most - mails.size).forEach { manager.cancel(it.tag, it.id) }
 
-    val hidden = builder(context, channel).setContentTitle(notes(context).getString("new_mail", "New mail")).build()
+    val hidden = builder(context, channel).setContentTitle(word(context, "newMail", "New mail")).build()
     fun build(change: NotificationCompat.Builder.() -> Unit): Notification = builder(context, channel)
       .setGroup(GROUP + channel)
       .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
@@ -111,13 +123,18 @@ object Notifications {
   fun clear(context: Context) = manager(context).cancelAll()
 
   private fun open(context: Context, mail: Long?): PendingIntent {
-    val intent = Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
+    val intent = Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra(STAMP, stamp(context))
     if (mail != null) intent.data = Uri.fromParts("parcel", "mail/$mail", null)
     return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   }
 
+  /** Every app can start the window of Parcel. Only the notifications of Parcel know this and can open a mail. */
+  private fun stamp(context: Context): String = notes(context).getString(STAMP, null)
+    ?: UUID.randomUUID().toString().also { notes(context).edit { putString(STAMP, it) } }
+
   /** The mail that belongs to a tapped notification. */
-  fun mailOf(intent: Intent): Long? {
+  fun mailOf(context: Context, intent: Intent): Long? {
+    if (intent.getStringExtra(STAMP) != stamp(context)) return null
     // Opened again from the list of recent apps, long after the tap.
     if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     return intent.data?.takeIf { it.scheme == "parcel" }?.schemeSpecificPart?.removePrefix("mail/")?.toLongOrNull()

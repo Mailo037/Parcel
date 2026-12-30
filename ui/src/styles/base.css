@@ -658,7 +658,9 @@ button.file:hover {
   bottom: 0;
   width: 100%;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: var(--s4) var(--s3) calc(var(--s4) + var(--edge-bottom));
+  max-height: calc(100% - var(--sb));
+  overflow-y: auto;
+  padding: var(--s4) calc(var(--s3) + var(--edge-right)) calc(var(--s4) + var(--edge-bottom)) calc(var(--s3) + var(--edge-left));
   transform: translateY(100%);
   opacity: 1;
   transition:
@@ -709,7 +711,8 @@ button.file:hover {
 [data-layout="phone"] .toast {
   z-index: 50;
   bottom: calc(84px + var(--dock));
-  width: calc(100% - 32px);
+  width: calc(100% - 32px - var(--edge-left) - var(--edge-right));
+  margin: 0 0 0 calc((var(--edge-left) - var(--edge-right)) / 2);
   max-width: none;
   min-height: 56px;
 }

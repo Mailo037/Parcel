@@ -17,8 +17,11 @@
   // The menu stays inside the window. On the phone it is a sheet and the place does not matter.
   $effect(() => {
     if (!menu.open) return;
-    left = Math.max(GAP, Math.min(menu.x, window.innerWidth - el.offsetWidth - GAP));
-    top = Math.max(GAP, Math.min(menu.y, window.innerHeight - el.offsetHeight - GAP));
+    // The padding of .app is the room for the bars of a phone.
+    const bars = getComputedStyle(el.parentElement!);
+    const gap = (side: "Top" | "Right" | "Bottom" | "Left") => GAP + (parseFloat(bars[`padding${side}`]) || 0);
+    left = Math.max(gap("Left"), Math.min(menu.x, window.innerWidth - el.offsetWidth - gap("Right")));
+    top = Math.max(gap("Top"), Math.min(menu.y, window.innerHeight - el.offsetHeight - gap("Bottom")));
     return layers.push(() => menu.close(), el);
   });
 
