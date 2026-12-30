@@ -534,10 +534,14 @@ async fn an_expired_session_is_nothing_to_tell() {
 /// show twice, and every mail is still the same one.
 #[tokio::test]
 async fn whatever_happens_everybody_agrees_in_the_end() {
-    let seeds = std::env::var("SEEDS").ok().and_then(|seeds| seeds.parse().ok()).unwrap_or(2);
-    let first = std::env::var("SEED").ok().and_then(|seed| seed.parse().ok()).unwrap_or(1);
+    let number = |name: &str| std::env::var(name).ok().and_then(|value| value.parse::<u64>().ok());
+    // These found something once. SEED=1000 SEEDS=50 tries others.
+    let mut seeds = vec![10, 95, 104, 116, 207];
+    if let Some(first) = number("SEED") {
+        seeds = (first..first + number("SEEDS").unwrap_or(1)).collect();
+    }
     let mut runs = vec![];
-    for seed in first..first + seeds {
+    for seed in seeds {
         for abilities in ["IDLE MOVE UIDPLUS", "IDLE MOVE", "IDLE UIDPLUS", "IDLE", "IDLE MOVE UIDPLUS X-GM-EXT-1"] {
             runs.push(chaos(seed, abilities));
         }

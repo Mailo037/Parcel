@@ -101,7 +101,7 @@ mod tests {
         let found = |words: &str| find(&tx, words, 5).unwrap();
         assert_eq!(found("ann"), [anna.clone(), shop.clone()], "one letter to somebody counts more than eight from a shop");
         for words in ["MULLER", "bar an", "a.mu", "mueller y.ex", " müller  "] {
-            assert_eq!(found(words), [anna.clone()], "{words}");
+            assert_eq!(found(words), std::slice::from_ref(&anna), "{words}");
         }
         for words in ["nna", "%", "_nna", "anna x"] {
             assert_eq!(found(words), [], "{words}");
