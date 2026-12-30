@@ -100,6 +100,7 @@
   "mail.from": "Från",
   "mail.to": "Till",
   "mail.to_line": "till {people}",
+  "mail.more_people": { "one": "{n} till", "other": "{n} till" },
   "mail.refused": "{name} godtog inte en ändring, så den ångrades",
   "mail.star": "Stjärnmärk",
   "mail.unstar": "Ta bort stjärnan",

@@ -100,6 +100,7 @@
   "mail.from": "От",
   "mail.to": "До",
   "mail.to_line": "до {people}",
+  "mail.more_people": { "one": "още {n}", "other": "още {n}" },
   "mail.refused": "{name} не прие промяна и тя беше отменена",
   "mail.star": "Добавяне на звезда",
   "mail.unstar": "Премахване на звездата",

@@ -108,6 +108,7 @@
   "mail.from": "De",
   "mail.to": "Para",
   "mail.to_line": "para {people}",
+  "mail.more_people": { "one": "mais {n}", "many": "mais {n}", "other": "mais {n}" },
   "mail.refused": "{name} não aceitou uma alteração, e ela foi desfeita",
   "mail.star": "Marcar com estrela",
   "mail.unstar": "Remover estrela",

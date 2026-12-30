@@ -108,6 +108,7 @@
   "mail.from": "De",
   "mail.to": "Per a",
   "mail.to_line": "per a {people}",
+  "mail.more_people": { "one": "{n} més", "many": "{n} més", "other": "{n} més" },
   "mail.refused": "{name} no ha acceptat un canvi i s’ha desfet",
   "mail.star": "Destaca",
   "mail.unstar": "Treu l’estrella",

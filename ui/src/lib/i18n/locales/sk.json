@@ -110,6 +110,7 @@
   "mail.from": "Od",
   "mail.to": "Komu",
   "mail.to_line": "komu: {people}",
+  "mail.more_people": { "one": "{n} ďalší", "few": "{n} ďalší", "many": "{n} ďalšieho", "other": "{n} ďalších" },
   "mail.refused": "Schránka {name} neprijala zmenu, preto bola vrátená späť",
   "mail.star": "Označiť hviezdičkou",
   "mail.unstar": "Odobrať hviezdičku",

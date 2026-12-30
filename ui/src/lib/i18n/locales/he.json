@@ -104,6 +104,7 @@
   "mail.from": "מאת",
   "mail.to": "אל",
   "mail.to_line": "אל {people}",
+  "mail.more_people": { "one": "עוד אחד", "two": "עוד שניים", "other": "עוד {n}" },
   "mail.refused": "התיבה {name} לא קיבלה שינוי, ולכן הוא בוטל",
   "mail.star": "סימון בכוכב",
   "mail.unstar": "הסרת הכוכב",

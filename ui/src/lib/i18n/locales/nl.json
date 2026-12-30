@@ -100,6 +100,7 @@
   "mail.from": "Van",
   "mail.to": "Aan",
   "mail.to_line": "aan {people}",
+  "mail.more_people": { "one": "nog {n}", "other": "nog {n}" },
   "mail.refused": "{name} heeft een wijziging niet geaccepteerd, dus die is ongedaan gemaakt",
   "mail.star": "Ster toevoegen",
   "mail.unstar": "Ster verwijderen",
