@@ -7,6 +7,9 @@ interface Layer {
   box: Element | null;
 }
 
+/** Where the keyboard starts in a new layer. */
+const first = (el: Element): HTMLElement | null =>
+  el.querySelector<HTMLElement>("[data-autofocus]") ?? el.querySelector<HTMLElement>("input:not(:disabled), button:not(:disabled)");
 const REACHABLE = "a[href], button:not(:disabled), input:not(:disabled), textarea, [tabindex='0']";
 
 /**
@@ -23,17 +26,15 @@ class Layers {
     const layer: Layer = { close, before: document.activeElement, box };
     this.#stack.push(layer);
     this.count = this.#stack.length;
-    if (el) {
-      void tick().then(() => {
-        const first =
-          el.querySelector<HTMLElement>("[data-autofocus]") ?? el.querySelector<HTMLElement>("input:not(:disabled), button:not(:disabled)");
-        first?.focus({ preventScroll: true });
-      });
-    }
+    if (el) void tick().then(() => first(el)?.focus({ preventScroll: true }));
     return () => {
       this.#stack = this.#stack.filter((other) => other !== layer);
       this.count = this.#stack.length;
-      if (layer.before instanceof HTMLElement && layer.before.isConnected) layer.before.focus({ preventScroll: true });
+      const { before } = layer;
+      const top = this.#stack.at(-1)?.box;
+      if (before instanceof HTMLElement && before.isConnected && (!top || top.contains(before))) before.focus({ preventScroll: true });
+      // The layer below opened at the same moment, so the keyboard never was in there.
+      else if (top && !top.contains(document.activeElement)) first(top)?.focus({ preventScroll: true });
     };
   }
 

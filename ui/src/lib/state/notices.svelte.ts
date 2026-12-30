@@ -51,6 +51,8 @@ class Notices {
   }
 
   undo(): void {
+    // The button of a message that fades away still takes the second half of a double click.
+    if (!this.toastOpen) return;
     this.toastOpen = false;
     this.toast.undo?.();
   }

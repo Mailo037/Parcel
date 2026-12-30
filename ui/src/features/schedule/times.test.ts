@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { languages } from "$lib/i18n";
 import { parseTime, quickChoices, whenInText, whenLabel, whenShort } from "./times";
 
 // A place where the clocks change, on every computer that runs the tests.
@@ -86,21 +87,48 @@ describe("typed times", () => {
     ["zh", "晚上8点", 20, 0],
     ["pl", "9 godz.", 9, 0],
     ["da", "kl. 9", 9, 0],
+    ["de", "um 14 Uhr 30", 14, 30],
+    ["de", "20 Uhr abends", 20, 0],
+    ["en", "8 o'clock", 8, 0],
+    ["es", "a 12:30", 12, 30],
+    ["it", "alle ore 8", 8, 0],
+    ["pl", "o godz. 8", 8, 0],
+    ["ru", "в 8 вечера", 20, 0],
+    ["tr", "saat 9", 9, 0],
+    ["ja", "20時30分", 20, 30],
+    ["ja", "午後0時30分", 12, 30],
+    ["ja", "午前0:30", 0, 30],
+    ["en", "0:30 pm", 12, 30],
   ])("in %s: %s", (code, typed, hour, minute) => expect(parseTime(typed, code)).toEqual({ hour, minute }));
 
-  it("does not guess the half of the day", () => {
-    expect(parseTime("8 dinner", "en")).toBeNull();
-    expect(parseTime("20 dinner", "en")).toEqual({ hour: 20, minute: 0 });
-  });
+  it.each([
+    ["en", ["8 dinner", "20 dinner", "half past 8", "ten to 8", "5 to 12", "eve 8", "9-12", "9/12", "8 and a half"]],
+    ["de", ["halb 8", "um halb 8", "halb 8 abends", "5 vor 12", "viertel 8", "kurz vor 8"]],
+    ["nl", ["half 8", "kwart voor 8"]],
+    ["sv", ["halv 8"]],
+    ["cs", ["půl 8"]],
+    ["hu", ["fél 8", "negyed 8"]],
+    ["pl", ["wpół do 8", "za 8"]],
+    ["ru", ["пол 8", "без 8"]],
+    ["fr", ["ce soir 8h", "20h et demie", "8 moins 10"]],
+    ["it", ["sera 8", "20 e mezza"]],
+    ["fi", ["puoli 8", "ilta 8"]],
+    ["es", ["20 y media"]],
+    ["tr", ["20 buçuk"]],
+    ["ja", ["20時半", "8時半"]],
+    ["zh", ["20点半", "差5分8点"]],
+    ["ko", ["20시 반"]],
+  ])("in %s: never guesses what %j means", (code, typed) => expect(typed.filter((one) => parseTime(one, code) !== null)).toEqual([]));
 
   it.each(["", "abc", "25:00", "24:00", "14:60", "14:3", "12345", "7:30:00"])("%s is none", (typed) =>
     expect(parseTime(typed, "en")).toBeNull(),
   );
 
-  it.each(["en", "de", "ar", "ar-EG", "fa", "bn", "hi", "ko", "zh-Hant", "es-MX", "th"])("reads its own way of writing in %s", (code) => {
-    const written = new Intl.DateTimeFormat(code, { timeStyle: "short" });
-    for (let hour = 0; hour < 24; hour += 1)
-      expect(parseTime(written.format(new Date(2027, 0, 1, hour, 5)), code)).toEqual({ hour, minute: 5 });
+  it.each([...languages.map(({ code }) => code), "ar-EG", "bn", "es-MX", "fr-CA"])("reads its own way of writing in %s", (code) => {
+    const written = [undefined, true, false].map((hour12) => new Intl.DateTimeFormat(code, { hour: "numeric", minute: "2-digit", hour12 }));
+    for (const format of [...written, new Intl.DateTimeFormat(code, { timeStyle: "short" })])
+      for (let hour = 0; hour < 24; hour += 1)
+        expect([hour, parseTime(format.format(new Date(2027, 0, 1, hour, 5)), code)]).toEqual([hour, { hour, minute: 5 }]);
   });
 });
 

@@ -7,7 +7,7 @@ import { errorText, notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
 import { addMailbox } from "$features/mailboxes";
 import { whenInText } from "$features/schedule";
-import { planMail, takeBack } from "$features/schedule/api";
+import { pauseMail, planMail, takeBack } from "$features/schedule/api";
 import { closeDraft, getDraft, openDraft, startDraft } from "./api";
 import { introOf } from "./intro";
 import { Letter, type Field } from "./letter.svelte";
@@ -27,7 +27,7 @@ class Desk {
   #fetching = false;
   #turn: Promise<void> = Promise.resolve();
   /** Mails that are being put away or sent behind the closed window. */
-  #running = 0;
+  #behind = new Map<Letter, Promise<void>>();
   /** Mails that could not be put away while another one was open. */
   #lost: Letter[] = [];
 
@@ -43,18 +43,31 @@ class Desk {
     });
   }
 
+  /** Opens a planned mail to change it. `at` is its time. */
   resume(id: number, at: number | null): void {
-    void this.#bring(async () => new Letter(await getDraft(id), at, true), true);
+    // It stops right now, because its time runs out.
+    const stopped = this.#isBehind(id) ? null : pauseMail(id);
+    stopped?.catch(() => {});
+    void this.#bring(async () => {
+      const own = await this.#own(id);
+      if (own) return own;
+      await (stopped ?? pauseMail(id));
+      return new Letter(await getDraft(id), at, true);
+    }, true);
   }
 
   goOn(mail: MailRow): void {
-    void this.#bring(async () => new Letter(await openDraft(mail.id)));
+    void this.#bring(async () => {
+      const draft = await openDraft(mail.id);
+      const isBehind = this.#isBehind(draft.id);
+      return (await this.#own(draft.id)) ?? new Letter(isBehind ? await openDraft(mail.id) : draft);
+    });
   }
 
   /** The window goes away at once, everything else happens behind it. */
   close(): void {
-    this.#leave();
-    this.#showLost();
+    // Another mail that waits for the window comes after this one, or the two would push each other aside forever.
+    void this.#leave().then((away) => away && this.#showLost());
   }
 
   send(): void {
@@ -65,7 +78,7 @@ class Desk {
 
   /** Whoever leaves the page now would lose something. */
   get unfinished(): boolean {
-    return this.#running > 0 || this.#lost.length > 0 || (this.open && this.letter?.files.busy === true);
+    return this.#behind.size > 0 || this.#lost.length > 0 || (this.open && this.letter?.files.busy === true);
   }
 
   /** Looks at the clock. A chosen time that has passed meanwhile must not become "right away" without a word. */
@@ -76,24 +89,44 @@ class Desk {
     return over;
   }
 
-  #leave(): void {
+  /** Closes the window and puts its mail away. True when that worked. */
+  async #leave(): Promise<boolean> {
     const { letter } = this;
-    if (!this.open || !letter) return;
+    if (!this.open || !letter) return false;
     this.open = false;
-    void this.#during(this.#putAway(letter)).catch((error: unknown) => {
+    letter.sending = false;
+    const turn = ++letter.turn;
+    try {
+      await this.#during(letter, this.#putAway(letter));
+      return letter.turn === turn;
+    } catch (error) {
+      if (letter.turn !== turn) return false;
       this.#bringBack(letter, error);
       if (letter.stuck && this.letter === letter) this.#offerWayOut(letter);
       letter.stuck = true;
-    });
+      return false;
+    }
   }
 
-  async #during(work: Promise<void>): Promise<void> {
-    this.#running += 1;
+  async #during(letter: Letter, work: Promise<void>): Promise<void> {
+    this.#behind.set(letter, work);
     try {
       await work;
     } finally {
-      this.#running -= 1;
+      if (this.#behind.get(letter) === work) this.#behind.delete(letter);
     }
+  }
+
+  #isBehind(id: number): boolean {
+    return [...this.#behind.keys()].some((letter) => letter.id === id);
+  }
+
+  /** A mail has one window only. Until the engine has the last word on it, the same letter comes back. */
+  async #own(id: number): Promise<Letter | undefined> {
+    const [letter, work] = [...this.#behind].find(([other]) => other.id === id) ?? [];
+    if (letter && !letter.final) return letter;
+    await work?.catch(() => {});
+    return this.#lost.find((other) => other.id === id);
   }
 
   /**
@@ -118,7 +151,7 @@ class Desk {
       const letter = await get();
       if (this.open && this.letter?.id === letter.id) return;
       if (this.open) {
-        this.#leave();
+        void this.#leave();
         await tick();
       }
       this.#show(letter);
@@ -131,6 +164,7 @@ class Desk {
 
   #show(letter: Letter): void {
     this.#lost = this.#lost.filter((other) => other !== letter);
+    letter.turn += 1;
     this.letter = letter;
     this.open = true;
   }
@@ -167,12 +201,28 @@ class Desk {
   }
 
   async #putAway(letter: Letter): Promise<void> {
+    const { turn } = letter;
     letter.settle();
     await letter.files.removeFailed();
     await letter.files.settled();
     const [failed] = letter.files.failed;
     if (failed) throw failed.error;
     await letter.saver.now();
+    // The person may have opened it again.
+    if (letter.turn === turn) await this.#finish(letter, () => this.#keep(letter));
+  }
+
+  async #finish(letter: Letter, work: () => Promise<void>): Promise<void> {
+    letter.final = true;
+    try {
+      await work();
+    } finally {
+      letter.final = false;
+    }
+  }
+
+  async #keep(letter: Letter): Promise<void> {
+    const hadTime = letter.planned || letter.at !== null;
     if (letter.planned) {
       const at = letter.leavesAt;
       if (at !== null) {
@@ -186,7 +236,7 @@ class Desk {
     const { kept } = await closeDraft(letter.id);
     if (!kept) return;
     notices.say(
-      t(letter.leavesAt === null ? "compose.saved" : "compose.saved_only"),
+      t(hadTime ? "compose.saved_only" : "compose.saved"),
       () => void this.#bring(async () => new Letter(await getDraft(letter.id), letter.at), true),
     );
   }
@@ -210,12 +260,21 @@ class Desk {
   async #send(letter: Letter): Promise<void> {
     letter.sending = true;
     await letter.files.settled();
+    const { sending } = letter;
     letter.sending = false;
-    // Meanwhile the window may have been closed, or the mail changed.
-    if (!this.open || this.letter !== letter || this.timeIsOver() || !this.#ready(letter)) return;
+    // Meanwhile its time may have passed, the window may have been closed, or the mail changed.
+    if (!sending || !this.open || this.letter !== letter || this.timeIsOver() || !this.#ready(letter)) return;
     this.open = false;
-    this.#showLost();
-    await this.#during(this.#plan(letter)).catch((error: unknown) => this.#bringBack(letter, error));
+    letter.turn += 1;
+    try {
+      await this.#during(
+        letter,
+        this.#finish(letter, () => this.#plan(letter)),
+      );
+      this.#showLost();
+    } catch (error) {
+      this.#bringBack(letter, error);
+    }
   }
 
   async #plan(letter: Letter): Promise<void> {

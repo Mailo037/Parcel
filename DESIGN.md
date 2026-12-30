@@ -85,6 +85,7 @@ Spacious is the default. The app remembers the choice per device.
 - People turn into tags. A wrong address turns red and keeps the mail from leaving, Parcel never guesses. The message names it, and the keyboard goes there.
 - There is no "Save". Drafts save themselves, closing says "Saved in drafts", and an empty mail leaves nothing behind.
 - The window closes at once after "Send". When something goes wrong afterwards, the mail comes back with everything in it.
+- A mail has one window only. Whoever opens it again while it is still being put away gets the same window back.
 - In a window lower than 620 px the whole mail scrolls below its buttons, which stay in sight.
 - Keys: `C` writes, `R` replies, `A` replies to all, `F` forwards, `Ctrl Enter` sends, Escape closes and keeps the draft. Outside of a text, `Ctrl Z` presses the "Undo" of the message at the bottom.
 
@@ -93,6 +94,7 @@ Spacious is the default. The app remembers the choice per device.
 - Suggestions come first: in one hour, this afternoon, this evening, tomorrow morning, Monday morning. Only the ones that make sense now are shown.
 - The button always says what happens: "Choose tomorrow, 8:00" while writing, because "Schedule" beside it sends the mail on its way, and "Schedule for tomorrow, 8:00" for a mail that is planned already.
 - A chosen time that passes while the mail is still open is forgotten with a message. The mail never leaves right away by itself.
+- A typed time with a word that Parcel does not know counts as wrong. In German "halb 8" is 7:30, so Parcel must not read an 8 there.
 - The folder "Scheduled" has groups by day. Above them stand "Needs you", for mail that could not leave, and "No reply yet".
 - An open mail shows the first three people of each line. "Show all 14 people" unfolds the rest.
 - A mail that cannot leave says why in one sentence, with what to do. Red only when it does not leave without the person.

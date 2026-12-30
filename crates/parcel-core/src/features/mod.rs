@@ -5,6 +5,7 @@
 //! Nothing else has to change.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use parcel_model::{ApiError, ApiResult};
@@ -48,6 +49,11 @@ pub trait Feature: Send + Sync {
     }
 
     async fn stop(&self) {}
+
+    /// The longest time that `stop` may take. A server that does not answer must not hold up the end of Parcel.
+    fn farewell(&self) -> Duration {
+        Duration::from_secs(4)
+    }
 
     /// Does what waited while Parcel was closed, and returns when it is finished. A phone calls this
     /// from time to time when nobody has Parcel open.

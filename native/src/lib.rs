@@ -11,15 +11,11 @@ mod window;
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
 
 use parcel_core::model::{ApiError, ApiResult, Call};
 use parcel_core::{Config, Engine, Platform};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::broadcast::error::RecvError;
-
-/// Closing the connections takes a moment. A server that does not answer must not hold up the end.
-const PATIENCE: Duration = Duration::from_secs(4);
 
 /// The name of the system as the interface knows it.
 #[tauri::command]
@@ -121,7 +117,7 @@ pub fn run() {
         if let tauri::RunEvent::Exit = event
             && let Ok(engine) = engine(app)
         {
-            let _ = tauri::async_runtime::block_on(async { tokio::time::timeout(PATIENCE, engine.stop()).await });
+            tauri::async_runtime::block_on(engine.stop());
         }
     });
 }

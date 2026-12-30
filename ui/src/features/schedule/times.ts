@@ -42,6 +42,7 @@ const bare = (words: string): string => words.replace(/[^\p{L}\p{M}]/gu, "").toL
 function hoursFor(words: string, code: string): number[] {
   const ways: Intl.DateTimeFormatOptions[] = [
     { timeStyle: "short", hour12: true },
+    { hour: "numeric", minute: "2-digit", hour12: true },
     { hour: "numeric", hour12: true, dayPeriod: "long" },
   ];
   const formats = ways.map((way) => new Intl.DateTimeFormat(code, way));
@@ -56,7 +57,7 @@ function hoursFor(words: string, code: string): number[] {
 
 /** Words that only say that this is a time: "14 h", "8 Uhr", "9 godz.", "2点30分". */
 function unitWords(code: string): Set<string> {
-  const words = ["uhr", "h", "kl", "点", "點", "分", "時", "时", "시", "분"];
+  const words = ["uhr", "h", "hrs", "oclock", "kl", "点", "點", "分", "時", "时", "시", "분"];
   for (const unit of ["hour", "minute"])
     for (const unitDisplay of ["long", "short", "narrow"] as const) {
       const format = new Intl.NumberFormat(code, { style: "unit", unit, unitDisplay });
@@ -66,42 +67,59 @@ function unitWords(code: string): Set<string> {
   return new Set(words.filter(Boolean));
 }
 
+/**
+ * Words before a time that change nothing: "at 8", "um 8", "a las 8". Any other word there makes the time unknown,
+ * because in many languages "half 8" is half past seven.
+ */
+const BEFORE = new Set(
+  (
+    "at um om à as às a al alle la las le les ore ora klo kello kl klokken klockan o godz godzinie v ve в во о об у u la saat " +
+    "pukul jam lúc στις στη στην الساعة في ساعت בשעה เวลา"
+  ).split(" "),
+);
 /** Chinese, Japanese and Korean write their units without a space. */
 const JOINED = /[\p{sc=Han}\p{sc=Hangul}]/u;
-/** "at 8", "um 8", "a las 8" */
-const SMALL_WORD = /^[\p{sc=Latin}\p{sc=Cyrillic}\p{sc=Greek}]{1,4}$/u;
+/** What stands between hours and minutes. "9-12" is something else. */
+const BETWEEN = /^[\s\p{Cf}.:,：∶]*$/u;
 
 export interface Clock {
   hour: number;
   minute: number;
 }
 
-/** What people type for a time: 14:30, 1430, 14.30, 2:30 pm, 9, 8 in the evening. Null when it is none. */
+/**
+ * What people type for a time: 14:30, 1430, 14.30, 2:30 pm, 9, 8 in the evening. Null when it is none, and also
+ * when there is a word that Parcel does not know: it could change the time.
+ */
 export function parseTime(typed: string, code = language()): Clock | null {
-  const found = /^(\D*)(\d{1,2})(?:\D{0,5}(\d{2}))?(\D*)$/.exec(plainDigits(typed));
+  const found = /^(\D*)(\d{1,2})(?:(\D{0,12})(\d{2}))?(\D*)$/.exec(plainDigits(typed));
   if (!found) return null;
-  let hour = Number(found[2]);
-  const minute = Number(found[3] ?? 0);
-  if (hour >= 1 && hour <= 12) {
-    const units = unitWords(code);
-    const joined = [...units].filter((unit) => JOINED.test(unit)).sort((a, b) => b.length - a.length);
-    const split = (text: string) =>
-      text
-        .split(/\s+/)
-        .map((word) => joined.reduce((left, unit) => left.replace(unit, ""), bare(word)))
-        .filter((word) => word && !units.has(word));
-    const [before, after] = [split(found[1]!), split(found[4]!)];
-    const rest = [...before.filter((word) => !SMALL_WORD.test(word)), ...after];
-    const hours = hoursFor([...before, ...after].join(""), code);
-    if (hours.length === 0 && rest.length > 0) hours.push(...hoursFor(rest.join(""), code));
-    // "8" with a word that Parcel does not know can be in the morning or in the evening.
-    if (hours.length === 0 && rest.length > 0) return null;
+  const [, start = "", hours = "", middle = "", minutes = "0", end = ""] = found;
+  let hour = Number(hours);
+  const minute = Number(minutes);
+  if (hour > 23 || minute > 59) return null;
+
+  const units = unitWords(code);
+  const joined = [...units].filter((unit) => JOINED.test(unit)).sort((a, b) => b.length - a.length);
+  const split = (text: string) =>
+    text
+      .split(/\s+/)
+      .map((word) => joined.reduce((left, unit) => left.replace(unit, ""), bare(word)))
+      .filter((word) => word && !units.has(word));
+  if (split(middle).length > 0 || !BETWEEN.test(middle.replace(/[\p{L}\p{M}]/gu, ""))) return null;
+  const [before, after] = [split(start), split(end)];
+  const rest = [...before.filter((word) => !BEFORE.has(word)), ...after];
+  if (rest.length === 0) return { hour, minute };
+
+  const half = [rest, [...before, ...after]].map((words) => hoursFor(words.join(""), code)).find((all) => all.length > 0);
+  if (!half) return null;
+  if (hour <= 12) {
     // "8 at night" is in the evening, although the night of this language begins at nine.
-    const away = (from: number) => Math.min(...hours.map((to) => Math.min(Math.abs(to - from), 24 - Math.abs(to - from))));
+    const away = (from: number) => Math.min(...half.map((to) => Math.min(Math.abs(to - from), 24 - Math.abs(to - from))));
     const morning = hour % 12;
-    if (hours.length > 0) hour = away(morning) <= away(morning + 12) ? morning : morning + 12;
+    hour = away(morning) <= away(morning + 12) ? morning : morning + 12;
   }
-  return hour < 24 && minute < 60 ? { hour, minute } : null;
+  return { hour, minute };
 }
 
 type Word = "yesterday" | "today" | "tomorrow" | "weekday" | "date";

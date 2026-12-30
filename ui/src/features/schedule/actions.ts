@@ -30,7 +30,7 @@ async function restore(mail: Planned): Promise<void> {
 }
 
 export function edit(mail: Planned): void {
-  safely(pauseMail(mail.id).then(() => resume(mail.id, mail.send_at > Date.now() ? mail.send_at : null)));
+  resume(mail.id, mail.send_at > Date.now() ? mail.send_at : null);
 }
 
 export function sendNow(mail: Planned): void {

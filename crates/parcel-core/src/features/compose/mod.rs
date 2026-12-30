@@ -147,7 +147,7 @@ impl Compose {
             .or_else(|| accounts.first().map(|account| account.id.clone()))
             .ok_or_else(|| ApiError::not_found("no mailbox to write from"))?;
         let files = self.fetch(&files).await?;
-        self.insert(NewDraft { state: State::Open, content, thread, mail: None, token: token()?, files }).await
+        self.insert(NewDraft { state: State::Open, content, thread, mail: None, files }).await
     }
 
     /// Goes on with a mail from the drafts folder.
@@ -176,7 +176,7 @@ impl Compose {
         };
         let thread = Thread { in_reply_to: references.last().cloned(), references, original: None };
         let files = self.fetch(&files).await?;
-        self.insert(NewDraft { state: State::Kept, content, thread, mail: Some(mail), token: token()?, files }).await
+        self.insert(NewDraft { state: State::Kept, content, thread, mail: Some(mail), files }).await
     }
 
     async fn insert(&self, draft: NewDraft) -> ApiResult<Draft> {
@@ -229,7 +229,7 @@ impl Compose {
                 return Ok(Err(ErrorCode::TooLarge.into()));
             }
             let id = store::add_file(tx, file.id, &name, &file.mime, file.size)?;
-            store::set_state(tx, file.id, edited(row.state), now())?;
+            store::save(tx, file.id, &row.content, edited(row.state), now())?;
             let kind = if file.mime.starts_with("image/") { FileKind::Image } else { FileKind::Document };
             Ok(Ok(DraftFile { id, name, mime: file.mime, size: file.size, kind }))
         })
@@ -261,7 +261,7 @@ impl Compose {
     async fn detach(&self, file: i64) -> ApiResult<()> {
         self.of_file(file, move |tx, row, _| {
             store::remove_file(tx, file)?;
-            store::set_state(tx, row.id, edited(row.state), now())?;
+            store::save(tx, row.id, &row.content, edited(row.state), now())?;
             Ok(Ok(()))
         })
         .await
@@ -412,7 +412,7 @@ impl Compose {
             };
             let put = put(tx, summary)?;
             if put.is_ok() {
-                store::set_state(tx, id, State::Planned, now())?;
+                store::set_planned(tx, id, now())?;
             }
             Ok(put.map(|value| (value, row.mail)))
         };
@@ -437,12 +437,6 @@ impl Compose {
     /// Thrown away, but [`Compose::plan`] brings it back for a while.
     pub fn throw_away(tx: &rusqlite::Transaction<'_>, id: DraftId) -> rusqlite::Result<()> {
         store::set_state(tx, id, State::Gone, now())
-    }
-
-    /// Nobody knows whether the mail has left, and now it changes. With its old Message-ID the provider could take
-    /// the new version for the old one and drop it.
-    pub fn rename(tx: &rusqlite::Transaction<'_>, id: DraftId, token: &str) -> rusqlite::Result<()> {
-        store::set_token(tx, id, token)
     }
 
     /// Hands the mail to the provider, except for the last word. True when Microsoft Graph takes it,
@@ -483,8 +477,15 @@ impl Compose {
         let mut copy = None;
         if !sent.filed {
             let account = row.content.account.clone();
-            let mail = Outgoing { message_id: sent.message_id, ..self.outgoing(row, sent.time, false).await? };
-            copy = Some(self.desk.store(&account, FolderRole::Sent, message::build(&mail, Bcc::Shown)?, None).await?);
+            match self.outgoing(row, sent.time, false).await {
+                Ok(mail) => {
+                    let raw = message::build(&Outgoing { message_id: sent.message_id, ..mail }, Bcc::Shown)?;
+                    copy = Some(self.desk.store(&account, FolderRole::Sent, raw, None).await?);
+                }
+                // Somebody removed the mailbox while the mail was on its way, and its sent folder with it.
+                Err(error) if error.code == ErrorCode::SenderMissing => {}
+                Err(error) => return Err(error),
+            }
         }
         if let Some(mail) = draft {
             self.leave_drafts(id, mail).await;
@@ -548,13 +549,6 @@ fn edited(state: State) -> State {
     if state == State::Kept { State::Open } else { state }
 }
 
-/// The random part of a Message-ID.
-pub fn token() -> ApiResult<String> {
-    let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).map_err(ApiError::internal)?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
-}
-
 /// A draft has another one than the mail that leaves, so that no provider takes the two for the same.
 fn message_id(token: &str, address: &str, draft: bool) -> String {
     let domain = address.rsplit_once('@').map_or("localhost", |(_, domain)| domain);
@@ -590,9 +584,10 @@ impl Feature for Compose {
     }
 
     async fn start(&self) -> ApiResult<()> {
-        let compose = self.me.clone();
         // Nobody can be writing yet, so everything that is open was left behind.
         let mut forgotten = now();
+        self.context.db.run(move |tx| store::mend_times(tx, forgotten)).await?;
+        let compose = self.me.clone();
         let task = tokio::spawn(async move {
             while let Some(compose) = compose.upgrade() {
                 compose.tidy(forgotten).await;

@@ -149,8 +149,8 @@ pub fn fail(tx: &Transaction<'_>, id: DraftId, code: ErrorCode, refused: &[Strin
     Ok(())
 }
 
-pub fn account(tx: &Transaction<'_>, id: DraftId) -> Result<AccountId> {
-    tx.query_row("SELECT account FROM schedule_outbox WHERE draft = ?1", [id], |row| row.get(0))
+pub fn account(tx: &Transaction<'_>, id: DraftId) -> Result<Option<AccountId>> {
+    tx.query_row("SELECT account FROM schedule_outbox WHERE draft = ?1", [id], |row| row.get(0)).optional()
 }
 
 /// Whether the person wanted it to leave right away, and how often that was tried.
@@ -190,20 +190,14 @@ pub fn try_again(tx: &Transaction<'_>, account: &AccountId, codes: &[ErrorCode],
     Ok(changed)
 }
 
-/// The provider has the mail, and maybe gave it another Message-ID.
-pub fn has_left(tx: &Transaction<'_>, id: DraftId, new_id: Option<&str>, filed: bool) -> Result<()> {
-    tx.execute(
+/// The provider has the mail, and maybe gave it another Message-ID. False when this is written down already.
+pub fn has_left(tx: &Transaction<'_>, id: DraftId, new_id: Option<&str>, filed: bool) -> Result<bool> {
+    let changed = tx.execute(
         "UPDATE schedule_outbox SET state = 'sent', message_id = coalesce(?2, message_id), filed = ?3
          WHERE draft = ?1 AND state = 'leaving'",
         params![id, new_id, filed],
     )?;
-    Ok(())
-}
-
-/// Whether nobody knows if the mail has left.
-pub fn is_unclear(tx: &Transaction<'_>, id: DraftId) -> Result<bool> {
-    let code: Option<String> = tx.query_row("SELECT code FROM schedule_outbox WHERE draft = ?1", [id], |row| row.get(0))?;
-    Ok(code == Some(json(&ErrorCode::SendUnclear)))
+    Ok(changed == 1)
 }
 
 /// Whether a mail is between two steps.

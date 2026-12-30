@@ -27,12 +27,16 @@ export class Letter {
   at = $state<number | null>(null);
   /** Cc and Bcc are open. */
   more = $state(false);
-  /** It goes out as soon as its files have arrived. */
+  /** Send was pressed. It goes out as soon as its files have arrived. */
   sending = $state(false);
   /** It waits in `schedule` and only pauses there while the window is open. */
   planned: boolean;
   /** Closing has failed before. */
   stuck = false;
+  /** Counts how often the window opened and closed. Work from an earlier time has nothing to say any more. */
+  turn = 0;
+  /** The engine is getting the last word on it, and it cannot come back before that. */
+  final = false;
   /** Where the cursor was in the text, so that it stays there when the window changes between desktop and phone. */
   caret: [number, number] | null = null;
 
@@ -65,10 +69,13 @@ export class Letter {
     this.intro ??= intro;
   }
 
-  /** Forgets a time that has passed. True when it was one. */
+  /** Forgets a time that has passed, also when the mail only waits for its files. True when it was one. */
   forgetTime(): boolean {
     const over = this.at !== null && this.leavesAt === null;
-    if (over) this.at = null;
+    if (over) {
+      this.at = null;
+      this.sending = false;
+    }
     return over;
   }
 

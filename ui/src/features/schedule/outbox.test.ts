@@ -159,10 +159,13 @@ describe("what happens to a mail", () => {
     }
   });
 
-  it("is held back before it is changed", async () => {
+  it("goes to the window with its time, unless that is over", async () => {
     const { resume } = await import("$features/compose");
     edit(mail(1));
-    await vi.waitFor(() => expect(resume).toHaveBeenCalledWith(1, SOON + 1));
-    expect(changes()).toEqual([["schedule.pause", { id: 1 }]]);
+    edit({ ...mail(1), send_at: 1000 });
+    expect(vi.mocked(resume).mock.calls).toEqual([
+      [1, SOON + 1],
+      [1, null],
+    ]);
   });
 });

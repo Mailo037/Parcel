@@ -3,22 +3,23 @@
 //! A mail that leaves right away waits a few seconds first, so that "Undo" really undoes it. When the
 //! provider cannot be reached, the mail stays here and leaves later. `store::Step` makes sure that it leaves once.
 
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use async_trait::async_trait;
 use parcel_model::{
-    AccountState, ApiError, ApiResult, DismissReminder, DraftId, ErrorCode, Event, ListOutbox, Outbox, PlanMail, Planned,
-    PlannedRef, PlannedState, RemindAt, ScheduleEvent,
+    Account, AccountId, AccountState, ApiError, ApiResult, DismissReminder, DraftId, ErrorCode, Event, ListOutbox, Outbox,
+    PlanMail, Planned, PlannedRef, PlannedState, RemindAt, ScheduleEvent,
 };
 use serde_json::Value;
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore, broadcast};
 use tokio::task::JoinHandle;
-use tokio::time::{sleep, timeout};
+use tokio::time::sleep;
 
 use self::store::Step;
 use super::compose::desk::Desk;
-use super::compose::{Compose, now, token};
+use super::compose::{Compose, now};
 use super::{Feature, answer, read, unknown_method};
 use crate::net::smtp::Refusal;
 use crate::{Context, Platform};
@@ -34,14 +35,15 @@ const SLOTS: u32 = 4;
 /// Looks at the clock at least this often, because a computer may sleep or change its time.
 const IDLE: i64 = 30_000;
 /// Rests this long after something went wrong here, for example because the disk is full.
-const TROUBLE: i64 = 5_000;
+const TROUBLE: i64 = if cfg!(test) { 50 } else { 5_000 };
 /// Looks this often for sent mails whose own copy is missing.
 const LEFTOVERS: i64 = 5 * 60_000;
 /// A mail gets some rest after a try, also when its mailbox says that it has a connection again.
 const REST: i64 = 20_000;
 /// When the system ended Parcel while a mail was on its way, it looks after it this much later.
 const CHECK_BACK: i64 = 10 * 60_000;
-/// How long Parcel waits for mails that are on their way before it ends. Android ends it by force soon after.
+/// How long Parcel waits for mails that are on their way before it ends. After the time for the phone, Android
+/// ends it by force.
 const FAREWELL: Duration = Duration::from_secs(15);
 const FAREWELL_PHONE: Duration = Duration::from_secs(7);
 /// Minutes until the next try. The last one repeats.
@@ -59,6 +61,8 @@ pub struct Schedule {
     slots: Arc<Semaphore>,
     wake: Notify,
     work: Mutex<Option<JoinHandle<()>>>,
+    /// The mailboxes that had a connection when they last said something about it.
+    reached: Mutex<HashSet<AccountId>>,
     /// Only one own copy at a time goes to the sent folder, so that none goes there twice.
     filing: tokio::sync::Mutex<()>,
 }
@@ -83,6 +87,7 @@ impl Schedule {
             slots: Arc::new(Semaphore::new(SLOTS as usize)),
             wake: Notify::new(),
             work: Mutex::new(None),
+            reached: Mutex::default(),
             filing: tokio::sync::Mutex::new(()),
         })
     }
@@ -134,14 +139,10 @@ impl Schedule {
         self.context.db.run(load).await
     }
 
-    /// Takes the mail out of the line, unless it is too late.
+    /// Takes the mail out of the line, unless it is too late. A power cut must not put it back there.
     async fn stop_mail(&self, id: DraftId, how: Stop) -> ApiResult<()> {
-        let token = token()?;
-        let stopped = self.context.db.run(move |tx| {
+        let stopped = self.context.db.run_synced(move |tx| {
             let Some(step @ (Step::Waiting | Step::Paused | Step::Failed)) = store::step(tx, id)? else { return Ok(false) };
-            if how != Stop::Remove && store::is_unclear(tx, id)? {
-                Compose::rename(tx, id, &token)?;
-            }
             match how {
                 Stop::Pause => {
                     store::advance(tx, id, step, Step::Paused)?;
@@ -239,12 +240,25 @@ impl Schedule {
         }
     }
 
+    /// Moves mails up whose mailbox has a connection again. A mailbox that had one all the time says nothing new:
+    /// some networks let people read their mail, but not send any.
     async fn is_back(&self) -> ApiResult<bool> {
         let accounts = self.desk.accounts().await?;
-        let ready: Vec<_> =
-            accounts.into_iter().filter(|account| account.state == AccountState::Ready).map(|account| account.id).collect();
+        let back: Vec<AccountId> = {
+            let mut reached = self.reached.lock().unwrap();
+            let mut is_back = |account: &Account| match account.state {
+                AccountState::Ready => reached.insert(account.id.clone()),
+                // It is only looking for new mail.
+                AccountState::Syncing => false,
+                AccountState::Offline | AccountState::SignInNeeded | AccountState::Failed { .. } => {
+                    reached.remove(&account.id);
+                    false
+                }
+            };
+            accounts.into_iter().filter(|account| is_back(account)).map(|account| account.id).collect()
+        };
         let changed = self.context.db.run(move |tx| {
-            ready.iter().try_fold(0, |sum, account| Ok(sum + store::try_again(tx, account, &NO_CONNECTION, REST, now())?))
+            back.iter().try_fold(0, |sum, account| Ok(sum + store::try_again(tx, account, &NO_CONNECTION, REST, now())?))
         });
         Ok(changed.await? > 0)
     }
@@ -280,12 +294,20 @@ impl Schedule {
 
     async fn send(&self, id: DraftId, time: i64, _slot: OwnedSemaphorePermit) {
         self.tell(ScheduleEvent::Changed);
-        let result = match self.deliver(id, time).await {
-            Ok((new_id, by_graph)) => self.is_sent(id, new_id, by_graph).await,
+        let result = self.deliver(id, time).await;
+        // Until this is written down, nobody else touches the mail. So it has to work some time, also on a full disk.
+        while let Err(error) = match &result {
+            Ok((new_id, by_graph)) => self.is_sent(id, new_id.clone(), *by_graph).await,
             Err(refusal) => self.is_refused(id, refusal).await,
-        };
-        if let Err(error) = result {
+        } {
             tracing::error!(id, %error, "the outbox could not note how a mail went");
+            sleep(Duration::from_millis(TROUBLE as u64)).await;
+        }
+        if result.is_ok() {
+            if let Err(error) = self.file(id).await {
+                tracing::warn!(id, %error, "the copy of a sent mail could not be stored yet");
+            }
+            self.tell(ScheduleEvent::Changed);
         }
     }
 
@@ -303,14 +325,15 @@ impl Schedule {
 
     async fn is_sent(&self, id: DraftId, new_id: Option<String>, by_graph: bool) -> ApiResult<()> {
         let account = self.context.db.run_synced(move |tx| {
-            store::has_left(tx, id, new_id.as_deref(), by_graph)?;
-            store::remember(tx, id)?;
+            if store::has_left(tx, id, new_id.as_deref(), by_graph)? {
+                store::remember(tx, id)?;
+            }
             store::account(tx, id)
         });
-        self.tell(ScheduleEvent::Sent { id, account: account.await?, unconfirmed: by_graph });
+        if let Some(account) = account.await? {
+            self.tell(ScheduleEvent::Sent { id, account, unconfirmed: by_graph });
+        }
         self.wake.notify_one();
-        self.file(id).await?;
-        self.tell(ScheduleEvent::Changed);
         Ok(())
     }
 
@@ -337,20 +360,18 @@ impl Schedule {
         }
     }
 
-    async fn is_refused(&self, id: DraftId, refusal: Refusal) -> ApiResult<()> {
+    async fn is_refused(&self, id: DraftId, refusal: &Refusal) -> ApiResult<()> {
         let code = refusal.error.code;
         tracing::warn!(id, error = %refusal.error, "a mail could not leave");
-        let time = now();
-        let (account, right_away, tries, again) = self
-            .context
-            .db
-            .run(move |tx| {
-                let (right_away, tries) = store::tries(tx, id)?;
-                let next = pause(code, tries).map(|pause| time + pause);
-                store::fail(tx, id, code, &refusal.recipients, next)?;
-                Ok((store::account(tx, id)?, right_away, tries, next.is_some()))
-            })
-            .await?;
+        let (time, recipients) = (now(), refusal.recipients.clone());
+        let noted = self.context.db.run(move |tx| {
+            let Some(account) = store::account(tx, id)? else { return Ok(None) };
+            let (right_away, tries) = store::tries(tx, id)?;
+            let next = pause(code, tries).map(|pause| time + pause);
+            store::fail(tx, id, code, &recipients, next)?;
+            Ok(Some((account, right_away, tries, next.is_some())))
+        });
+        let Some((account, right_away, tries, again)) = noted.await? else { return Ok(()) };
         self.tell(ScheduleEvent::Changed);
         if !again {
             self.tell(ScheduleEvent::Failed { id, account, code });
@@ -386,6 +407,8 @@ fn pause(code: ErrorCode, tries: u32) -> Option<i64> {
             code,
             // A hotel that wants a click first looks like a wrong certificate.
             ErrorCode::ProviderBusy | ErrorCode::BridgeNotRunning | ErrorCode::TlsFailed | ErrorCode::CertificateUntrusted
+            // The disk is full.
+            | ErrorCode::Storage
         );
     let pause = PAUSES.get(tries.saturating_sub(1) as usize).or(PAUSES.last())?;
     (passing && tries < MOST_TRIES).then_some(pause * 60_000)
@@ -431,12 +454,13 @@ impl Feature for Schedule {
             self.context.db.run(|tx| store::end_undo(tx, now())).await?;
             self.send_all().await
         };
-        let limit = if self.context.platform == Platform::Phone { FAREWELL_PHONE } else { FAREWELL };
-        match timeout(limit, farewell).await {
-            Ok(Ok(())) => {}
-            Ok(Err(error)) => tracing::warn!(%error, "the outbox could not be emptied"),
-            Err(_) => tracing::warn!("a mail takes too long, it goes on at the next start"),
+        if let Err(error) = farewell.await {
+            tracing::warn!(%error, "the outbox could not be emptied");
         }
+    }
+
+    fn farewell(&self) -> Duration {
+        if self.context.platform == Platform::Phone { FAREWELL_PHONE } else { FAREWELL }
     }
 
     async fn catch_up(&self) -> ApiResult<()> {

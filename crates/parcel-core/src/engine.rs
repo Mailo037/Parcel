@@ -5,6 +5,7 @@ use futures_util::future::join_all;
 use parcel_model::{ApiError, ApiResult, Call, Event};
 use serde_json::Value;
 use tokio::sync::broadcast;
+use tokio::time::timeout;
 
 use crate::features::{self, Feature};
 use crate::{Db, SecretStore};
@@ -175,7 +176,9 @@ impl Engine {
     pub async fn stop(&self) {
         // The other way round, because later features use the earlier ones until the end.
         for feature in self.features.iter().rev() {
-            feature.stop().await;
+            if timeout(feature.farewell(), feature.stop()).await.is_err() {
+                tracing::warn!(feature = feature.name(), "it takes too long to end, the rest has to wait for the next start");
+            }
         }
     }
 }

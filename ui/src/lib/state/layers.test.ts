@@ -1,0 +1,30 @@
+import { afterEach, expect, it } from "vitest";
+import { layers } from "./layers.svelte";
+
+const later = () => new Promise((done) => setTimeout(done));
+const byId = (id: string) => document.getElementById(id)!;
+
+afterEach(() => (document.body.innerHTML = ""));
+
+it("gives the keyboard back to where it was, but never to something behind another layer", async () => {
+  document.body.innerHTML = `
+    <button id="write"></button>
+    <div role="dialog" id="mail"><button id="close"></button><input id="to" data-autofocus /></div>
+    <div role="alertdialog" id="question"><button id="keep"></button></div>`;
+  byId("write").focus();
+  // Both open at the same moment, so the keyboard is still outside.
+  const closeMail = layers.push(() => {}, byId("mail"));
+  const closeQuestion = layers.push(() => {}, byId("question"));
+  await later();
+  expect(document.activeElement?.id).toBe("keep");
+  closeQuestion();
+  expect(document.activeElement?.id).toBe("to");
+
+  byId("close").focus();
+  const again = layers.push(() => {}, byId("question"));
+  await later();
+  again();
+  expect(document.activeElement?.id).toBe("close");
+  closeMail();
+  expect(document.activeElement?.id).toBe("write");
+});

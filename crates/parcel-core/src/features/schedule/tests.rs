@@ -1,7 +1,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use parcel_model::{ApiResult, Draft, DraftContent, ErrorCode, Event, FolderRole, Outbox, Planned, PlannedState, ScheduleEvent};
+use parcel_model::{
+    AccountState, ApiResult, ClosedDraft, Draft, DraftContent, ErrorCode, Event, FolderRole, Outbox, Planned, PlannedState,
+    ScheduleEvent,
+};
 use serde_json::{Value, json};
 
 use super::store::{self, Step};
@@ -175,6 +178,14 @@ async fn without_a_connection_a_mail_waits_for_one() {
     office.schedule.is_back().await.unwrap();
     let soon_again = office.schedule.wake_at().await.unwrap().unwrap();
     assert!((1..=20_000).contains(&(soon_again - now())), "{soon_again}");
+    // From then on it says nothing new, however often it looks for mail.
+    office.sql("UPDATE schedule_outbox SET tried_at = 0, try_at = try_at + 3600000").await;
+    for state in [AccountState::Syncing, AccountState::Ready] {
+        office.desk.accounts.lock().unwrap()[0].state = state;
+        assert!(!office.schedule.is_back().await.unwrap());
+    }
+    office.desk.accounts.lock().unwrap()[0].state = AccountState::Offline;
+    assert!(!office.schedule.is_back().await.unwrap());
     let mut delayed = 0;
     while let Ok(Event::Feature { data, .. }) = events.try_recv() {
         delayed += i32::from(matches!(serde_json::from_value(data).unwrap(), ScheduleEvent::Delayed { .. }));
@@ -182,10 +193,10 @@ async fn without_a_connection_a_mail_waits_for_one() {
     assert_eq!(delayed, 1, "the person has to hear that it did not leave");
 
     *office.desk.port.lock().unwrap() = port;
-    office.sql("UPDATE schedule_outbox SET tried_at = 0, try_at = try_at + 3600000").await;
     Feature::start(&*office.schedule).await.unwrap();
     tokio::time::sleep(Duration::from_millis(50)).await;
     assert_eq!(office.arrived(), 0);
+    office.desk.accounts.lock().unwrap()[0].state = AccountState::Ready;
     office.context.emit(Event::AccountsChanged);
     soon(|| office.arrived() == 1).await;
     office.schedule.stop().await;
@@ -268,17 +279,82 @@ async fn a_changed_mail_does_not_look_like_the_one_that_may_have_left() {
     let office = Office::new().await;
     *office.desk.mood.lock().unwrap() = Mood::Rude;
     let id = office.write("jonas@weber.example", |_| {}).await;
-    for step in ["", "again", "pause"] {
-        if step == "pause" {
-            office.call::<()>("pause", json!({ "id": id })).await.unwrap();
-        }
+    let send = async || {
         office.call::<Planned>("add", json!({ "id": id })).await.unwrap();
         office.schedule.catch_up().await.unwrap();
-    }
+    };
+    send().await;
+    send().await;
+    // "Try again", "Undo" after all, and then the person opens it and writes something else.
+    office.call::<Planned>("add", json!({ "id": id })).await.unwrap();
+    office.call::<()>("pause", json!({ "id": id })).await.unwrap();
+    let draft: Draft = ask(&*office.compose, "get", json!({ "id": id })).await.unwrap();
+    let mut content = serde_json::to_value(DraftContent { text: "The new price is 200".into(), ..draft.content }).unwrap();
+    content["id"] = id.into();
+    ask::<()>(&*office.compose, "save", content).await.unwrap();
+    send().await;
     let arrived = office.desk.arrived.lock().unwrap().clone();
     let name = |mail: usize| arrived[mail].1.lines().find(|line| line.starts_with("Message-ID")).unwrap().to_owned();
     assert_eq!(name(0), name(1), "the same mail again");
     assert_ne!(name(0), name(2));
+}
+
+#[tokio::test]
+async fn a_full_disk_holds_a_mail_only_for_a_while() {
+    let office = Office::new().await;
+    let full = "CREATE TRIGGER full BEFORE UPDATE ON schedule_outbox WHEN new.state IN ('leaving', 'sent', 'waiting', 'failed')
+                BEGIN SELECT raise(ABORT, 'database or disk is full'); END;";
+    let first = office.write("jonas@weber.example", |_| {}).await;
+    office.call::<Planned>("add", json!({ "id": first })).await.unwrap();
+    office.sql(full).await;
+    let (done, ()) = tokio::join!(office.schedule.catch_up(), async {
+        tokio::time::sleep(Duration::from_millis(1_300)).await;
+        assert_eq!((office.step(first).await, office.arrived()), (Some(Step::Sending), 0));
+        office.sql("DROP TRIGGER full").await;
+    });
+    done.unwrap();
+    assert!(matches!(office.state().await, PlannedState::Retrying { code: ErrorCode::Storage, .. }));
+    office.call::<()>("remove", json!({ "id": first })).await.unwrap();
+
+    // The mail has left, and only that cannot be written down.
+    let second = office.write("jonas@weber.example", |_| {}).await;
+    office.call::<Planned>("add", json!({ "id": second })).await.unwrap();
+    office.sql("CREATE TRIGGER full BEFORE UPDATE ON schedule_outbox WHEN new.state = 'sent' BEGIN SELECT raise(ABORT, 'full'); END;").await;
+    let (done, ()) = tokio::join!(office.schedule.catch_up(), async {
+        soon(|| office.arrived() == 1).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(office.step(second).await, Some(Step::Leaving));
+        office.sql("DROP TRIGGER full").await;
+    });
+    done.unwrap();
+    assert_eq!((office.arrived(), office.step(second).await), (1, None));
+    assert_eq!(office.desk.folder(FolderRole::Sent).len(), 1);
+}
+
+#[tokio::test]
+async fn a_mail_that_was_taken_back_is_worth_keeping() {
+    let office = Office::new().await;
+    let mail = office.desk.put(FolderRole::Drafts, "To: jonas@weber.example\nSubject: Shelf\n\nHello\n");
+    let draft: Draft = ask(&*office.compose, "open", json!({ "mail": mail })).await.unwrap();
+    office.call::<Planned>("add", json!({ "id": draft.id })).await.unwrap();
+    assert_eq!(office.desk.folder(FolderRole::Drafts).len(), 0);
+    office.call::<()>("take_back", json!({ "id": draft.id })).await.unwrap();
+    // Nobody changed a word since the draft was opened.
+    let closed: ClosedDraft = ask(&*office.compose, "close", json!({ "id": draft.id })).await.unwrap();
+    assert!(closed.kept);
+    assert_eq!(office.desk.folder(FolderRole::Drafts).len(), 1);
+}
+
+#[tokio::test]
+async fn the_last_mail_of_a_removed_mailbox_does_not_stay_forever() {
+    let office = Office::new().await;
+    let id = office.write("jonas@weber.example", |_| {}).await;
+    office.call::<Planned>("add", json!({ "id": id })).await.unwrap();
+    office.sql("UPDATE schedule_outbox SET state = 'sent', tried_at = 1000").await;
+    office.desk.accounts.lock().unwrap().remove(0);
+    office.schedule.file_leftovers().await;
+    assert_eq!(office.step(id).await, None);
+    assert_eq!(office.schedule.wake_at().await.unwrap(), None);
 }
 
 #[tokio::test]

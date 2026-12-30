@@ -66,6 +66,7 @@ function toMail(draft: Draft, folder: FolderRole): Mail {
     from: { name: account.sender_name, address: account.address },
     to: draft.to,
     cc: draft.cc,
+    bcc: draft.bcc,
     reply_to: [],
     outgoing: true,
     subject: draft.subject,

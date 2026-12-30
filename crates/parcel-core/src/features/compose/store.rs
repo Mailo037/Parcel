@@ -89,10 +89,10 @@ impl Thread {
 }
 
 /// What was there before the person wrote anything.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Beginning {
     pub content: DraftContent,
-    pub files: usize,
+    pub files: Vec<i64>,
 }
 
 #[derive(Debug, Clone)]
@@ -104,7 +104,8 @@ pub struct Row {
     pub began: Beginning,
     /// The copy in the drafts folder.
     pub mail: Option<MailId>,
-    /// The random part of its Message-ID. It stays the same when sending has to be tried again.
+    /// The random part of its Message-ID. It stays the same when sending has to be tried again, and changes with the
+    /// mail: a provider may drop another version with the same ID, because it takes it for a repetition.
     pub token: String,
     pub files: Vec<StoredFile>,
 }
@@ -126,7 +127,7 @@ impl Row {
     pub fn is_untouched(&self) -> bool {
         let (now, then) = (&self.content, &self.began.content);
         self.mail.is_none()
-            && self.files.len() == self.began.files
+            && self.files.iter().map(|file| file.shown.id).eq(self.began.files.iter().copied())
             && (now.text.trim(), &now.subject, &now.to, &now.cc, &now.bcc)
                 == (then.text.trim(), &then.subject, &then.to, &then.cc, &then.bcc)
     }
@@ -137,17 +138,17 @@ pub struct NewDraft {
     pub content: DraftContent,
     pub thread: Thread,
     pub mail: Option<MailId>,
-    pub token: String,
     pub files: Vec<OutgoingFile>,
 }
 
 const PIECE: usize = 1 << 20;
 
 pub fn insert(tx: &Transaction<'_>, draft: &NewDraft, now: i64) -> Result<DraftId> {
-    let began = Beginning { content: draft.content.clone(), files: draft.files.len() };
+    let mut began = Beginning { content: draft.content.clone(), files: vec![] };
     tx.execute(
-        "INSERT INTO compose_drafts (state, content, thread, began, mail, token, changed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-        params![draft.state.as_str(), json(&draft.content), json(&draft.thread), json(&began), draft.mail, draft.token, now],
+        "INSERT INTO compose_drafts (state, content, thread, began, mail, token, changed_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, lower(hex(randomblob(16))), ?6)",
+        params![draft.state.as_str(), json(&draft.content), json(&draft.thread), json(&began), draft.mail, now],
     )?;
     let id = tx.last_insert_rowid();
     for file in &draft.files {
@@ -155,7 +156,9 @@ pub fn insert(tx: &Transaction<'_>, draft: &NewDraft, now: i64) -> Result<DraftI
         for (index, piece) in file.bytes.chunks(PIECE).enumerate() {
             add_piece(tx, number, (index * PIECE) as u64, piece)?;
         }
+        began.files.push(number);
     }
+    tx.execute("UPDATE compose_drafts SET began = ?2 WHERE id = ?1", params![id, json(&began)])?;
     Ok(id)
 }
 
@@ -204,10 +207,20 @@ pub fn find_by_mail(tx: &Transaction<'_>, mail: MailId) -> Result<Option<DraftId
         .optional()
 }
 
+/// The person changed something, and `content` is how it reads now.
 pub fn save(tx: &Transaction<'_>, id: DraftId, content: &DraftContent, state: State, now: i64) -> Result<()> {
     tx.execute(
-        "UPDATE compose_drafts SET content = ?2, state = ?3, changed_at = ?4 WHERE id = ?1",
+        "UPDATE compose_drafts SET content = ?2, state = ?3, changed_at = ?4, token = lower(hex(randomblob(16))) WHERE id = ?1",
         params![id, json(content), state.as_str(), now],
+    )?;
+    Ok(())
+}
+
+/// It waits in `schedule`. From now on it is worth keeping, also when the person sent it just as it began.
+pub fn set_planned(tx: &Transaction<'_>, id: DraftId, now: i64) -> Result<()> {
+    tx.execute(
+        "UPDATE compose_drafts SET state = 'planned', began = ?2, changed_at = ?3 WHERE id = ?1",
+        params![id, json(&Beginning::default()), now],
     )?;
     Ok(())
 }
@@ -238,9 +251,9 @@ pub fn set_kept(tx: &Transaction<'_>, seen: &Row, mail: MailId, account: &Accoun
     Ok(())
 }
 
-/// The mail leaves as a new one, not as a repetition of what may have left before.
-pub fn set_token(tx: &Transaction<'_>, id: DraftId, token: &str) -> Result<()> {
-    tx.execute("UPDATE compose_drafts SET token = ?2 WHERE id = ?1", params![id, token])?;
+/// Nothing was changed in the future. The clock of this device was wrong then.
+pub fn mend_times(tx: &Transaction<'_>, now: i64) -> Result<()> {
+    tx.execute("UPDATE compose_drafts SET changed_at = ?1 WHERE changed_at > ?1", [now])?;
     Ok(())
 }
 

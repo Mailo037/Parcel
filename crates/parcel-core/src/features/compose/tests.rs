@@ -124,6 +124,11 @@ async fn a_forwarded_mail_takes_its_files_along() {
     assert_eq!((forward.files[0].name.as_str(), forward.files[0].size, forward.files.len()), ("plan.pdf", 2500, 1));
     let sent = compose.outgoing(compose.row(forward.id).await.unwrap(), now(), false).await.unwrap();
     assert_eq!(sent.files[0].bytes, bytes);
+
+    // Another file instead is something that the person did.
+    ask::<()>(&*compose, "detach", json!({ "file": forward.files[0].id })).await.unwrap();
+    attach(&compose, forward.id, "better plan.pdf", &bytes).await;
+    assert!(ask::<ClosedDraft>(&*compose, "close", json!({ "id": forward.id })).await.unwrap().kept);
 }
 
 #[tokio::test]
@@ -177,8 +182,9 @@ async fn what_was_left_open_goes_to_the_drafts_folder() {
     save(&compose, draft.id, &DraftContent { text: "Do not lose me".into(), ..draft.content }).await.unwrap();
     compose.tidy(now() - 1000).await;
     assert!(desk.folder(FolderRole::Drafts).is_empty(), "somebody is writing");
-    // The mailbox goes away meanwhile. The text is worth more than the sender.
+    // The mailbox goes away meanwhile. The text is worth more than the sender. And the clock was a day ahead.
     desk.accounts.lock().unwrap().pop();
+    context.db.run(|tx| tx.execute("UPDATE compose_drafts SET changed_at = changed_at + 86400000", [])).await.unwrap();
     Feature::start(&*compose).await.unwrap();
     for _ in 0..100 {
         if !desk.folder(FolderRole::Drafts).is_empty() {

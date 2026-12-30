@@ -125,7 +125,7 @@ describe("what is on its way to the window", () => {
     desk.resume(7, null);
     await settle();
     expect([desk.open, letter()]).toEqual([true, same]);
-    expect(names()).toEqual(["compose.get"]);
+    expect(names()).toEqual(["schedule.pause", "compose.get"]);
   });
 
   it("writes the lines above the original with the first save", async () => {
@@ -275,7 +275,7 @@ describe("closing", () => {
     await settle();
     desk.close();
     await settle();
-    expect(calls.slice(1)).toEqual([["schedule.add", { id: 7, at }]]);
+    expect(calls.slice(2)).toEqual([["schedule.add", { id: 7, at }]]);
     expect([notices.toast.text, notices.toast.undo]).toEqual(["Leaves soon", null]);
   });
 
@@ -285,7 +285,79 @@ describe("closing", () => {
     vi.setSystemTime(Date.now() + 7_200_000);
     desk.close();
     await settle();
-    expect(names()).toEqual(["compose.get", "schedule.take_back", "compose.close"]);
+    expect(names()).toEqual(["schedule.pause", "compose.get", "schedule.take_back", "compose.close"]);
+    expect(notices.toast.text).toBe("Saved in drafts, not scheduled");
+  });
+
+  it("brings the same window back while its mail is still being put away", async () => {
+    vi.useRealTimers();
+    const rest = () => new Promise((done) => setTimeout(done, 30));
+    answers["compose.attach"] = { id: 70 };
+    const [friday, monday] = [later(), later() + 1000];
+    desk.resume(7, friday);
+    await rest();
+    const same = letter();
+    const release = hold("compose.upload");
+    same.files.add([new File(["x"], "plan.pdf")]);
+    desk.close();
+    await rest();
+    desk.resume(7, friday);
+    await rest();
+    expect([desk.open, letter()]).toEqual([true, same]);
+    same.at = monday;
+    release();
+    await rest();
+    expect([same.files.failed, names().includes("schedule.add")]).toEqual([[], false]);
+    desk.close();
+    await rest();
+    // The first time that it closed does not count any more.
+    expect(calls.filter(([method]) => method === "schedule.add")).toEqual([["schedule.add", { id: 7, at: monday }]]);
+    expect(names().filter((name) => name === "schedule.pause").length).toBe(1);
+  });
+
+  it("waits for the last word of the engine before it opens the same mail again", async () => {
+    desk.resume(7, later());
+    await settle();
+    calls.length = 0;
+    const release = hold("schedule.add");
+    desk.close();
+    await settle();
+    desk.resume(7, later());
+    await settle();
+    expect([desk.open, names()]).toEqual([false, ["schedule.add"]]);
+    release();
+    await settle();
+    expect([desk.open, names()]).toEqual([true, ["schedule.add", "schedule.pause", "compose.get"]]);
+  });
+
+  it("offers a way out also when two mails cannot be put away", async () => {
+    await open();
+    letter().text = "First";
+    refuse["compose.save"] = "offline";
+    const release = hold("compose.save");
+    desk.close();
+    answers["compose.start"] = draft({ id: 8 });
+    desk.write({});
+    await settle();
+    release();
+    await settle();
+    letter().text = "Second";
+    const asked = [];
+    for (let time = 0; time < 5 && desk.open; time += 1) {
+      desk.close();
+      await settle();
+      asked.push([letter().id, notices.questionOpen]);
+      if (notices.questionOpen) notices.answer(true);
+      await settle();
+    }
+    expect([desk.open, asked]).toEqual([
+      false,
+      [
+        [8, false],
+        [8, true],
+        [7, true],
+      ],
+    ]);
   });
 });
 
@@ -327,6 +399,34 @@ describe("sending", () => {
     desk.send();
     await settle();
     expect([calls[1], notices.toast.text]).toEqual([["schedule.add", { id: 7 }], "Sent from Personal"]);
+  });
+
+  it("waits for a new press when the time passes while the files are on their way", async () => {
+    vi.useRealTimers();
+    const rest = () => new Promise((done) => setTimeout(done, 30));
+    answers["compose.start"] = draft({ to: [jonas] });
+    answers["compose.attach"] = { id: 70 };
+    desk.write({});
+    await rest();
+    const release = hold("compose.upload");
+    letter().files.add([new File(["x"], "a.txt")]);
+    letter().at = Date.now() + 20;
+    desk.send();
+    await rest();
+    expect([desk.timeIsOver(), letter().sending]).toEqual([true, false]);
+    release();
+    await rest();
+    expect([desk.open, names().includes("schedule.add")]).toEqual([true, false]);
+  });
+
+  it("is taken back once, also by a double click", async () => {
+    await open({ to: [jonas] });
+    desk.send();
+    await settle();
+    notices.undo();
+    notices.undo();
+    await settle();
+    expect(names().filter((name) => name === "schedule.take_back").length).toBe(1);
   });
 
   it("comes back on undo, also when another mail is on its way to the window", async () => {
