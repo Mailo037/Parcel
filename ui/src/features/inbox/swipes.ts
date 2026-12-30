@@ -4,7 +4,7 @@ import type { SwipeChoice } from "$lib/state/prefs.svelte";
 import type { IconName } from "$lib/ui/icons";
 import type { SwipeAction } from "$lib/ui/Swipe.svelte";
 import { box } from "./box.svelte";
-import { archiveOrReturn, received } from "./menu";
+import { archiveOrReturn, movable } from "./menu";
 
 /** The choices of the settings. */
 export const swipeChoice = (choice: SwipeChoice): { text: string; icon: IconName } =>
@@ -20,7 +20,7 @@ export const swipeChoice = (choice: SwipeChoice): { text: string; icon: IconName
 export function swipeAction(mail: MailRow, choice: SwipeChoice): SwipeAction | undefined {
   switch (choice) {
     case "archive": {
-      if (!received(mail)) return;
+      if (!movable(mail)) return;
       const inbox = mail.folder === "inbox";
       return {
         text: inbox ? t("mail.archive") : t("mail.move_to_inbox"),
@@ -50,6 +50,7 @@ export function swipeAction(mail: MailRow, choice: SwipeChoice): SwipeAction | u
         text: mail.starred ? t("mail.unstar") : t("mail.star"),
         icon: "star",
         tone: "calm",
+        leaves: mail.starred && box.view === "starred",
         act: () => box.mark([mail], { starred: !mail.starred }),
       };
     case "none":

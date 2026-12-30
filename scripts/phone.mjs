@@ -451,11 +451,12 @@ async function realMail() {
   await sleep(1000);
   picture("code-notification");
   await press(button);
-  check("the notification goes away with its code", Boolean(await until(() => !offered())));
+  check("the notification goes away with its code", Boolean(await until(() => !offered() && !notified("Confirm your new device"))));
   shell("cmd statusbar collapse");
   check("the button does not open Parcel", !inFront());
   start();
   await until(inFront);
+  check("no card offers the same code again", !(await until(card, 3)), await card());
   check("the button copies the code", (await pasted()) === "730164");
 
   if (root) {
@@ -479,7 +480,11 @@ async function realMail() {
   // The address shows that the search finds something at all.
   const holds = (words) => inside(`grep -rlF ${words} . || true`);
   check("no file of Parcel holds the password", holds(PASSWORD) === "" && holds(me) !== "", [holds(PASSWORD), holds(me)]);
-  check("the log holds no password and no mail", !log().includes(PASSWORD) && !log().includes("The words inside."));
+  const all = log();
+  // Six digits can be in the log of a whole phone by chance, so only the lines of Parcel count for them.
+  const own = all.match(/^.*( Parcel +:|Tauri|chromium|RustStdoutStderr).*$/gm)?.join("\n") ?? "";
+  const secret = [PASSWORD, "The words inside.", "Your code to sign in"].filter((words) => all.includes(words));
+  check("the log holds no password and no mail", secret.length === 0 && !/482913|730164/.test(own), secret);
 }
 
 /** What a person gets who pastes now. A page may not look into the clipboard by itself. */
@@ -515,9 +520,15 @@ async function fingers(mail, me, listed) {
   const subject = "Boathouse key on Saturday";
   await pull(".prow", subject, -0.7);
   check("a long pull to the left deletes", Boolean(await until(async () => !(await listed(subject)))));
+  // Undo goes away after six seconds.
+  const deleted = () => mail.files(me, "Trash").length;
+  check("the mail is in the bin of the server", Boolean(await until(() => deleted() === 1 && archived() === 1, 3)), [
+    deleted(),
+    archived(),
+  ]);
   await tap(".toast button");
   check("Undo brings it back", Boolean(await until(() => listed(subject))));
-  check("on the server too", Boolean(await until(() => mail.files(me, "Trash").length === 0 && archived() === 1, 40)));
+  check("on the server too", Boolean(await until(() => deleted() === 0 && archived() === 1 && mail.files(me).length === 1, 40)));
 
   await hold(".prow", subject);
   await expect("a long press opens the menu, and it stays", (now) => now.layers === 1);

@@ -20,6 +20,9 @@ export function archiveOrReturn(mail: MailRow): Promise<void> {
 /** Mail that the person wrote stays where it is. Only received mail can be archived or be spam. */
 export const received = (mail: MailRow) => mail.folder !== "drafts" && mail.folder !== "sent";
 
+/** Own mail from the bin would end up in the inbox. That is only in the menu, where nobody does it by accident. */
+export const movable = (mail: MailRow) => received(mail) && (!mail.outgoing || mail.folder === "inbox");
+
 /** In the dark theme a designed mail stays on light paper, and every mail can be turned around. */
 function turnAround(mail: MailRow | Mail): MenuItem[] {
   if (screen.theme !== "dark" || !("body" in mail) || !mail.body.html) return [];

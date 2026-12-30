@@ -12,6 +12,9 @@ export interface MenuItem {
 /** Items in groups. A small space separates the groups, dangerous things come last. */
 export type MenuGroups = MenuItem[][];
 
+/** What a menu is about, when that is not clear from what lies under the finger. The first part is always shown whole. */
+export type MenuHead = readonly [string, string?];
+
 const HOLD = 480;
 const DRIFT = 10;
 
@@ -19,12 +22,11 @@ const DRIFT = 10;
 class Menu {
   open = $state(false);
   groups = $state.raw<MenuGroups>([]);
-  /** What the menu is about, when that is not clear from what lies under the finger. */
-  head = $state("");
+  head = $state.raw<MenuHead | undefined>();
   x = $state(0);
   y = $state(0);
 
-  show(groups: MenuGroups, x: number, y: number, head = ""): void {
+  show(groups: MenuGroups, x: number, y: number, head?: MenuHead): void {
     this.groups = groups.filter((group) => group.length > 0);
     if (this.groups.length === 0) return;
     this.x = x;
@@ -50,8 +52,14 @@ export const menu = new Menu();
 /** A finger that an element inside has taken. */
 const taken = new WeakSet<Event>();
 
+/** The browser's own menu can copy marked text. */
+function marked(el: HTMLElement): boolean {
+  const selection = el.ownerDocument.getSelection();
+  return Boolean(selection?.toString()) && selection!.containsNode(el, true);
+}
+
 /** Gives an element its menu on right click and on long press. With one inside another, the inner one opens. */
-export function holds(groups: () => MenuGroups, head?: () => string): Attachment<HTMLElement> {
+export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachment<HTMLElement> {
   return (el) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let held = false;
@@ -63,6 +71,7 @@ export function holds(groups: () => MenuGroups, head?: () => string): Attachment
       menu.show(groups(), x + (frame?.left ?? 0), y + (frame?.top ?? 0), head?.());
     };
     const open = (event: MouseEvent) => {
+      if ((event as PointerEvent).pointerType === "mouse" && marked(el)) return;
       event.preventDefault();
       event.stopPropagation();
       clearTimeout(timer);

@@ -43,7 +43,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 - A code from a mail is one tap away wherever it shows. One tap copies it, and the sign turns into a tick for two seconds.
 - In a list it takes the place of the first words, for one day. In an open mail it stands above the text and the whole field is the button.
-- When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read anywhere, and after 5 minutes.
+- When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read or deleted anywhere, and after 5 minutes. It waits while a menu is open.
 - Six and eight digits are shown in two halves. The copy has no space.
 
 ## Tokens

@@ -174,8 +174,7 @@
   background: var(--head2);
 }
 [data-layout="phone"] .codecard {
-  inset-inline: calc(var(--s4) + var(--edge-left)) calc(var(--s4) + var(--edge-right));
-  bottom: calc(84px + var(--dock));
+  inset: auto calc(var(--s4) + var(--edge-right)) calc(84px + var(--dock)) calc(var(--s4) + var(--edge-left));
   width: auto;
   padding: var(--s3);
   transform: translateY(12px);

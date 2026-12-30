@@ -612,16 +612,23 @@ button.file:hover {
   max-height: calc(100% - 2 * var(--s2));
   overflow-y: auto;
 }
-/* Where a link leads. Two lines show the server, the rest is not worth more. */
+/* Where a link leads. The server is always there as a whole, the rest is not worth more than two lines. */
 .about {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
   padding: var(--s2) var(--s3);
   color: var(--ink2);
   font-size: var(--t-sm);
   overflow-wrap: anywhere;
+}
+.about b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+.about span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .space {
   display: block;

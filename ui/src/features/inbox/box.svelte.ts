@@ -99,18 +99,22 @@ export class Box {
   async #fetch(turn: number, wanted: number): Promise<MailPage | null> {
     const rows = new Map<number, MailRow>();
     let cursor: string | undefined;
+    let last: MailRow | undefined;
+    // New mail pushes the old one down. A chosen mail that only went further down is still chosen.
+    const awaited = () => last !== undefined && this.picked.some((row) => !rows.has(row.id) && row.date <= last!.date);
     do {
       const page = await listMail({
         view: this.view,
         account: place.account ?? undefined,
         unread_only: this.unreadOnly,
         cursor,
-        limit: Math.min(MOST, wanted - rows.size),
+        limit: rows.size < wanted ? Math.min(MOST, wanted - rows.size) : PAGE,
       });
       if (turn !== this.#turn) return null;
       for (const row of page.mails) rows.set(row.id, row);
       cursor = page.next;
-    } while (cursor && rows.size < wanted);
+      last = page.mails.at(-1);
+    } while (cursor && (rows.size < wanted || awaited()));
     return { mails: [...rows.values()], next: cursor };
   }
 
@@ -243,10 +247,15 @@ export class Box {
     this.reading = false;
   }
 
+  /** The row with the keyboard on it. */
+  get #keyed(): MailRow | null {
+    const id = Number(document.activeElement?.closest<HTMLElement>("[data-mail]")?.dataset.mail);
+    return this.rows.find((row) => row.id === id) ?? null;
+  }
+
   /** What a shortcut means: the row with the keyboard on it, or else the open mail. */
   get aimed(): MailRow | null {
-    const id = Number(document.activeElement?.closest<HTMLElement>("[data-mail]")?.dataset.mail);
-    return this.rows.find((row) => row.id === id) ?? this.mail;
+    return this.#keyed ?? this.mail;
   }
 
   step(by: 1 | -1): void {
@@ -266,9 +275,18 @@ export class Box {
   async mark(mails: MailRow[], change: { unread?: boolean; starred?: boolean }): Promise<void> {
     const ids = mails.map((mail) => mail.id);
     if (this.unreadOnly && change.unread === false) for (const id of ids) this.#read.add(id);
+    // Without its star a mail is gone from the starred ones. An open one stays open.
+    const goes = this.view === "starred" && change.starred === false;
     this.#patch(ids, change);
     try {
-      await markMail(ids, change);
+      if (goes) {
+        await this.#fold(
+          new Set(ids),
+          () => markMail(ids, change),
+          () => this.#keyed,
+        );
+        notices.say(t("mail.star_removed"), () => void this.mark(mails, { starred: true }).then(() => this.reload()));
+      } else await markMail(ids, change);
       void mailboxes.recount().catch(() => {});
     } catch (error) {
       for (const mail of mails) this.#patch([mail.id], { unread: mail.unread, starred: mail.starred });
@@ -284,11 +302,13 @@ export class Box {
   async move(mails: Mails, to: FolderRole, text: string): Promise<void> {
     const moved = many(mails).filter((mail) => mail.folder !== to);
     const ids = moved.map((mail) => mail.id);
+    const wasOpen = !screen.phone && ids.length === 1 && this.selected === ids[0];
     if (this.leaves(to)) await this.#leave(moved, () => moveMail(ids, to));
     else {
       await moveMail(ids, to);
       this.#patch(ids, { folder: to });
     }
+    const openNow = this.selected;
     notices.say(text, () => {
       const back = [...new Set(moved.map((mail) => mail.folder))].map((folder) =>
         moveMail(
@@ -298,8 +318,11 @@ export class Box {
       );
       void Promise.all(back)
         .then(() => this.reload())
-        // The person can be in another folder by now. The mail stays closed there.
-        .then(() => moved.length === 1 && this.rows.some((row) => row.id === ids[0]) && void this.show(moved[0]!, false))
+        .then(() => {
+          // The person can be in another folder by now, or read another mail. That one stays open.
+          const still = wasOpen && this.selected === openNow;
+          if (still && this.rows.some((row) => row.id === ids[0])) void this.show(moved[0]!, false);
+        })
         .catch((error: unknown) => notices.fail(error));
     });
   }
@@ -338,27 +361,36 @@ export class Box {
     else await this.move(mail, "bin", t("mail.moved_to_bin")).catch((error: unknown) => notices.fail(error));
   }
 
-  /** Folds the rows away, then opens the next one on the desktop. */
-  async #leave(mails: readonly MailRow[], act: () => Promise<unknown>): Promise<void> {
-    const ids = new Set(mails.map((mail) => mail.id));
+  /** Folds rows away while `act` runs, and brings them back when it fails. Answers which row is next to them. */
+  async #fold(
+    ids: ReadonlySet<number>,
+    act: () => Promise<unknown>,
+    aimed: () => MailRow | null = () => this.aimed,
+  ): Promise<MailRow | undefined> {
     const at = this.rows.findIndex((row) => ids.has(row.id));
     const next = this.rows.slice(at + 1).find((row) => !ids.has(row.id)) ?? this.rows[at - 1];
     this.leaving = new Set([...this.leaving, ...ids]);
     try {
       await Promise.all([act(), new Promise((done) => setTimeout(done, LEAVE))]);
-      const aimed = this.aimed && ids.has(this.aimed.id);
+      if (next && ids.has(aimed()?.id ?? 0)) this.pointed = next.id;
       for (const id of ids) this.#read.delete(id);
       this.rows = this.rows.filter((row) => !ids.has(row.id));
-      if (aimed && next) this.pointed = next.id;
-      if (this.selected !== null && ids.has(this.selected)) {
-        if (screen.phone || !next) this.close();
-        else void this.show(next, false);
-      }
-      void mailboxes.recount().catch(() => {});
     } finally {
       this.leaving = new Set([...this.leaving].filter((id) => !ids.has(id)));
       this.picks = new Set([...this.picks].filter((id) => !ids.has(id)));
     }
+    return next;
+  }
+
+  /** Mail goes somewhere else. The desktop then opens the next one. */
+  async #leave(mails: readonly MailRow[], act: () => Promise<unknown>): Promise<void> {
+    const ids = new Set(mails.map((mail) => mail.id));
+    const next = await this.#fold(ids, act);
+    if (this.selected !== null && ids.has(this.selected)) {
+      if (screen.phone || !next) this.close();
+      else void this.show(next, false);
+    }
+    void mailboxes.recount().catch(() => {});
   }
 }
 

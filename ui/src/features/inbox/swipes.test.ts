@@ -16,6 +16,8 @@ it("offers what makes sense for the mail", () => {
   expect(swipeAction(mail({ folder: "archive" }), "archive")).toMatchObject({ text: "Move to inbox", icon: "inbox" });
   expect(swipeAction(mail({ folder: "drafts" }), "archive")).toBeUndefined();
   expect(swipeAction(mail({ folder: "sent" }), "archive")).toBeUndefined();
+  expect(swipeAction(mail({ folder: "bin" }), "archive")).toMatchObject({ text: "Move to inbox" });
+  expect(swipeAction(mail({ folder: "bin", outgoing: true }), "archive")).toBeUndefined();
   expect(swipeAction(mail(), "read")).toMatchObject({ text: "Mark as read" });
   expect(swipeAction(mail({ unread: false, starred: true }), "star")).toMatchObject({ text: "Remove star" });
   expect(swipeAction(mail(), "none")).toBeUndefined();
@@ -24,7 +26,9 @@ it("offers what makes sense for the mail", () => {
 it("keeps the row where it is when a question comes first or the mail stays in the list", () => {
   expect(swipeAction(mail(), "delete")).toMatchObject({ tone: "danger", leaves: true });
   expect(swipeAction(mail({ folder: "bin" }), "delete")).toMatchObject({ leaves: false });
+  expect(swipeAction(mail({ starred: true }), "star")).toMatchObject({ leaves: false });
   place.go("starred");
+  expect(swipeAction(mail({ starred: true }), "star")).toMatchObject({ leaves: true });
   expect(swipeAction(mail({ starred: true }), "archive")).toMatchObject({ leaves: false });
   expect(swipeAction(mail({ starred: true }), "delete")).toMatchObject({ leaves: true });
 });

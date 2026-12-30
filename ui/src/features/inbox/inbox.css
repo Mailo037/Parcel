@@ -264,6 +264,12 @@
   align-self: flex-start;
   border-radius: var(--radius);
 }
+/* The finger gets the whole edge of the row. A little beside it, it would open the mail. */
+.facehit::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
 .tick {
   position: absolute;
   inset: 0;

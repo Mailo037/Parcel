@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
+  import { menu } from "$lib/state/menu.svelte";
   import { notices } from "$lib/state/notices.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Swap from "$lib/ui/Swap.svelte";
@@ -10,6 +11,8 @@
   /** Comes up wherever the person is in Parcel, because a code is needed right when it arrives. */
   const mail = $derived(codes.arrived);
   const copied = $derived(mail !== null && codes.copied === mail.id);
+  /** It would lie right where the finger is about to choose something in a menu. */
+  const shown = $derived(codes.open && !menu.open);
 
   function read() {
     if (!mail) return;
@@ -18,7 +21,7 @@
   }
 </script>
 
-<aside class="codecard" role="status" data-open={codes.open} data-above={notices.toastOpen} inert={!codes.open}>
+<aside class="codecard" role="status" data-open={shown} data-above={notices.toastOpen} inert={!shown}>
   {#if mail?.code}
     <button class="codewho" onclick={read}>
       <span><bdi>{t("code.from", { name: mail.from.name || mail.from.address })}</bdi></span>

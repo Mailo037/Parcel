@@ -54,9 +54,11 @@ export interface Phone {
   /** The first picture is drawn. Until then Android shows the icon of Parcel. */
   ready(): void;
   /** Text for the moments when the interface is not there. */
-  words(words: Record<"newMail" | "copyCode" | "lockedTitle" | "lockedText" | "tryAgain" | "startOver", string>): void;
+  words(words: Record<"newMail" | "copyCode" | "copied" | "lockedTitle" | "lockedText" | "tryAgain" | "startOver", string>): void;
   /** Somebody tapped the notification of a mail, maybe before Parcel had even started. */
   onTapped(listener: (mail: number) => void): void;
+  /** Somebody copied the code of a mail from its notification. */
+  onCopied(listener: (mail: number) => void): void;
   allowed(): Promise<Allowed>;
   askNotifications(): Promise<Allowed>;
   /**
@@ -83,7 +85,8 @@ export class CallError extends Error {
 
   static from(value: unknown): CallError {
     if (value instanceof CallError) return value;
-    if (typeof value === "object" && value !== null && "code" in value) return new CallError(value as ApiError);
+    if (typeof value === "object" && value !== null && "code" in value && typeof value.code === "string")
+      return new CallError(value as ApiError);
     return new CallError({ code: "internal", detail: String(value) });
   }
 }

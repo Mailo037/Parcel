@@ -14,6 +14,7 @@ export function demoPhone(): Phone {
     ready() {},
     words() {},
     onTapped() {},
+    onCopied() {},
     allowed: () => Promise.resolve({ ...allowed }),
     askNotifications() {
       allowed.notifications = "on";

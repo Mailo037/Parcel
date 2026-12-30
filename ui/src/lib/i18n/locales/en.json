@@ -104,6 +104,7 @@
   "mail.to_line": "to {people}",
   "mail.star": "Star",
   "mail.unstar": "Remove star",
+  "mail.star_removed": "Star removed",
   "mail.mark_read": "Mark as read",
   "mail.mark_unread": "Mark as unread",
   "mail.archive": "Archive",

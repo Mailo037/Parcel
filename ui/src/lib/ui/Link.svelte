@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLAnchorAttributes } from "svelte/elements";
-  import { linkMenu, openLink, plainLink } from "$lib/links";
+  import { linkHead, linkMenu, openLink } from "$lib/links";
   import { holds } from "$lib/state/menu.svelte";
 
   interface Props extends HTMLAnchorAttributes {
@@ -27,7 +27,7 @@
   onauxclick={open}
   {@attach holds(
     () => linkMenu(href),
-    () => plainLink(href),
+    () => linkHead(href),
   )}
   {...rest}
 >

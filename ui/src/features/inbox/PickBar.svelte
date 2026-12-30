@@ -5,14 +5,19 @@
   import { notices } from "$lib/state/notices.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import { box } from "./box.svelte";
-  import { received } from "./menu";
+  import { movable } from "./menu";
 
   /** What can be done with several chosen mails. It takes the place of the tab bar, where the thumb already is. */
-  const movable = $derived(box.picked.filter(received));
+  let mails = $state.raw(box.picked);
+  // The bar stays as it was while it goes away.
+  $effect.pre(() => {
+    if (box.picking) mails = box.picked;
+  });
+  const moving = $derived(mails.filter(movable));
   /** With mail from several folders, what still lies in the inbox decides. */
-  const fromInbox = $derived(movable.some((mail) => mail.folder === "inbox"));
-  const unread = $derived(box.picked.some((mail) => mail.unread));
-  const starred = $derived(box.picked.every((mail) => mail.starred));
+  const fromInbox = $derived(moving.some((mail) => mail.folder === "inbox"));
+  const unread = $derived(mails.some((mail) => mail.unread));
+  const starred = $derived(mails.every((mail) => mail.starred));
 
   $effect(() => {
     if (box.picking) return layers.push(() => box.pickNone(), undefined, true);
@@ -25,21 +30,15 @@
   }
   function move() {
     const to: FolderRole = fromInbox ? "archive" : "inbox";
-    all(box.move(movable, to, fromInbox ? t("mail.archived") : t("mail.moved_to_inbox")));
+    all(box.move(moving, to, fromInbox ? t("mail.archived") : t("mail.moved_to_inbox")));
   }
 </script>
 
-<div
-  class="ptabs picks"
-  role="toolbar"
-  aria-label={t("mail.selected", { n: box.picked.length })}
-  data-away={!box.picking}
-  inert={!box.picking}
->
+<div class="ptabs picks" role="toolbar" aria-label={t("mail.selected", { n: mails.length })} data-away={!box.picking} inert={!box.picking}>
   <div class="pickbar">
     <IconButton look="pib" icon="x" label={t("common.cancel")} onclick={() => box.pickNone()} />
-    <b role="status" aria-label={t("mail.selected", { n: box.picked.length })}>{number(Math.max(1, box.picked.length))}</b>
-    {#if movable.length > 0}
+    <b role="status" aria-label={t("mail.selected", { n: mails.length })}>{number(mails.length)}</b>
+    {#if moving.length > 0}
       <IconButton
         look="pib"
         icon={fromInbox ? "archive" : "inbox"}
@@ -52,14 +51,14 @@
       icon="star"
       active={starred}
       label={starred ? t("mail.unstar") : t("mail.star")}
-      onclick={() => all(box.mark(box.picked, { starred: !starred }))}
+      onclick={() => all(box.mark(mails, { starred: !starred }))}
     />
     <IconButton
       look="pib"
       icon={unread ? "mailopen" : "mail"}
       label={unread ? t("mail.mark_read") : t("mail.mark_unread")}
-      onclick={() => all(box.mark(box.picked, { unread: !unread }))}
+      onclick={() => all(box.mark(mails, { unread: !unread }))}
     />
-    <IconButton look="pib" icon="bin" danger label={t("common.delete")} onclick={() => box.remove(box.picked)} />
+    <IconButton look="pib" icon="bin" danger label={t("common.delete")} onclick={() => box.remove(mails)} />
   </div>
 </div>

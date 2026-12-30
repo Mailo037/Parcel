@@ -73,10 +73,11 @@ object Notifications {
   fun show(context: Context, news: JSONArray) {
     // Whoever is looking at Parcel sees new mail in the list.
     val quiet = MainActivity.inUse || !manager(context).areNotificationsEnabled()
-    Log.i("Parcel", if (quiet) "new mail without a notification" else "new mail with a notification")
     for (mailbox in news.objects()) {
       val fresh = mailbox.getJSONArray("mails").objects().filter { told.add(it.getLong("id")) }
-      if (!quiet && fresh.isNotEmpty()) show(context, mailbox, fresh)
+      if (fresh.isEmpty()) continue
+      Log.i("Parcel", if (quiet) "new mail without a notification" else "new mail with a notification")
+      if (!quiet) show(context, mailbox, fresh)
     }
   }
 

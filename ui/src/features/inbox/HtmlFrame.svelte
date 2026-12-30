@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
-  import { linkMenu, openLink, plainLink } from "$lib/links";
+  import { linkHead, linkMenu, openLink } from "$lib/links";
   import { holds } from "$lib/state/menu.svelte";
   import { prefs } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
@@ -52,14 +52,14 @@
       }
       for (const link of doc.querySelectorAll<HTMLAnchorElement>("a[href]")) {
         // The text of a link can lie about where it goes. The title says it.
-        link.title = link.getAttribute("href")!;
+        const href = link.getAttribute("href")!;
+        link.title = linkHead(href).join("");
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        const href = link.title;
         if (SAFE.test(href))
           holds(
             () => linkMenu(href),
-            () => plainLink(href),
+            () => linkHead(href),
           )(link);
       }
 

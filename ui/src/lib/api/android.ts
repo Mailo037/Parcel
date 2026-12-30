@@ -44,6 +44,7 @@ export function androidPhone(): Phone {
         .then(fetch)
         .catch(failed);
     },
+    onCopied: (listener) => void addPluginListener<{ mail: number }>("phone", "copied", ({ mail }) => listener(mail)).catch(failed),
     allowed: () => run("allowed"),
     askNotifications: () => run("ask_notifications"),
     allowServers: (hosts) => run("allow_servers", { hosts }).catch(failed),

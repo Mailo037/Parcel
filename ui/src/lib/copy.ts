@@ -9,9 +9,13 @@ import { notices } from "$lib/state/notices.svelte";
 export async function toClipboard(text: string, secret = false): Promise<boolean> {
   const phone = host().phone;
   if (phone) return phone.copy(text, secret);
-  // Browsers know the clipboard only on pages with a certificate. Your own server at home may have none.
-  if (navigator.clipboard) await navigator.clipboard.writeText(text);
-  else byHand(text);
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Browsers know the clipboard only on pages with a certificate, and your own server at home may have none.
+    // Some also refuse it and still allow the old way.
+    byHand(text);
+  }
   return false;
 }
 

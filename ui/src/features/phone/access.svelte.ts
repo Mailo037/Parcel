@@ -28,6 +28,7 @@ class Access {
           newMail: t("phone.new_mail"),
           // Android puts the code there itself, because the interface may not be there when it comes.
           copyCode: t("code.copy_this", { code: "{code}" }),
+          copied: t("common.copied"),
           lockedTitle: t("phone.locked_title"),
           lockedText: t("phone.locked_text"),
           tryAgain: t("common.try_again"),

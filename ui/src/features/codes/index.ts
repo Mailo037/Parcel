@@ -13,5 +13,5 @@ export const code: Feature = {
   RowExtra: CodeChip,
   MailTop: CodeBlock,
   Layers: CodeCard,
-  mailMenu: (mail) => (mail.code ? [{ text: t("code.copy"), icon: "copy", act: () => void codes.copy(mail) }] : []),
+  mailMenu: (mail) => (mail.code ? [{ text: t("code.copy"), icon: "copy", act: () => void codes.copy(mail, true) }] : []),
 };

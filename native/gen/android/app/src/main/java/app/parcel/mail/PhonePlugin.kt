@@ -50,6 +50,7 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
 
   init {
     this.activity.onEdges = { trigger("edges", edges()) }
+    CopyCode.onCopied = { mail -> trigger("copied", JSObject().put("mail", mail)) }
   }
 
   override fun onNewIntent(intent: Intent) {

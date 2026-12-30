@@ -61,8 +61,8 @@ const answers: Record<string, (params: never) => unknown> = {
     if (!row || gone.has(id)) throw new CallError({ code: "not_found" });
     return { ...row, cc: [], bcc: [], reply_to: [], body: { html: null, text: "" }, files: [] } as unknown as Mail;
   },
-  "mail.mark": ({ ids, unread }: { ids: number[]; unread?: boolean }) => {
-    mails = mails.map((row) => (ids.includes(row.id) ? { ...row, unread: unread ?? row.unread } : row));
+  "mail.mark": ({ ids, ...change }: { ids: number[]; unread?: boolean; starred?: boolean }) => {
+    mails = mails.map((row) => (ids.includes(row.id) ? { ...row, ...change } : row));
     return null;
   },
   "mail.move": ({ ids, to }: MoveMail) => {
@@ -239,4 +239,48 @@ it("forgets the chosen mails that somebody else took away", async () => {
   expect(box.picked.map((row) => row.id)).toEqual([699]);
   box.pick(box.rows[0]!);
   expect(box.picking).toBe(false);
+});
+
+it("keeps a chosen mail that new mail pushed further down", async () => {
+  while (box.next && box.rows.length < 120) await box.more();
+  const last = box.rows.at(-1)!;
+  box.pick(last);
+  mails = [...mails, mail(701), mail(702), mail(703)];
+  await box.reload();
+  expect(box.picked.map((row) => row.id)).toEqual([last.id]);
+  // One that really went away does not make it look through the whole folder.
+  gone.add(last.id);
+  lists = [];
+  await box.reload();
+  expect(box.picking).toBe(false);
+  expect(lists.length).toBeLessThan(4);
+});
+
+it("leaves the mail open that the person reads while another one comes back", async () => {
+  screen.width = 400;
+  await box.load();
+  await box.move(box.rows[0]!, "archive", "Archived");
+  await box.show(box.rows[3]!);
+  const open = box.selected;
+  notices.undo();
+  await vi.waitFor(() => expect(ids()[0]).toBe(700));
+  expect(box.selected).toBe(open);
+  expect(box.reading).toBe(true);
+});
+
+it("folds a mail away that lost its star, and gives the star back with Undo", async () => {
+  screen.width = 400;
+  mails = mails.map((row) => (row.id > 698 ? { ...row, starred: true } : row));
+  place.go("starred");
+  await box.load();
+  await box.show(box.rows[0]!);
+  const work = box.mark([box.rows[0]!], { starred: false });
+  expect(box.leaving.has(700)).toBe(true);
+  await work;
+  expect(ids()).toEqual([699]);
+  expect(box.mail?.id).toBe(700);
+  expect(box.reading).toBe(true);
+  notices.undo();
+  await vi.waitFor(() => expect(ids()).toEqual([700, 699]));
+  expect(box.mail?.starred).toBe(true);
 });

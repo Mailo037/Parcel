@@ -64,9 +64,10 @@
     if (event.pointerId !== finger) return;
     const way = event.clientX - from.x;
     if (!moving) {
-      // A long press has opened the menu, or the finger wants to scroll.
-      if (menu.open || Math.abs(event.clientY - from.y) > START) finger = undefined;
-      if (finger === undefined || Math.abs(way) < START) return;
+      const down = Math.abs(event.clientY - from.y);
+      // A long press has opened the menu, or the finger wants to scroll. A quick one is far away with its first step.
+      if (menu.open || (down > START && down >= Math.abs(way))) finger = undefined;
+      if (finger === undefined || Math.abs(way) < START || Math.abs(way) <= down) return;
       moving = pulled = used = true;
     }
     const before = armed;
@@ -101,9 +102,9 @@
     }
   }
 
-  /** The finger that lets go of a row does not open it. */
+  /** The finger that lets go of a row does not open it. A click without a pointer comes from a keyboard. */
   function click(event: MouseEvent) {
-    if (!pulled) return;
+    if (!pulled || event.detail === 0) return;
     pulled = false;
     event.preventDefault();
     event.stopPropagation();

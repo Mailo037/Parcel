@@ -107,10 +107,26 @@ it("leaves scrolling, the mouse, the long press and a lost finger alone", () => 
 it("does not open the row that was pulled", () => {
   const open = vi.fn();
   row.querySelector("button")!.addEventListener("click", open);
+  const click = () => row.querySelector("button")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+  pull(60);
+  finger("pointerup", 260);
+  click();
+  expect(open).not.toHaveBeenCalled();
+  click();
+  expect(open).toHaveBeenCalledOnce();
+
+  // A keyboard has nothing to do with the pull before it.
   pull(60);
   finger("pointerup", 260);
   row.querySelector("button")!.click();
-  expect(open).not.toHaveBeenCalled();
-  row.querySelector("button")!.click();
-  expect(open).toHaveBeenCalledOnce();
+  expect(open).toHaveBeenCalledTimes(2);
+});
+
+it("follows a quick thumb, which moves at a slant", async () => {
+  finger("pointerdown", 200);
+  finger("pointermove", 230, 12);
+  finger("pointermove", 375, 70);
+  finger("pointerup", 375, 70);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(archive.act).toHaveBeenCalledOnce();
 });

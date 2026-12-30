@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
+import android.widget.Toast
 
 /** Puts a text where it can be pasted from. */
 object Clipboard {
@@ -27,12 +28,18 @@ object Clipboard {
 class CopyCode : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val code = intent.getStringExtra(CODE) ?: return
+    val mail = intent.getLongExtra(MAIL, 0)
     Clipboard.put(context, code, secret = true)
-    Notifications.done(context, intent.getLongExtra(MAIL, 0))
+    if (!Clipboard.told) Toast.makeText(context, word(context, "copied", "Copied"), Toast.LENGTH_LONG).show()
+    Notifications.done(context, mail)
+    onCopied(mail)
   }
 
   companion object {
     const val CODE = "code"
     const val MAIL = "mail"
+
+    /** The interface offers the same code, if it is there. */
+    var onCopied: (Long) -> Unit = {}
   }
 }

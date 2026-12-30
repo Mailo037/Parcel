@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flushSync } from "svelte";
   import { t } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { menu } from "$lib/state/menu.svelte";
@@ -49,6 +50,7 @@
   class="pop menu"
   bind:this={el}
   role="menu"
+  aria-label={menu.head?.join("")}
   tabindex="-1"
   data-open={menu.open}
   inert={!menu.open}
@@ -57,7 +59,11 @@
   onpointerdown={aim}
   onkeydown={arrows}
 >
-  {#if menu.head}<p class="about" dir="auto">{menu.head}</p>{/if}
+  {#if menu.head}
+    <p class="about">
+      <b dir="auto">{menu.head[0]}</b>{#if menu.head[1]}<span dir="ltr">{menu.head[1]}</span>{/if}
+    </p>
+  {/if}
   {#each menu.groups as group, index (index)}
     {#if index > 0}<i class="space"></i>{/if}
     {#each group as item, line (line)}
@@ -69,6 +75,8 @@
         onclick={(event) => {
           if (!aimed && event.detail > 0) return;
           menu.close();
+          // The keyboard goes back first. What the item opens then remembers the right place for it.
+          flushSync();
           item.act();
         }}
       >
