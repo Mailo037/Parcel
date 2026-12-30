@@ -30,7 +30,7 @@ What a feature gets from `Context`:
    - `<name>.css` if it needs its own styles, with logical properties and tokens only,
    - `demo.ts`: exports `demo` with sample answers, so that `npm run demo` shows the feature.
 2. Add it to the list in `ui/src/features/index.ts`.
-3. Put its texts into every file in `ui/src/lib/i18n/locales`, English first.
+3. Put its texts into `ui/src/lib/i18n/locales/en.json`. The other languages show English until somebody translates them, see [LANGUAGES.md](LANGUAGES.md).
 
 What is there already:
 

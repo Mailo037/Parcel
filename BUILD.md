@@ -48,7 +48,7 @@ A mailbox connects with any password, and the login takes every password with te
 | Command                      | What it checks                                                            |
 | ---------------------------- | ------------------------------------------------------------------------- |
 | `npm run check`              | Types and Svelte warnings                                                 |
-| `npm run lint`               | Formatting, complete languages, design rules                              |
+| `npm run lint`               | Formatting, languages, design rules                                       |
 | `npm test`                   | Tests of the interface                                                    |
 | `npm run shots`              | Takes pictures of the running demo in many sizes and looks, into `shots/` |
 | `cargo test`                 | Tests of the engine and the server. Also writes the TypeScript types      |
