@@ -1,71 +1,360 @@
+/* The sheet that connects or changes a mailbox: a head, a part that scrolls when the window is small, and the buttons. */
 .conn {
   width: min(480px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  display: flex;
   padding: var(--s6);
+}
+.conn form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.conn header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 32px;
+}
+.conn header .ib {
+  margin: -4px;
+  margin-inline-start: -10px;
 }
 .conn h2 {
   font-size: 20px;
   font-weight: 700;
+  line-height: 1.25;
   letter-spacing: -0.01em;
+  outline: 0;
+  overflow-wrap: anywhere;
+}
+.conn .grow {
+  flex: 0 1 auto;
+  /* The edge of a field or a focus ring needs room to the side. */
+  margin-inline: calc(var(--s6) * -1);
+  transition:
+    height var(--slow) var(--ease),
+    --ft var(--fast),
+    --fb var(--fast);
+}
+.conn .grow > div {
+  display: flow-root;
+  padding-inline: var(--s6);
 }
 .conn .acts {
-  margin-top: var(--s6);
+  flex: none;
+  margin-top: var(--s4);
 }
-.conn {
-  z-index: 36;
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  padding-block: var(--s2);
+  animation: arrive var(--slow) var(--ease);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(calc(12px * var(--dir)));
+  }
+}
+.step p {
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.step .small {
+  font-size: var(--t-sm);
+}
+.step p.wrong,
+.conn p.wrong {
+  color: var(--danger);
+  font-weight: 500;
+}
+/* Something the person has to know first. */
+.says {
+  padding: var(--s3) var(--s4);
+  background: var(--raise);
+  border-radius: var(--radius);
+}
+div.says {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+div.says > span {
+  flex: 1 1 200px;
+}
+div.says > .ic {
+  color: var(--danger);
+}
+div.says .btn {
+  background: var(--raise2);
+}
+.conn .out {
+  font-weight: 600;
+  color: var(--accent);
+}
+.conn .lnk {
+  justify-self: start;
+  margin-inline: calc(var(--s3) * -1);
 }
 .provs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s2);
-  margin-top: var(--s4);
 }
 .prov {
   display: flex;
   align-items: center;
   gap: var(--s3);
-  min-height: 56px;
-  padding: 0 var(--s3);
+  min-height: 60px;
+  padding: var(--s2) var(--s3);
   font-weight: 600;
+  line-height: 1.25;
   background: rgba(var(--rgb), 0.05);
   transition: background var(--fast) var(--ease);
-}
-.prov i {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  background: var(--raise2);
-  font-style: normal;
-  transition:
-    background var(--fast) var(--ease),
-    color var(--fast) var(--ease);
 }
 .prov:hover {
   background: var(--raise);
 }
-.prov[data-on="true"] {
+.prov .stamp {
+  flex: none;
+  width: 30px;
+}
+.letters text {
+  fill: var(--k);
+  font-size: 22px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.letters text[data-long="true"] {
+  font-size: 13px;
+  letter-spacing: -0.02em;
+}
+.step > .flds + .flds {
+  margin-top: calc(var(--s2) * -1);
+}
+.conn fieldset {
+  margin: 0;
+  padding: 0 0 var(--s4);
+  border: 0;
+}
+.conn legend {
+  padding: 0 0 var(--s2);
+  font-weight: 600;
+}
+.conn .seg {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.servers .wrong {
+  padding-block: var(--s1) var(--s2);
+}
+.servers legend {
+  padding-top: var(--s2);
+}
+.more {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 40px;
+  padding-inline: var(--s3);
+  margin-inline: calc(var(--s3) * -1);
+  font-weight: 600;
+}
+.more:hover {
+  background: var(--raise);
+}
+.more .ic {
+  transition: transform var(--slow) var(--ease);
+}
+.more[aria-expanded="true"] .ic {
+  transform: rotate(180deg);
+}
+.steps {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  min-height: 40px;
+}
+.steps i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--raise2);
+  font-style: normal;
+  font-weight: 700;
+  font-size: var(--t-sm);
+}
+.steps .out {
+  font-size: var(--t-sm);
+}
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s2);
+}
+.stamps button {
+  display: grid;
+  place-items: center;
+  padding: var(--s3) var(--s2);
+  background: rgba(var(--rgb), 0.05);
+  transition: background var(--fast) var(--ease);
+}
+.stamps button:hover {
+  background: var(--raise);
+}
+.stamps button[data-on="true"] {
   background: var(--raise2);
 }
-.prov[data-on="true"] i {
-  background: var(--accent);
-  color: var(--on-accent);
+.stamps .stamp {
+  width: 40px;
+  transition: transform var(--fast) var(--ease);
 }
-.how {
-  margin-top: var(--s4);
-  min-height: 92px;
+.stamps button[data-on="true"] .stamp {
+  transform: scale(1.12);
 }
-.how p {
-  min-height: 44px;
+.rowacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.print {
+  display: grid;
+  gap: var(--s1);
+  margin: 0;
+  padding: var(--s4);
+  background: var(--raise);
+  border-radius: var(--radius);
+}
+.print dt {
+  font-size: var(--t-sm);
   color: var(--ink2);
 }
-.how .fld {
-  margin-top: var(--s3);
-  padding: 0 var(--s3);
+.print dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.print dd + dt {
+  margin-top: var(--s2);
+}
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 2px var(--s2);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: var(--s8) var(--s6);
+  text-align: center;
+}
+.welcome h2 {
+  margin-top: var(--s6);
+  font-size: var(--t-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+}
+.welcome p {
+  max-width: 420px;
+  margin-bottom: var(--s4);
+  color: var(--ink2);
+  text-wrap: balance;
+}
+.fan {
+  display: flex;
+  justify-content: center;
+}
+.fan span {
+  width: 76px;
+  margin-inline: -9px;
+  transform: rotate(calc(var(--turn) * var(--dir))) translateY(var(--drop));
+}
+.fan span:nth-child(1) {
+  --turn: -12deg;
+  --drop: 14px;
+}
+.fan span:nth-child(2) {
+  --turn: -6deg;
+  --drop: 4px;
+}
+.fan span:nth-child(3) {
+  --turn: 0deg;
+  --drop: 0px;
+}
+.fan span:nth-child(4) {
+  --turn: 6deg;
+  --drop: 4px;
+}
+.fan span:nth-child(5) {
+  --turn: 12deg;
+  --drop: 14px;
+}
+.sheetbox .welcome {
+  height: 100%;
+  padding-bottom: 96px;
+}
+/* One line above the list. */
+.mbnote {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: calc(100% - 2 * var(--s2));
   min-height: 44px;
-  background: var(--field);
-  border-radius: var(--radius);
+  margin: 0 var(--s2) var(--s1);
+  padding: var(--s2) var(--s4);
+  font-size: 14px;
+  line-height: 1.35;
+  border-radius: calc(var(--radius) - 8px);
+}
+.mbnote > span {
+  flex: 1;
+}
+p.mbnote {
+  color: var(--ink3);
+}
+.sheetbox p.mbnote {
+  padding-inline: 0;
+}
+.mbnote .ic {
+  width: 20px;
+  height: 20px;
+}
+button.mbnote {
+  background: var(--raise);
+  font-weight: 500;
+  transition: background var(--fast) var(--ease);
+}
+button.mbnote:hover {
+  background: var(--raise2);
+}
+button.mbnote .ic:first-child {
+  color: var(--danger);
+}
+.sheetbox .unf:not([data-open="false"]) .mbnote {
+  margin-top: var(--s2);
 }
 .cards {
   display: flex;
@@ -120,6 +409,21 @@
 .card > .pst {
   pointer-events: none;
 }
+.card .help {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  margin-block: 0 calc(var(--s1) * -1);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.card .help .ic {
+  width: 20px;
+  height: 20px;
+}
 .pprovs {
   display: grid;
   gap: var(--s2);
@@ -127,6 +431,7 @@
 .pprovs button {
   display: flex;
   align-items: center;
+  gap: var(--s3);
   min-height: 64px;
   padding-block: var(--s2);
   padding-inline: var(--s4) var(--s3);
@@ -136,10 +441,11 @@
 .pprovs button:hover {
   background: var(--raise2);
 }
-.pprovs span {
+.pprovs span:not(.pst) {
   flex: 1;
 }
 .pprovs em {
+  display: block;
   font-style: normal;
   font-size: 14px;
   color: var(--ink2);
@@ -149,30 +455,48 @@
   top: auto;
   bottom: 0;
   width: 100%;
+  max-height: calc(100% - var(--sb) - var(--s2));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: var(--s6) var(--s4) var(--s4);
+  padding: var(--s6) calc(var(--s4) + var(--edge-right)) calc(var(--s4) + var(--edge-bottom)) calc(var(--s4) + var(--edge-left));
   transform: translateY(100%);
   opacity: 1;
 }
 [data-layout="phone"] .conn[data-open="true"] {
   transform: none;
 }
-[data-layout="phone"] .conn .provs {
-  display: none;
-}
 [data-layout="phone"] .conn h2 {
   font-size: 22px;
 }
-[data-layout="phone"] .conn .how {
-  margin-top: var(--s2);
-  min-height: 132px;
+[data-layout="phone"] .conn .grow {
+  margin-inline: calc(var(--s4) * -1);
 }
-[data-layout="phone"] .conn .how p {
-  min-height: 66px;
+[data-layout="phone"] .conn .grow > div {
+  padding-inline: var(--s4);
 }
-[data-layout="phone"] .conn .fld {
-  background: var(--raise);
-  min-height: 52px;
+[data-layout="phone"] .conn .lnk,
+[data-layout="phone"] .more {
+  min-height: 44px;
+}
+/* Next to a button the words would get too narrow. */
+[data-layout="phone"] .steps li {
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+[data-layout="phone"] .steps li > :nth-child(3) {
+  grid-column: 2;
+  justify-self: start;
+}
+[data-layout="phone"] .steps .out {
+  min-height: 32px;
+}
+[data-layout="phone"] .steps .btn,
+[data-layout="phone"] .rowacts .btn,
+[data-layout="phone"] .says .btn {
+  flex: 1 1 auto;
+  min-height: 48px;
+  font-size: 15px;
+}
+[data-layout="phone"] .fan span {
+  width: 64px;
 }
 [data-layout="phone"][data-density="compact"] .cards {
   padding: var(--s3) var(--s4);
@@ -192,6 +516,9 @@
 [data-layout="phone"][data-density="compact"] .pprovs {
   gap: 6px;
 }
+[data-layout="phone"][data-density="compact"] .pprovs .pst {
+  width: 30px;
+}
 [data-layout="phone"][data-density="compact"] .pprovs button {
   min-height: 52px;
 }
@@ -200,5 +527,21 @@
   font-size: 13px;
 }
 [data-layout="desktop"][data-density="compact"] .prov {
-  min-height: 48px;
+  min-height: 50px;
+}
+[data-layout="desktop"][data-density="compact"] .conn .fld,
+[data-layout="desktop"][data-density="compact"] .conn .fld input {
+  min-height: 42px;
+}
+[data-layout="desktop"][data-density="compact"] .mbnote {
+  min-height: 38px;
+  width: calc(100% - 12px);
+  margin-inline: 6px;
+  padding-inline: 14px;
+  font-size: 13px;
+}
+@media (max-width: 350px) {
+  .fan span {
+    width: 54px;
+  }
 }

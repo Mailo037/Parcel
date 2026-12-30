@@ -1,0 +1,37 @@
+From: Mara Lind <mara@studio.example>
+To: jonas@studio.example
+Subject: Fwd: the old thread
+Date: Sun, 8 Mar 2026 20:00:00 +0100
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=mix
+
+--mix
+Content-Type: text/plain
+
+See the mail below.
+--mix
+Content-Type: message/rfc822
+Content-Disposition: attachment
+
+From: Ola <ola@studio.example>
+Subject: Prices 3/4: what now?
+Content-Type: multipart/mixed; boundary=deep
+
+--deep
+Content-Type: text/plain
+
+Old text
+--deep
+Content-Type: application/pdf; name=old.pdf
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZz4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEg
+MCBSPj4KJSVFT0YK
+--deep--
+--mix
+Content-Type: text/plain; charset=utf-8
+
+_______________
+Studio mailing list
+https://lists.studio.example/studio
+--mix--

@@ -18,3 +18,5 @@ export const removeAccount = (id: string) => call<null>("accounts.remove", { id 
 export const signInAgain = (params: SignInAgain) => call<null>("accounts.sign_in", params);
 export const startOauth = (params: OauthStart) => call<OauthPage>("accounts.oauth_start", params);
 export const cancelOauth = (flow: string) => call<null>("accounts.oauth_cancel", { flow });
+/** Looks for new mail now, also when the last tries failed. */
+export const tryAgain = (account: string) => call<null>("mail.refresh", { account });

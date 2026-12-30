@@ -1,0 +1,58 @@
+From: =?utf-8?Q?Nordlicht_B=C3=BCcher?= <news@nordlicht.example>
+To: mara@studio.example
+Subject: =?utf-8?Q?=F0=9F=93=9A_Neue_B=C3=BCcher_im_M=C3=A4rz?=
+Date: Mon, 2 Mar 2026 06:00:00 +0000
+Message-ID: <march@nordlicht.example>
+List-Unsubscribe: <https://nordlicht.example/u/1>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_news"
+
+--=_news
+Content-Type: text/plain; charset=utf-8
+
+Your mail client does not support HTML messages.
+--=_news
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.=
+w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html lang=3D"de"><head><meta charset=3D"utf-8"><title>Neue B=C3=BCcher</ti=
+tle>
+<!--[if mso]><style>td{font-family:Arial}</style><![endif]-->
+<style type=3D"text/css">
+@import url("https://fonts.nordlicht.example/a.css");
+body{margin:0;background:#f4f1ea;color:#222}
+.card{background-color:#ffffff;border-radius:8px;padding:24px}
+.card h1{font-size:22px;color:#1d3557}
+.pixel{width:1px;height:1px}
+.hero{background:#1d3557 url(https://img.nordlicht.example/hero.jpg) no-rep=
+eat center}
+a:hover{color:red}
+@media (max-width:600px){.card{padding:8px}}
+</style></head>
+<body bgcolor=3D"#f4f1ea">
+<div style=3D"display:none;max-height:0;overflow:hidden">Drei Romane, die i=
+n den Bergen spielen.&zwnj;&nbsp;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#8203;&zwnj=
+;&nbsp;&zwnj;&nbsp;</div>
+<center><a href=3D"https://nordlicht.example/view/1">Im Browser ansehen</a>=
+</center>
+<table width=3D"600" align=3D"center" cellpadding=3D"0" cellspacing=3D"0"><=
+tr><td class=3D"hero" height=3D"120">&nbsp;</td></tr>
+<tr><td class=3D"card"><img src=3D"https://img.nordlicht.example/logo.png" =
+width=3D"120" height=3D"40" alt=3D"Nordlicht">
+<h1>Neue B=C3=BCcher im M=C3=A4rz</h1>
+<p>Liebe Leserin, diese drei Titel empfehlen wir:</p>
+<ul><li><a href=3D"https://nordlicht.example/b/1">Der lange Winter</a></li>=
+<li>H=C3=B6henluft</li><li>Das Tal</li></ul>
+<table><tr><th>Titel</th><th>Preis</th></tr><tr><td>H=C3=B6henluft</td><td>=
+18,00 =E2=82=AC</td></tr></table>
+<p><a href=3D"https://nordlicht.example/">nordlicht.example</a> &middot; <a=
+ href=3D"mailto:hallo@nordlicht.example">hallo@nordlicht.example</a></p>
+</td></tr></table>
+<p><a href=3D"https://nordlicht.example/u/1">Abmelden</a></p>
+<img src=3D"https://track.nordlicht.example/open/1.gif" width=3D"1" height=
+=3D"1" alt=3D"">
+<img class=3D"pixel" src=3D"https://track.nordlicht.example/open/2.gif">
+</body></html>
+--=_news--
