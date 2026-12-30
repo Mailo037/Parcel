@@ -82,16 +82,34 @@ async function attach() {
   if (!(await until(() => page("!!document.querySelector('.app .ph, .app .body')")))) throw new Error("the interface is empty");
 }
 
-/** A real touch, so that the keyboard opens as it does for a person. */
-async function tap(selector) {
-  const spot = await page(`(() => {
-    const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => el.checkVisibility({ visibilityProperty: true }));
+/** The middle of something on the page and its width, in the pixels of the phone. With words, the first one that has them. */
+async function spot(selector, words = "") {
+  const found = await page(`(() => {
+    const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
+      (el) => el.checkVisibility({ visibilityProperty: true }) && el.textContent.includes(${JSON.stringify(words)}),
+    );
     el?.scrollIntoView({ block: "center" });
     const box = el?.getBoundingClientRect();
-    return box && [(box.x + box.width / 2) * devicePixelRatio, (box.y + box.height / 2) * devicePixelRatio];
+    return box && [box.x + box.width / 2, box.y + box.height / 2, box.width].map((value) => Math.round(value * devicePixelRatio));
   })()`);
-  if (!spot) throw new Error(`nothing to tap: ${selector}`);
-  shell(`input tap ${spot.map(Math.round).join(" ")}`);
+  if (!found) throw new Error(`nothing to touch: ${selector} ${words}`);
+  return found;
+}
+
+/** A real touch, so that the keyboard opens as it does for a person. */
+async function tap(selector, words) {
+  const [x, y] = await spot(selector, words);
+  shell(`input tap ${x} ${y}`);
+}
+async function hold(selector, words) {
+  const [x, y] = await spot(selector, words);
+  shell(`input swipe ${x} ${y} ${x} ${y} 900`);
+}
+/** Pulls something aside by a part of its width. */
+async function pull(selector, words, part) {
+  const [x, y, width] = await spot(selector, words);
+  const way = Math.round((width * part) / 2);
+  shell(`input swipe ${x - way} ${y} ${x + way} ${y} 400`);
 }
 
 /** Where something with these words is, also outside of Parcel. */
@@ -102,9 +120,9 @@ function onScreen(words) {
   return `${(x1 + x2) / 2} ${(y1 + y2) / 2}`;
 }
 async function press(words) {
-  const spot = await until(() => onScreen(words), 30);
-  if (!spot) throw new Error(`not on the screen: ${words}`);
-  shell(`input tap ${spot}`);
+  const place = await until(() => onScreen(words), 30);
+  if (!place) throw new Error(`not on the screen: ${words}`);
+  shell(`input tap ${place}`);
 }
 
 /** A fresh emulator is busy for a while, and "System UI isn't responding" would catch every touch. */
@@ -335,8 +353,10 @@ async function realMail() {
     rmSync(work, { recursive: true, force: true });
   });
   const me = "ana@x.example";
-  const arrive = (from, subject, minutesAgo = 0) => mail.deliver(me, plain(from, subject, "The words inside.", minutesAgo));
-  arrive("Priya Raman <priya@rowing.example>", "Boathouse key on Saturday", 30);
+  const arrive = (from, subject, { minutesAgo = 0, text = "The words inside." } = {}) =>
+    mail.deliver(me, plain(from, subject, text, minutesAgo));
+  arrive("Priya Raman <priya@rowing.example>", "Boathouse key on Saturday", { minutesAgo: 30 });
+  arrive("Harbour News <news@harbour.example>", "Winter timetable", { minutesAgo: 45 });
   // The phone finds the server of this computer on itself.
   adb("reverse", `tcp:${mail.port}`, `tcp:${mail.port}`);
 
@@ -382,6 +402,19 @@ async function realMail() {
   check("the mail is in the inbox", Boolean(await until(() => listed("Boathouse key on Saturday"), 40)));
   picture("inbox");
 
+  await fingers(mail, me, listed);
+
+  const code = (digits) => ({ text: `Your code to sign in is ${digits}. It works for 10 minutes.` });
+  arrive("Slipway Tickets <no-reply@slipway.example>", "Your sign-in code", code(482913));
+  const card = () => page(`document.querySelector(".codecard[data-open='true']")?.textContent.replace(/\\s+/g, " ").trim()`);
+  check("a card brings the code that arrives", Boolean(await until(async () => (await card())?.includes("482913"), 40)), await card());
+  await sleep(600);
+  picture("code");
+  await reachable("the card with the code");
+  await tap(".codecard .codecopy");
+  check("one tap copies the code", (await pasted()) === "482913");
+  check("then the card goes away", Boolean(await until(async () => !(await card()))));
+
   const notified = (subject) => shell("dumpsys notification --noredact").includes(`(${subject})`);
   // The mail comes at once, while Android still moves the window away.
   const ways = [
@@ -397,6 +430,25 @@ async function realMail() {
     await until(inFront);
     check("opening Parcel takes the notification away", Boolean(await until(() => !notified(subject))));
   }
+
+  shell("input keyevent KEYCODE_HOME");
+  await until(() => !inFront());
+  arrive("Millrace Bank <security@millrace.example>", "Confirm your new device", code(730164));
+  const button = "Copy 730164";
+  const offered = () => shell("dumpsys notification --noredact").includes(button);
+  check("the notification has a button for the code", Boolean(await until(offered, 40)));
+  shell("cmd statusbar expand-notifications");
+  // Android shows the buttons only when the notification is unfolded.
+  if (!(await until(() => onScreen(button), 6))) await press("expand_button");
+  await sleep(1000);
+  picture("code-notification");
+  await press(button);
+  check("the notification goes away with its code", Boolean(await until(() => !offered())));
+  shell("cmd statusbar collapse");
+  check("the button does not open Parcel", !inFront());
+  start();
+  await until(inFront);
+  check("the button copies the code", (await pasted()) === "730164");
 
   if (root) {
     await leaveAndEnd();
@@ -420,6 +472,56 @@ async function realMail() {
   const holds = (words) => inside(`grep -rlF ${words} . || true`);
   check("no file of Parcel holds the password", holds(PASSWORD) === "" && holds(me) !== "", [holds(PASSWORD), holds(me)]);
   check("the log holds no password and no mail", !log().includes(PASSWORD) && !log().includes("The words inside."));
+}
+
+/** What a person gets who pastes now. A page may not look into the clipboard by itself. */
+async function pasted() {
+  await sleep(500);
+  await page(
+    `document.body.insertAdjacentHTML("beforeend", '<input id="paste" style="position: fixed; inset: 150px 0 auto; z-index: 99">')`,
+  );
+  await tap("#paste");
+  const value = () => page(`document.querySelector("#paste").value`);
+  const text = await until(async () => {
+    shell("input keyevent KEYCODE_PASTE");
+    await sleep(500);
+    return value();
+  }, 10);
+  console.log(`pasted ${JSON.stringify(text)}`);
+  await page(`document.querySelector("#paste").remove()`);
+  await until(async () => parseFloat((await state()).bottom) > 5);
+  return text;
+}
+
+/** Pulling a mail aside, and holding it. */
+async function fingers(mail, me, listed) {
+  const archived = () => mail.files(me, "Archive").length;
+  const timetable = "Winter timetable";
+  await pull(".prow", timetable, 0.2);
+  await sleep(1000);
+  check("a short pull does nothing", (await listed(timetable)) && archived() === 0);
+  await pull(".prow", timetable, 0.7);
+  check("a long pull to the right archives", Boolean(await until(async () => !(await listed(timetable)))));
+  check("the mail is in the archive of the server", Boolean(await until(() => archived() === 1, 40)), archived());
+
+  const subject = "Boathouse key on Saturday";
+  await pull(".prow", subject, -0.7);
+  check("a long pull to the left deletes", Boolean(await until(async () => !(await listed(subject)))));
+  await tap(".toast button");
+  check("Undo brings it back", Boolean(await until(() => listed(subject))));
+  check("on the server too", Boolean(await until(() => mail.files(me, "Trash").length === 0 && archived() === 1, 40)));
+
+  await hold(".prow", subject);
+  await expect("a long press opens the menu, and it stays", (now) => now.layers === 1);
+  picture("menu");
+  await tap(".menu .mi", "Select");
+  const bar = () => page(`document.querySelector(".picks[data-away='false'] b")?.textContent`);
+  check("the bar for chosen mails is there", (await until(bar)) === "1");
+  await sleep(600);
+  picture("chosen");
+  await reachable("chosen mails");
+  back();
+  check("back ends the choosing", Boolean(await until(async () => !(await bar()))) && inFront());
 }
 
 const crashes = [
