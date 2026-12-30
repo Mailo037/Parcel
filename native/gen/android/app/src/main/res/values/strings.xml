@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the name. All other text is in ui/src/lib/i18n. -->
+<resources>
+  <string name="app_name" translatable="false">Parcel</string>
+</resources>

@@ -1,0 +1,59 @@
+name: Android
+
+on:
+  push:
+    branches: [main, claude/project-thread-j8az1z]
+  pull_request:
+    paths: [native/**, Cargo.lock, scripts/phone.mjs, .github/workflows/android.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      # Without debug info the libraries are a tenth of the size.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: apk
+          cache-on-failure: true
+      - run: npm ci
+      # Android only updates an app that has the same key. This one is for test versions and worth nothing else.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore
+      - run: npm run tauri android build -- --debug --apk --target aarch64 x86_64
+        env:
+          # Newer than the default one, for phones with memory pages of 16 KB.
+          NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+      - name: The project files are up to date
+        run: git status --short && git diff --exit-code
+      - run: ls -lh native/gen/android/app/build/outputs/apk/universal/debug/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parcel-debug-apk
+          path: native/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+          retention-days: 14

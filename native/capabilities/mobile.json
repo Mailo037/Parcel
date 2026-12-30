@@ -3,5 +3,5 @@
   "identifier": "mobile",
   "platforms": ["android"],
   "windows": ["main"],
-  "permissions": ["core:default", "opener:allow-open-url"]
+  "permissions": ["core:default", "opener:allow-open-url", "phone:default"]
 }

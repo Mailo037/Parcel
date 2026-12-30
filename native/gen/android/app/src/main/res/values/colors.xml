@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same values as in ui/src/styles/tokens.css. -->
+<resources>
+  <color name="ground">#c8d6ee</color>
+  <color name="blue">#2350c8</color>
+  <color name="paper">#f6f9fe</color>
+  <color name="icon_ground">#c8d6ee</color>
+</resources>

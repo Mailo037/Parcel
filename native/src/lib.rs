@@ -1,11 +1,16 @@
 //! The native app: a window that shows the interface and hands its calls to the mail engine.
 //! The other half is `ui/src/lib/api/native.ts`.
 
+#[cfg(target_os = "android")]
+mod android;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use parcel_core::model::{ApiError, ApiResult, Call};
-use parcel_core::{Config, Engine, OauthClients, Platform, Vault};
+#[cfg(not(target_os = "android"))]
+use parcel_core::model::ApiError;
+use parcel_core::model::{ApiResult, Call};
+use parcel_core::{Config, Engine, OauthClients, Platform};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// The name of the system as the interface knows it.
@@ -23,18 +28,27 @@ async fn call(engine: State<'_, Engine>, call: Call) -> ApiResult<serde_json::Va
 #[tauri::command]
 async fn save_file(app: AppHandle, engine: State<'_, Engine>, mail: i64, part: u32) -> ApiResult<()> {
     let file = engine.file(mail, part).await?;
-    let folder = app.path().download_dir().map_err(ApiError::storage)?;
-    let path = free_name(folder, &file.name);
-    tokio::fs::write(path, file.bytes).await.map_err(ApiError::storage)
+    let name = safe_name(&file.name);
+    #[cfg(target_os = "android")]
+    return android::save(&app, file, name).await;
+    #[cfg(not(target_os = "android"))]
+    {
+        let folder = app.path().download_dir().map_err(ApiError::storage)?;
+        tokio::fs::write(free_path(folder, &name), file.bytes).await.map_err(ApiError::storage)
+    }
 }
 
-/// Never writes over a file that is there already.
-fn free_name(folder: PathBuf, wanted: &str) -> PathBuf {
-    // The name comes from a stranger. Only its last part counts, and no character that a system treats specially.
+/// The name comes from a stranger. Only its last part counts, and no character that a system treats specially.
+fn safe_name(wanted: &str) -> String {
     let last = wanted.rsplit(['/', '\\']).next().unwrap_or_default();
     let clean: String = last.chars().filter(|c| !c.is_control() && !r#"<>:"|?*"#.contains(*c)).collect();
     let clean = clean.trim_matches(['.', ' ']);
-    let name = if clean.is_empty() { "file" } else { clean };
+    if clean.is_empty() { "file".into() } else { clean.into() }
+}
+
+/// Never writes over a file that is there already.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+fn free_path(folder: PathBuf, name: &str) -> PathBuf {
     let (stem, end) = match name.rsplit_once('.') {
         Some((stem, end)) if !stem.is_empty() => (stem, format!(".{end}")),
         _ => (name, String::new()),
@@ -48,23 +62,39 @@ fn free_name(folder: PathBuf, wanted: &str) -> PathBuf {
     path
 }
 
+/// What the engine gets from this device.
+fn config(data_dir: PathBuf) -> ApiResult<Config> {
+    #[cfg(target_os = "android")]
+    let vault = android::vault(&data_dir)?;
+    #[cfg(not(target_os = "android"))]
+    let vault = parcel_core::Vault::open(&data_dir)?;
+    Ok(Config {
+        secrets: Arc::new(vault),
+        data_dir,
+        platform: if cfg!(mobile) { Platform::Phone } else { Platform::Desktop },
+        oauth: OauthClients::default(),
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
         .init();
 
-    let app = tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(android::plugin());
+
+    let app = builder
         .setup(|app| {
-            let data_dir = app.path().app_local_data_dir()?;
-            let config = Config {
-                secrets: Arc::new(Vault::open(&data_dir)?),
-                data_dir,
-                platform: if cfg!(mobile) { Platform::Phone } else { Platform::Desktop },
-                oauth: OauthClients::default(),
-            };
+            let config = config(app.path().app_local_data_dir()?)?;
+            #[cfg(target_os = "android")]
+            let engine = tauri::async_runtime::block_on(android::engine(config, true))?;
+            #[cfg(not(target_os = "android"))]
             let engine = tauri::async_runtime::block_on(Engine::open(config))?;
+            #[cfg(target_os = "android")]
+            android::follow(app.handle(), &engine);
             let handle = app.handle().clone();
             let mut events = engine.events();
             tauri::async_runtime::spawn(async move {
@@ -104,7 +134,7 @@ mod tests {
         for (wanted, name) in
             [("../../evil.txt", "evil.txt"), (r"C:\Windows\a.dll", "a.dll"), ("a:b?.pdf", "ab.pdf"), ("..", "file"), ("", "file")]
         {
-            assert_eq!(free_name(dir.clone(), wanted), dir.join(name), "{wanted}");
+            assert_eq!(free_path(dir.clone(), &safe_name(wanted)), dir.join(name), "{wanted}");
         }
     }
 }

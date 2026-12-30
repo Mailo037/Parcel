@@ -1,0 +1,182 @@
+package app.parcel.mail
+
+import android.Manifest
+import android.app.Activity
+import android.app.UiModeManager
+import android.content.ContentValues
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import android.provider.Settings
+import android.webkit.MimeTypeMap
+import androidx.core.view.WindowCompat
+import app.tauri.annotation.Command
+import app.tauri.annotation.Permission
+import app.tauri.annotation.PermissionCallback
+import app.tauri.annotation.TauriPlugin
+import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSObject
+import app.tauri.plugin.Plugin
+import java.io.File
+import java.io.IOException
+import kotlin.concurrent.thread
+
+private const val NOTIFICATIONS = "notifications"
+
+/**
+ * What the interface and the engine can ask of the phone. The interface calls it in `ui/src/lib/api/android.ts`,
+ * the engine in `native/src/android.rs`. Everything here runs on the main thread.
+ */
+@TauriPlugin(permissions = [Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = NOTIFICATIONS)])
+class PhonePlugin(activity: Activity) : Plugin(activity) {
+  private val activity = activity as MainActivity
+
+  /** The mail whose notification was tapped, until the interface asks for it. */
+  private var tapped: Long? = Notifications.mailOf(activity.intent)
+
+  init {
+    this.activity.onEdges = { trigger("edges", edges()) }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    tapped = Notifications.mailOf(intent) ?: return
+    trigger("tapped", JSObject())
+  }
+
+  // For the interface
+
+  /** How far bars and camera holes reach into the page, in CSS pixels. */
+  @Command
+  fun edges(invoke: Invoke) = invoke.resolve(edges())
+
+  private fun edges(): JSObject {
+    val density = activity.resources.displayMetrics.density.toDouble()
+    val edges = activity.edges
+    return JSObject()
+      .put("top", edges.top / density)
+      .put("right", edges.right / density)
+      .put("bottom", edges.bottom / density)
+      .put("left", edges.left / density)
+  }
+
+  /** Dark or light symbols in the bars, and the theme for the start screen of the next time. */
+  @Command
+  fun bars(invoke: Invoke) {
+    val wanted = invoke.getArgs()
+    WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+      isAppearanceLightStatusBars = wanted.getBoolean("darkTop")
+      isAppearanceLightNavigationBars = wanted.getBoolean("darkBottom")
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      val mode = when (wanted.getString("theme")) {
+        "light" -> UiModeManager.MODE_NIGHT_NO
+        "dark" -> UiModeManager.MODE_NIGHT_YES
+        else -> UiModeManager.MODE_NIGHT_AUTO
+      }
+      activity.getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
+    }
+    invoke.resolve()
+  }
+
+  /** The interface has drawn itself. */
+  @Command
+  fun ready(invoke: Invoke) {
+    activity.ready = true
+    invoke.resolve()
+  }
+
+  /** Text for the time when no interface is there that could translate. */
+  @Command
+  fun words(invoke: Invoke) {
+    Notifications.words(activity, invoke.getArgs().getString("newMail"))
+    invoke.resolve()
+  }
+
+  /** The mail whose notification was tapped, only once. */
+  @Command
+  fun tapped(invoke: Invoke) {
+    invoke.resolve(JSObject().put("mail", tapped))
+    tapped = null
+  }
+
+  /** What Android allows. `ask` means that Parcel may still ask for it. */
+  @Command
+  fun allowed(invoke: Invoke) = invoke.resolve(
+    JSObject().put(NOTIFICATIONS, Notifications.allowed(activity)).put("onTime", CatchUp.onTime(activity))
+  )
+
+  @Command
+  fun askNotifications(invoke: Invoke) {
+    Notifications.asked(activity)
+    requestPermissionForAlias(NOTIFICATIONS, invoke, "answered")
+  }
+
+  @PermissionCallback
+  fun answered(invoke: Invoke) = allowed(invoke)
+
+  /** Opens the page of Android where the person can allow something: `notifications` or `on_time`. */
+  @Command
+  fun openSettings(invoke: Invoke) {
+    val app = Uri.fromParts("package", activity.packageName, null)
+    val page = when {
+      invoke.getArgs().getString("page") == NOTIFICATIONS ->
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app)
+      else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
+    }
+    activity.startActivity(page)
+    invoke.resolve()
+  }
+
+  // For the engine
+
+  /** The mailboxes, and when Parcel has to wake up next. */
+  @Command
+  fun plan(invoke: Invoke) {
+    CatchUp.plan(activity, invoke.getArgs())
+    invoke.resolve()
+  }
+
+  @Command
+  fun notify(invoke: Invoke) {
+    Notifications.show(activity, invoke.getArgs().getJSONArray("news"))
+    invoke.resolve()
+  }
+
+  /** Copies a file from a mail into the Downloads folder. Android adds a number when the name is taken. */
+  @Command
+  fun save(invoke: Invoke) {
+    val file = File(invoke.getArgs().getString("path"))
+    val name = invoke.getArgs().getString("name")
+    thread {
+      try {
+        saveToDownloads(file, name)
+        invoke.resolve()
+      } catch (error: Exception) {
+        invoke.reject(error.message ?: error.javaClass.simpleName)
+      }
+    }
+  }
+
+  private fun saveToDownloads(file: File, name: String) {
+    // Not the type that the mail claims: Android would add the ending of a wrong type to the name.
+    val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
+    val entry = ContentValues().apply {
+      put(MediaStore.Downloads.DISPLAY_NAME, name)
+      put(MediaStore.Downloads.MIME_TYPE, type ?: "application/octet-stream")
+      put(MediaStore.Downloads.IS_PENDING, 1)
+    }
+    val resolver = activity.contentResolver
+    val folder = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+    val target = resolver.insert(folder, entry) ?: throw IOException("no place in Downloads")
+    try {
+      val stream = resolver.openOutputStream(target) ?: throw IOException("Downloads can not be written")
+      stream.use { output -> file.inputStream().use { it.copyTo(output) } }
+      resolver.update(target, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+    } catch (error: Exception) {
+      resolver.delete(target, null, null)
+      throw error
+    }
+  }
+}
