@@ -45,7 +45,7 @@ async fn new_mail_comes_as_soon_as_the_server_hands_it_out() {
         fake.script(|_| Twist::Normal);
         parcel.shows(View::Inbox, &(0..40).rev().collect::<Vec<_>>()).await;
         parcel.settled().await;
-        assert_eq!(parcel.arrived().len(), 37);
+        assert_eq!(parcel.announced(37).await.len(), 37);
         assert_eq!(parcel.boxes.state("ana"), Some(AccountState::Ready));
     }
 }
@@ -88,7 +88,7 @@ async fn a_mail_that_the_server_cannot_read_waits_alone() {
     assert!((2..20).contains(&tries), "asked {tries} times");
     fake.script(|_| Twist::Normal);
     parcel.shows(View::Inbox, &(0..9).rev().collect::<Vec<_>>()).await;
-    assert_eq!(parcel.arrived().len(), 6, "it is still news");
+    assert_eq!(parcel.announced(6).await.len(), 6, "it is still news");
 }
 
 #[tokio::test]
@@ -345,10 +345,10 @@ async fn old_mail_that_comes_back_is_no_news() {
     fake.change(|world| world.put("INBOX", [1900], ""));
     parcel.shows(View::Inbox, &[2000, 1900, 1, 0]).await;
     parcel.settled().await;
-    assert_eq!(parcel.arrived(), [parcel.id(View::Inbox, 1900).await]);
+    assert_eq!(parcel.announced(1).await, [parcel.id(View::Inbox, 1900).await]);
     // After a long time without a connection the oldest of the new ones is loaded last.
     fake.change(|world| world.put("INBOX", (3000..5000).step_by(20), ""));
-    until("the news", async || parcel.arrived().len() == 101).await;
+    assert_eq!(parcel.announced(101).await.len(), 101);
 }
 
 /// The first test app was handed out with the first step only.
