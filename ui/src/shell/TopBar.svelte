@@ -6,9 +6,13 @@
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Mark from "$lib/ui/Mark.svelte";
+  import Swap from "$lib/ui/Swap.svelte";
 
   let { Middle }: { Middle: Component | undefined } = $props();
   const frame = host().window;
+  let maximized = $state(false);
+
+  $effect(() => frame?.watchMaximized?.((now) => (maximized = now)));
 </script>
 
 <!-- The title bar. Free space in it moves the window, a double click maximizes it (Tauri does both). -->
@@ -24,7 +28,9 @@
   {#if frame}
     <div class="win">
       <button class="wb" aria-label={t("window.minimize")} onclick={frame.minimize}><Icon name="min" /></button>
-      <button class="wb" aria-label={t("window.maximize")} onclick={frame.toggleMaximize}><Icon name="max" /></button>
+      <button class="wb" aria-label={maximized ? t("window.restore") : t("window.maximize")} onclick={frame.toggleMaximize}>
+        <Swap off="max" on="restore" active={maximized} />
+      </button>
       <button class="wb close" aria-label={t("window.close")} onclick={frame.close}><Icon name="x" /></button>
     </div>
   {/if}
