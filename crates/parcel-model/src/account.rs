@@ -125,6 +125,17 @@ pub struct ServerSettings {
     pub smtp: Endpoint,
     /// What the server wants as user name. Often the whole address.
     pub user_name: String,
+    /// Only there when sending needs another user name than reading, as at iCloud.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub smtp_user_name: Option<String>,
+}
+
+impl ServerSettings {
+    /// The user name for sending.
+    pub fn smtp_user(&self) -> &str {
+        self.smtp_user_name.as_deref().unwrap_or(&self.user_name)
+    }
 }
 
 /// Parameters of `accounts.discover`.
@@ -171,6 +182,10 @@ pub struct AddAccount {
 pub struct SignInAgain {
     pub id: AccountId,
     pub password: String,
+    /// The fingerprint from `certificate_untrusted` that the person agreed to, when the server has a new one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub trust_certificate: Option<String>,
 }
 
 /// Parameters of `accounts.oauth_start`. The answer is an [`OauthPage`].
@@ -203,6 +218,20 @@ pub struct OauthCancel {
     pub flow: String,
 }
 
+/// Parameters of `accounts.oauth_answer`: what the sign-in page sent back to the website. The app
+/// listens for it by itself. The end arrives as an event, as always.
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "types.gen.ts")]
+pub struct OauthAnswer {
+    pub state: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub code: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub error: Option<String>,
+}
+
 /// Parameters of `accounts.update`. Fields that are left out stay as they are.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "types.gen.ts")]
@@ -226,7 +255,7 @@ pub struct RemoveAccount {
     pub id: AccountId,
 }
 
-// Passwords must not reach a log by accident.
+// Passwords and codes must not reach a log by accident.
 impl std::fmt::Debug for AddAccount {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AddAccount").field("provider", &self.provider).field("servers", &self.servers).finish_non_exhaustive()
@@ -236,5 +265,11 @@ impl std::fmt::Debug for AddAccount {
 impl std::fmt::Debug for SignInAgain {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SignInAgain").field("id", &self.id).finish_non_exhaustive()
+    }
+}
+
+impl std::fmt::Debug for OauthAnswer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OauthAnswer").field("error", &self.error).finish_non_exhaustive()
     }
 }

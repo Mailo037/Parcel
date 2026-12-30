@@ -1,0 +1,46 @@
+From: "boss@bank.example" <x@evil.example>
+From: second@evil.example
+To: =?utf-8?B?4oCuZWxwbWF4ZS5rbmFi4oCs?= <mara@studio.example>
+Reply-To: "Bank​  Service" <collect@evil.example>
+Subject: =?utf-8?B?SWhyZQ0KQmNjOiB4QGV2aWwuZXhhbXBsZSDigK5SZWNobnVuZ+KArAc=?=
+Date: Sat, 14 Mar 2026 09:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=s
+
+--s
+Content-Type: text/plain
+
+Please open.
+--s
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="=?utf-8?B?aW52b2ljZeKArmZkcC5leGU=?="
+
+MZ
+--s
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="../../../etc/cron.d/run"
+
+x
+--s
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="C:\\Users\\me\\report.docx"
+
+x
+--s
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="NUL.txt"
+
+x
+--s
+Content-Type: application/pdf
+Content-Disposition: attachment
+
+x
+--s
+Content-Type: image/png
+Content-Disposition: attachment; filename="   "
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAH0lEQVR4nGNQTn5NFcQwatCoQaMG
+jRo0atCoQQNvEADuMT5uQdgzSAAAAABJRU5ErkJggg==
+--s--

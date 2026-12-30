@@ -38,6 +38,8 @@ export async function demoBridge(): Promise<Bridge> {
       return () => listeners.delete(listener);
     },
     openLink(url) {
+      // Sample addresses lead nowhere, so no empty tab opens for them.
+      if (/^(mailto:|tel:)|^https?:\/\/[^/]*\.example(\/|$)/i.test(url)) return Promise.resolve();
       window.open(url, "_blank", "noopener,noreferrer");
       return Promise.resolve();
     },

@@ -1,0 +1,5 @@
+{$PARCEL_DOMAIN} {
+	# Only the interface. Mail stays uncompressed, so that its size says nothing about it.
+	encode /assets/* zstd gzip
+	reverse_proxy {$PARCEL_ADDRESS:parcel:4600}
+}

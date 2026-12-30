@@ -32,3 +32,5 @@ export const STAMPS: Record<Stamp, readonly [string, string, string]> = {
     "M27 10.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z",
   ],
 };
+
+export const STAMP_NAMES = Object.keys(STAMPS) as Stamp[];

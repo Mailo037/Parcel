@@ -17,7 +17,7 @@
   const footers = features.flatMap((feature) => feature.MailFooter ?? []);
 </script>
 
-<section class="panel read" aria-label={t("mail.open")} data-out={mail !== null && mail.id !== box.selected}>
+<section class="panel read" aria-label={t("mail.content")} data-out={mail !== null && mail.id !== box.selected}>
   {#if !mail}
     {#if box.ready && box.rows.length > 0}<p class="empty">{t("mail.pick")}</p>{/if}
   {:else}
@@ -48,7 +48,7 @@
       <div class="scroll letter" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
         <header class="face paper" data-tone={mailbox?.stamp ?? "other"}>
           <div class="who" data-selectable>
-            <strong dir="auto">{mail.from.name || mail.from.address}</strong>
+            <strong><bdi>{mail.from.name || mail.from.address}</bdi></strong>
             {#if mail.from.name}<span>{mail.from.address}</span>{/if}
             <span class="via" dir="auto">
               {t("mail.to_line", {

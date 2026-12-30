@@ -35,11 +35,19 @@ jobs:
             echo "Releasing $version." >> "$GITHUB_STEP_SUMMARY"
             echo "version=$version" >> "$GITHUB_OUTPUT"
           fi
+      - if: steps.look.outputs.version
+        name: Every language has every text
+        run: node scripts/check-locales.mjs --complete
       - uses: actions/upload-artifact@v7
         if: steps.look.outputs.version
         with:
           name: notes
           path: notes.md
+
+  check:
+    needs: plan
+    if: needs.plan.outputs.version
+    uses: ./.github/workflows/check.yml
 
   windows:
     needs: plan
@@ -53,7 +61,7 @@ jobs:
   # and is added to `needs` below. Every artifact whose name starts with "release-" is published.
 
   publish:
-    needs: [plan, windows]
+    needs: [plan, check, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

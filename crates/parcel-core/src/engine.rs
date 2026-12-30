@@ -78,6 +78,18 @@ impl Context {
     pub fn events(&self) -> broadcast::Receiver<Event> {
         self.events.subscribe()
     }
+
+    /// For tests of a single feature. The database is empty and has no tables of any feature.
+    #[cfg(test)]
+    pub(crate) fn for_tests(platform: Platform, oauth: OauthClients) -> Self {
+        Self {
+            db: Db::in_memory().unwrap(),
+            secrets: Arc::new(crate::MemorySecrets::default()),
+            platform,
+            oauth: Arc::new(oauth),
+            events: broadcast::channel(256).0,
+        }
+    }
 }
 
 /// The mail engine. Clone it freely, all clones are the same engine.
