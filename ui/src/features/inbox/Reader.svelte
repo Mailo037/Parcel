@@ -17,7 +17,7 @@
   const footers = features.flatMap((feature) => feature.MailFooter ?? []);
 </script>
 
-<section class="panel read" aria-label={t("mail.open")} data-out={mail !== null && mail.id !== box.selected}>
+<section class="panel read" aria-label={t("mail.content")} data-out={mail !== null && mail.id !== box.selected}>
   {#if !mail}
     {#if box.ready && box.rows.length > 0}<p class="empty">{t("mail.pick")}</p>{/if}
   {:else}
