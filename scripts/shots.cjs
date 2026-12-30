@@ -120,6 +120,14 @@ const shots = [
   ["phone-offline", phone, "en", "dark", "spacious", [], "?offline"],
   ["phone-trouble", phone, "en", "light", "spacious", [], "?trouble"],
 
+  ["code", desktop, "en", "light", "spacious", [wait(1800), mail("Your sign-in code")], "?code"],
+  ["code-dark", desktop, "en", "dark", "compact", [wait(1800)], "?code"],
+  ["phone-code", phone, "en", "light", "spacious", [wait(1800)], "?code"],
+  ["phone-code-arabic", small, "ar", "dark", "spacious", [wait(1800)], "?code"],
+  ["phone-code-mail", phone, "en", "light", "spacious", [mail("Your sign-in code")]],
+  ["phone-chosen", phone, "en", "light", "spacious", [click(".facehit"), row(3)]],
+  ["phone-chosen-compact", small, "en", "dark", "compact", [click(".facehit"), row(3)]],
+
   ["mail-pictures-off", desktop, "en", "light", "spacious", [mail("Six films for cold evenings")]],
   ["mail-pictures-on", desktop, "en", "light", "spacious", [mail("Six films for cold evenings"), click(".pictures button"), wait(500)]],
   ["mail-pictures-dark", desktop, "en", "dark", "spacious", [mail("Six films for cold evenings")]],
