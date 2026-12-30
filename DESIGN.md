@@ -17,7 +17,8 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 - The same accent, font, icons and stamps.
 - One paper colour per mailbox. It colours the stamp, the address label of an open mail and the head of a new mail. On the phone it also colours the initials and the mailbox tag in the list.
-- The postmark carries date and time on every size.
+- The postmark carries date and time on every size. No name and no address runs under it, long ones break.
+- A mail to many people names the first three. The others wait behind a button with their number.
 - Choosing another sender changes the stamp and the paper colour.
 
 ## Differences on purpose
