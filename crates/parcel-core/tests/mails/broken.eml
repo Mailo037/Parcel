@@ -1,0 +1,21 @@
+From: Jörg Müller <joerg@old.example>
+to: undisclosed-recipients:;
+Subject: Grüße aus Köln
+Date: yesterday
+Message-ID: no brackets at all
+References: <a@old.example><b@old.example> <a@old.example>
+not a header line
+Content-Type: multipart/mixed; boundary="lost"
+
+preamble
+--lost
+Content-Type: text/plain
+
+Schöne Grüße
+--lost
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="rechnung.PDF"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQK!!!!
+JVBE

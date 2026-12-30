@@ -3022,6 +3022,7 @@ dependencies = [
  "futures-util",
  "getrandom 0.4.4",
  "hickory-resolver",
+ "html5ever",
  "linkify",
  "lol_html",
  "mail-parser",

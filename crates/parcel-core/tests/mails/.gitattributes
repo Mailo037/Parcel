@@ -1,0 +1,2 @@
+# Line breaks and charsets are part of the tests.
+*.eml -text
