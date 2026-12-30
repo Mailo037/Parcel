@@ -393,8 +393,9 @@ async function realMail() {
     check("the mail is read on the server too", Boolean(await until(() => read() === 1, 40)), read());
   }
 
-  const holders = quiet(() => shell(`run-as ${APP} grep -rl ${PASSWORD} .`));
-  check("no file of Parcel holds the password", holders === "", holders);
+  // The address shows that the search finds something at all.
+  const holds = (words) => quiet(() => shell(`run-as ${APP} grep -rlF ${words} . || true`));
+  check("no file of Parcel holds the password", holds(PASSWORD) === "" && holds(me) !== "", [holds(PASSWORD), holds(me)]);
   check("the log holds no password and no mail", !log().includes(PASSWORD) && !log().includes("The words inside."));
 }
 
