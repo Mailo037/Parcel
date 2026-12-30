@@ -22,7 +22,12 @@ class MainActivity : TauriActivity() {
   companion object {
     /** The person looks at Parcel right now, so new mail needs no notification. */
     @Volatile
-    var visible = false
+    var inUse = false
+      private set
+
+    /** The window is there and does everything itself, so nothing has to run in the background. */
+    @Volatile
+    var open = false
       private set
 
     /** The interface draws within a second. If it never does, an empty window is better than an endless icon. */
@@ -94,7 +99,6 @@ class MainActivity : TauriActivity() {
 
   /** Back behaves like Home. The process would end otherwise, and a window that is opened again at once with it. */
   override fun finishAfterTransition() {
-    visible = false
     if (!moveTaskToBack(true)) super.finishAfterTransition()
   }
 
@@ -117,20 +121,25 @@ class MainActivity : TauriActivity() {
     webView.setBackgroundColor(getColor(R.color.ground))
   }
 
+  override fun onStart() {
+    super.onStart()
+    open = true
+  }
+
   override fun onResume() {
     super.onResume()
-    visible = true
+    inUse = true
     Notifications.clear(this)
   }
 
-  /** Home was pressed. Android calls `onStop` up to seconds later, and mail that comes until then would go unnoticed. */
-  override fun onUserLeaveHint() {
-    visible = false
-    super.onUserLeaveHint()
+  /** The person goes away. `onStop` can come seconds later, and mail that arrives until then would go unnoticed. */
+  override fun onPause() {
+    inUse = false
+    super.onPause()
   }
 
   override fun onStop() {
-    visible = false
+    open = false
     super.onStop()
     CatchUp.left(this)
   }

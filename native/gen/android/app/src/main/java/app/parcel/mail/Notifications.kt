@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
 import java.util.UUID
@@ -71,7 +72,8 @@ object Notifications {
   @Synchronized
   fun show(context: Context, news: JSONArray) {
     // Whoever is looking at Parcel sees new mail in the list.
-    val quiet = MainActivity.visible || !manager(context).areNotificationsEnabled()
+    val quiet = MainActivity.inUse || !manager(context).areNotificationsEnabled()
+    Log.i("Parcel", if (quiet) "new mail without a notification" else "new mail with a notification")
     for (mailbox in news.objects()) {
       val fresh = mailbox.getJSONArray("mails").objects().filter { told.add(it.getLong("id")) }
       if (!quiet && fresh.isNotEmpty()) show(context, mailbox, fresh)
