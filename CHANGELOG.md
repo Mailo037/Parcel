@@ -2,12 +2,14 @@
 
 ## Unreleased
 
-- The frame of Parcel: shared inbox, folders, mailboxes and the open mail, for the desktop and the phone, with sample mail.
+- One inbox for all mailboxes, with folders for starred, drafts, sent, archive, spam and the bin. New mail shows up by itself.
+- Read, star, archive, delete and mark mail. Everything happens at once, also without a connection, and reaches the provider in the background. The last step can be undone.
 - Connect mailboxes: Gmail and iCloud with an app password, Outlook with a sign-in page, Proton Mail through its Bridge, every other mailbox with its password. Parcel finds the servers itself, and they can be entered by hand.
 - Rename a mailbox, change its stamp, sign in again or remove it. Mailboxes that get no new mail say so.
+- HTML mail with its own colours, also in the dark theme. Pictures from the web load only when you ask for them, and earlier mails are folded away.
 - Settings for the language, the theme, the view and the mailboxes.
 - 35 languages, with a mirrored interface for Arabic, Hebrew and Persian. All except English were translated by a machine.
-- HTML mail with its own colours, also in the dark theme. Pictures from the web load only when you ask for them, and earlier mails are folded away.
+- Parcel for Windows, with an installer and notifications. The key to your passwords lies in the Windows Credential Manager.
 - Parcel as a website on your own server: with a password, on every device in the browser. [docs/SERVER.md](docs/SERVER.md) shows how to set it up.
 - Writing mail: choose the sender, people from earlier mail, Cc and Bcc, files, answers and forwards, and drafts that save themselves.
 - Sending later: suggestions and a calendar, the folder "Scheduled", "Undo" for every mail, new tries after a lost connection, and a reminder when nobody replies.
