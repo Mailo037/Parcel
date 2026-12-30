@@ -42,6 +42,7 @@ pub fn read(mail: MessageRef) -> Envelope {
         from: author.or_else(return_path).unwrap_or_default(),
         to: people(mail.all_to().flat_map(|list| list.mailboxes().collect::<Vec<_>>())),
         cc: people(mail.all_cc().flat_map(|list| list.mailboxes().collect::<Vec<_>>())),
+        bcc: people(mail.bcc().into_iter().flat_map(|list| list.mailboxes())),
         reply_to: people(mail.reply_to().into_iter().flat_map(|list| list.mailboxes())),
         subject: line(mail.subject().unwrap_or_default(), MAX_SUBJECT),
         date: mail.date().filter(|date| date.is_valid()).map(|date| date.to_timestamp() * 1000),

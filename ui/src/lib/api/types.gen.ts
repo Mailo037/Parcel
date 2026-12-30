@@ -141,7 +141,11 @@ export type LoginStatus = "setup" | "closed" | "open";
 /**
  * A mail that is open.
  */
-export type Mail = { cc: Array<Person>, reply_to: Array<Person>, body: MailBody, files: Array<MailFile>, id: number, account: string, folder: FolderRole, from: Person, to: Array<Person>, 
+export type Mail = { cc: Array<Person>, 
+/**
+ * Only own drafts and sent mail have them.
+ */
+bcc: Array<Person>, reply_to: Array<Person>, body: MailBody, files: Array<MailFile>, id: number, account: string, folder: FolderRole, from: Person, to: Array<Person>, 
 /**
  * Written from this mailbox. The list then shows the recipient.
  */
@@ -158,7 +162,8 @@ date: number, unread: boolean, starred: boolean, answered: boolean, has_files: b
 export type MailBody = { 
 /**
  * Cleaned HTML without scripts, forms and remote addresses. Pictures from the web carry their
- * address in `data-remote-src` and stay unloaded until the person asks for them.
+ * address in `data-remote-src`, or `data-remote-background` behind a cell, and stay unloaded until
+ * the person asks for them.
  */
 html?: string, 
 /**

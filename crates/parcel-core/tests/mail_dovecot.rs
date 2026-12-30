@@ -431,6 +431,16 @@ async fn drafts_and_sent_mail() {
     assert_eq!(parcel.mail.people("be", 5).await.unwrap()[0].address, "bea@y.example");
     let wrong = parcel.mail.store(&ana, FolderRole::Inbox, draft("One"), None).await.unwrap_err();
     assert_eq!(wrong.code, ErrorCode::BadRequest);
+
+    let secret = [b"Bcc: eva@z.example\r\n", draft("Four").as_slice()].concat();
+    let fourth = parcel.mail.store(&ana, FolderRole::Drafts, secret, None).await.unwrap();
+    parcel.settled().await;
+    assert_eq!(parcel.mail.get(fourth).await.unwrap().bcc[0].address, "eva@z.example");
+    parcel.mail.erase(fourth).await.unwrap();
+    parcel.mail.erase(sent).await.unwrap();
+    parcel.settled().await;
+    assert!(parcel.list(View::Drafts).await.is_empty() && other.look("Drafts").await.is_empty());
+    assert_eq!(parcel.list(View::Sent).await.len(), 1, "only drafts are erased this way");
 }
 
 #[tokio::test]

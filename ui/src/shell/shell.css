@@ -36,7 +36,8 @@
     background var(--fast) var(--ease),
     color var(--fast) var(--ease);
 }
-.wb .ic {
+.wb .ic,
+.wb .swap {
   width: 20px;
   height: 20px;
 }
@@ -117,6 +118,7 @@
   flex: 1;
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
   transition: opacity 120ms var(--ease) 110ms;
 }
 .num {
@@ -169,6 +171,7 @@
   min-height: 0;
   position: relative;
   overflow: hidden;
+  overflow: clip;
 }
 .pg {
   position: absolute;

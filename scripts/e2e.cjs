@@ -177,6 +177,8 @@ async function website() {
         () => false,
       ),
     );
+    // Printed right after the start, but the answer to the question above can be faster.
+    await pause(200);
     return { url, code: /Code: (\S+)/.exec(said)?.[1] };
   };
   const stop = () =>
@@ -221,11 +223,12 @@ async function run() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
   const problems = [];
   page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+  // The browser writes down every refused call. Two are meant to be refused: the unknown certificate of each mailbox.
+  const refused = /status of 422/;
+  page.on("console", (message) => message.type() === "error" && !refused.test(message.text()) && problems.push(message.text()));
   const outside = [];
   page.on("request", (request) => /^(https?|wss?):/.test(request.url()) && !request.url().startsWith(url) && outside.push(request.url()));
   const picture = (name, target = page) => target.screenshot({ path: path.join(pictures, `${name}.png`) });
-  const subjects = () => page.locator(".row .subj, .row b, .row em").allInnerTexts();
   const row = (words) => page.locator(".row").filter({ hasText: words });
 
   // The first visit.
@@ -236,18 +239,25 @@ async function run() {
   await page.getByText("Welcome to Parcel").waitFor();
   await picture("1-welcome");
 
+  // Letter by letter, as a person does it. That shows whether the keyboard stays in the field.
+  const write = async (field, text) => {
+    await field.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type(text);
+    if ((await field.inputValue()) !== text) throw new Error(`typed ${text}, but the field has ${await field.inputValue()}`);
+  };
   // Two mailboxes on a server that Parcel cannot find by itself.
   const connect = async (address, first) => {
     if (first) await page.locator(".stage, main").getByRole("button", { name: "Add mailbox" }).first().click();
     else await page.locator(".navs").getByRole("button", { name: "Add mailbox" }).click();
     const sheet = page.locator(".conn[data-open=true]");
     await sheet.getByRole("button", { name: "Other mailbox" }).click();
-    await sheet.getByLabel("Address", { exact: true }).fill(address);
-    await sheet.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await write(sheet.getByLabel("Address", { exact: true }), address);
+    await write(sheet.getByLabel("Password", { exact: true }), PASSWORD);
     await sheet.getByRole("button", { name: "Server settings" }).click();
     for (const [index, port] of [mail.port, 465].entries()) {
-      await sheet.getByLabel("Server", { exact: true }).nth(index).fill("127.0.0.1");
-      await sheet.getByLabel("Port", { exact: true }).nth(index).fill(String(port));
+      await write(sheet.getByLabel("Server", { exact: true }).nth(index), "127.0.0.1");
+      await write(sheet.getByLabel("Port", { exact: true }).nth(index), String(port));
       await sheet
         .getByRole("group", { name: "Encryption" })
         .or(sheet.getByRole("radiogroup", { name: "Encryption" }))
@@ -267,9 +277,10 @@ async function run() {
   await row("Boathouse key").waitFor();
   await connect("ben@y.example", false);
   await row("Your tiles are ready").waitFor();
+  await pause(400); // The sheet fades away.
   await picture("4-inbox");
   equal((await row("").count()) > 10, true, "both mailboxes in one inbox");
-  const order = await subjects();
+  const order = await row("").allInnerTexts();
   equal(
     order.findIndex((text) => text.includes("tiles")) < order.findIndex((text) => text.includes("Boathouse")),
     true,
@@ -278,7 +289,7 @@ async function run() {
 
   // Reading and the changes on the server.
   await row("Boathouse key").click();
-  await page.getByText("You have the second key, right?").waitFor();
+  await page.getByRole("region", { name: "Content of the mail" }).getByText("You have the second key, right?").waitFor();
   await until("read on the server", () => mail.files("ana@x.example").every((flags) => flags.includes("S")));
   console.log("ok  an opened mail is read on the server too");
   await page.keyboard.press("s");
@@ -329,6 +340,7 @@ async function run() {
   await small.getByLabel("Password", { exact: true }).fill("correct horse battery");
   await small.getByRole("button", { name: "Log in" }).click();
   await small.locator(".prow").first().waitFor();
+  equal(await small.locator(".app").evaluate((app) => ((app.scrollTop = 99), app.scrollTop)), 0, "nothing moves the whole screen away");
   await picture("7-phone", small);
   await small.locator(".prow").filter({ hasText: "Neue Bücher" }).click();
   await small.frameLocator(".mailframe").locator("h1, h2").first().waitFor();

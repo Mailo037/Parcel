@@ -25,7 +25,7 @@
   });
 </script>
 
-<section class="pg pread" bind:this={el} aria-label={t("mail.open")} data-open={box.reading} inert={!box.reading}>
+<section class="pg pread" bind:this={el} aria-label={t("mail.content")} data-open={box.reading} inert={!box.reading}>
   <header class="phd slim">
     <IconButton look="pib" icon="back" label={t("common.back")} onclick={() => (box.reading = false)} />
     <span class="gap"></span>

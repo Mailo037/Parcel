@@ -28,6 +28,8 @@ pub struct Envelope {
     pub from: Person,
     pub to: Vec<Person>,
     pub cc: Vec<Person>,
+    /// Only own drafts and sent mail have them.
+    pub bcc: Vec<Person>,
     pub reply_to: Vec<Person>,
     pub subject: String,
     /// Milliseconds since 1970. Missing when the mail has no readable date, then use the arrival time.
