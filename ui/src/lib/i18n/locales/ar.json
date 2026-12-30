@@ -17,6 +17,7 @@
   "common.password_hide": "إخفاء كلمة المرور",
   "window.minimize": "تصغير",
   "window.maximize": "تكبير",
+  "window.restore": "استعادة",
   "window.close": "إغلاق النافذة",
   "nav.folders": "المجلدات وصناديق البريد",
   "nav.choose_folder": "اختيار مجلد",
@@ -317,6 +318,6 @@
   "error.bridge_not_running": "لا يستجيب Proton Mail Bridge. شغّله أولًا على هذا الكمبيوتر",
   "error.already_connected": "هذا الصندوق مربوط من قبل",
   "error.unsupported": "هذا لا يعمل على هذا الجهاز",
-  "error.storage": "تعذّر على Parcel حفظ هذا على جهازك",
+  "error.storage": "تعذّر على Parcel قراءة بياناته أو حفظها",
   "error.internal": "حدث خطأ ما في Parcel"
 }

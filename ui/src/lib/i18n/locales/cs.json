@@ -17,6 +17,7 @@
   "common.password_hide": "Skrýt heslo",
   "window.minimize": "Minimalizovat",
   "window.maximize": "Maximalizovat",
+  "window.restore": "Obnovit",
   "window.close": "Zavřít okno",
   "nav.folders": "Složky a schránky",
   "nav.choose_folder": "Vyberte složku",
@@ -286,6 +287,6 @@
   "error.bridge_not_running": "Proton Mail Bridge neodpovídá. Nejdřív ho spusťte na tomto počítači",
   "error.already_connected": "Tato schránka už je připojená",
   "error.unsupported": "Na tomto zařízení to nefunguje",
-  "error.storage": "Parcel to nemohl uložit do vašeho zařízení",
+  "error.storage": "Parcel nemohl načíst nebo uložit svá data",
   "error.internal": "V Parcelu se něco pokazilo"
 }

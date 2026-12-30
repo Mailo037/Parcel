@@ -17,6 +17,7 @@
   "common.password_hide": "Ẩn mật khẩu",
   "window.minimize": "Thu nhỏ",
   "window.maximize": "Phóng to",
+  "window.restore": "Khôi phục",
   "window.close": "Đóng cửa sổ",
   "nav.folders": "Thư mục và hộp thư",
   "nav.choose_folder": "Chọn thư mục",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge không phản hồi. Trước tiên hãy khởi động nó trên máy tính này",
   "error.already_connected": "Hộp thư này đã được kết nối",
   "error.unsupported": "Tính năng này không dùng được trên thiết bị này",
-  "error.storage": "Parcel không lưu được vào thiết bị của bạn",
+  "error.storage": "Parcel không đọc hoặc lưu được dữ liệu của mình",
   "error.internal": "Parcel gặp sự cố"
 }

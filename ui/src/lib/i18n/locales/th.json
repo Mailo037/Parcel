@@ -17,6 +17,7 @@
   "common.password_hide": "ซ่อนรหัสผ่าน",
   "window.minimize": "ย่อหน้าต่าง",
   "window.maximize": "ขยายหน้าต่าง",
+  "window.restore": "คืนขนาดเดิม",
   "window.close": "ปิดหน้าต่าง",
   "nav.folders": "โฟลเดอร์และกล่องเมล",
   "nav.choose_folder": "เลือกโฟลเดอร์",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge ไม่ตอบสนอง ให้เปิดบนคอมพิวเตอร์นี้ก่อน",
   "error.already_connected": "เชื่อมต่อกล่องเมลนี้อยู่แล้ว",
   "error.unsupported": "ใช้บนอุปกรณ์นี้ไม่ได้",
-  "error.storage": "Parcel บันทึกลงอุปกรณ์ของคุณไม่ได้",
+  "error.storage": "Parcel อ่านหรือบันทึกข้อมูลของตัวเองไม่ได้",
   "error.internal": "เกิดข้อผิดพลาดใน Parcel"
 }

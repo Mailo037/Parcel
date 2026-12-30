@@ -17,6 +17,7 @@
   "common.password_hide": "Ukryj hasło",
   "window.minimize": "Minimalizuj",
   "window.maximize": "Maksymalizuj",
+  "window.restore": "Przywróć",
   "window.close": "Zamknij okno",
   "nav.folders": "Foldery i skrzynki",
   "nav.choose_folder": "Wybierz folder",
@@ -291,6 +292,6 @@
   "error.bridge_not_running": "Proton Mail Bridge nie odpowiada. Najpierw uruchom go na tym komputerze",
   "error.already_connected": "Ta skrzynka jest już połączona",
   "error.unsupported": "To nie działa na tym urządzeniu",
-  "error.storage": "Parcel nie może zapisać tego na Twoim urządzeniu",
+  "error.storage": "Parcel nie może odczytać lub zapisać swoich danych",
   "error.internal": "Coś poszło nie tak w Parcel"
 }

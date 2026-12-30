@@ -17,6 +17,7 @@
   "common.password_hide": "隐藏密码",
   "window.minimize": "最小化",
   "window.maximize": "最大化",
+  "window.restore": "还原",
   "window.close": "关闭窗口",
   "nav.folders": "文件夹和邮箱",
   "nav.choose_folder": "选择文件夹",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge 没有响应。请先在这台电脑上启动它",
   "error.already_connected": "此邮箱已经连接过了",
   "error.unsupported": "此设备不支持该功能",
-  "error.storage": "Parcel 无法在你的设备上保存",
+  "error.storage": "Parcel 无法读取或保存数据",
   "error.internal": "Parcel 出了点问题"
 }

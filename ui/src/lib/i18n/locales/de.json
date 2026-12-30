@@ -17,6 +17,7 @@
   "common.password_hide": "Passwort verbergen",
   "window.minimize": "Minimieren",
   "window.maximize": "Maximieren",
+  "window.restore": "Wiederherstellen",
   "window.close": "Fenster schließen",
   "nav.folders": "Ordner und Postfächer",
   "nav.choose_folder": "Ordner auswählen",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge antwortet nicht. Starte sie zuerst auf diesem Computer",
   "error.already_connected": "Dieses Postfach ist schon verbunden",
   "error.unsupported": "Das geht auf diesem Gerät nicht",
-  "error.storage": "Parcel konnte das nicht auf deinem Gerät speichern",
+  "error.storage": "Parcel konnte seine Daten nicht lesen oder speichern",
   "error.internal": "In Parcel ist etwas schiefgelaufen"
 }

@@ -17,6 +17,7 @@
   "common.password_hide": "Скрыть пароль",
   "window.minimize": "Свернуть",
   "window.maximize": "Развернуть",
+  "window.restore": "Восстановить",
   "window.close": "Закрыть окно",
   "nav.folders": "Папки и ящики",
   "nav.choose_folder": "Выбрать папку",
@@ -286,6 +287,6 @@
   "error.bridge_not_running": "Proton Mail Bridge не отвечает. Сначала запустите его на этом компьютере",
   "error.already_connected": "Этот ящик уже подключён",
   "error.unsupported": "Это не работает на этом устройстве",
-  "error.storage": "Parcel не удалось сохранить это на вашем устройстве",
+  "error.storage": "Parcel не удалось прочитать или сохранить свои данные",
   "error.internal": "В Parcel что-то пошло не так"
 }

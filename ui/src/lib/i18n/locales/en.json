@@ -17,6 +17,7 @@
   "common.password_hide": "Hide password",
   "window.minimize": "Minimize",
   "window.maximize": "Maximize",
+  "window.restore": "Restore",
   "window.close": "Close window",
   "nav.folders": "Folders and mailboxes",
   "nav.choose_folder": "Choose a folder",
@@ -273,6 +274,6 @@
   "error.bridge_not_running": "Proton Mail Bridge does not answer. Start it on this computer first",
   "error.already_connected": "This mailbox is connected already",
   "error.unsupported": "This does not work on this device",
-  "error.storage": "Parcel could not save this on your device",
+  "error.storage": "Parcel could not read or save its data",
   "error.internal": "Something went wrong in Parcel"
 }

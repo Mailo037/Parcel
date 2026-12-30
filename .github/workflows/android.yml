@@ -86,16 +86,22 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
-          target: google_apis
+          # Without the apps of Google, which keep a fresh emulator busy for minutes.
+          target: default
           arch: x86_64
           profile: pixel_7
-          ram-size: 4096M
+          ram-size: 3072M
           # The processor draws everything here. A quarter of the pixels at the same size is a lot faster.
           script: |
             adb shell wm size 540x1200
             adb shell wm density 210
             node scripts/phone.mjs app-universal-debug.apk shots
-            df -h /
+      - name: Say why the emulator stopped
+        if: failure()
+        run: |
+          df -h /
+          free -m
+          sudo dmesg | grep -iE "out of memory|killed|segfault" | tail
       - uses: actions/upload-artifact@v7
         if: always()
         with:

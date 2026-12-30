@@ -12,8 +12,16 @@ export interface Bridge {
   openLink(url: string): Promise<void>;
   /** Saves a file from a mail where downloads go. */
   saveFile(mail: number, file: MailFile): Promise<void>;
+  /** The interface is drawn in this theme. The app shows its window only now, so that nobody sees an empty one. */
+  drawn?(theme: "light" | "dark"): void;
   /** Only for windows that Parcel draws itself. */
-  window?: { minimize(): void; toggleMaximize(): void; close(): void };
+  window?: {
+    minimize(): void;
+    toggleMaximize(): void;
+    close(): void;
+    /** Tells now and after every change whether the window fills the screen. Returns a function that stops it. */
+    watchMaximized?(listener: (maximized: boolean) => void): () => void;
+  };
   /** Only inside the Android app. */
   phone?: Phone;
 }

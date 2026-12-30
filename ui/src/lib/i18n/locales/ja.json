@@ -17,6 +17,7 @@
   "common.password_hide": "パスワードを隠す",
   "window.minimize": "最小化",
   "window.maximize": "最大化",
+  "window.restore": "元に戻す（縮小）",
   "window.close": "ウィンドウを閉じる",
   "nav.folders": "フォルダとメールボックス",
   "nav.choose_folder": "フォルダを選択",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridgeが応答しません。先にこのコンピュータで起動してください",
   "error.already_connected": "このメールボックスは接続済みです",
   "error.unsupported": "このデバイスでは利用できません",
-  "error.storage": "デバイスに保存できませんでした",
+  "error.storage": "データを読み込めないか、保存できませんでした",
   "error.internal": "Parcelで問題が発生しました"
 }

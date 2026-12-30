@@ -42,6 +42,8 @@
       );
   });
 
+  $effect(() => host().drawn?.(screen.theme));
+
   const typing = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 

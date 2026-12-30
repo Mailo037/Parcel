@@ -17,6 +17,7 @@
   "common.password_hide": "הסתרת הסיסמה",
   "window.minimize": "מזעור",
   "window.maximize": "הגדלה",
+  "window.restore": "שחזור",
   "window.close": "סגירת החלון",
   "nav.folders": "תיקיות ותיבות דואר",
   "nav.choose_folder": "בחירת תיקייה",
@@ -269,6 +270,6 @@
   "error.bridge_not_running": "Proton Mail Bridge לא מגיב. הפעילו אותו קודם במחשב הזה",
   "error.already_connected": "התיבה הזו כבר מחוברת",
   "error.unsupported": "זה לא עובד במכשיר הזה",
-  "error.storage": "Parcel לא הצליח לשמור את זה במכשיר",
+  "error.storage": "Parcel לא הצליח לקרוא או לשמור את הנתונים שלו",
   "error.internal": "משהו השתבש ב-Parcel"
 }

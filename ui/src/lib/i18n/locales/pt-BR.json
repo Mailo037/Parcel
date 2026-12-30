@@ -17,6 +17,7 @@
   "common.password_hide": "Ocultar senha",
   "window.minimize": "Minimizar",
   "window.maximize": "Maximizar",
+  "window.restore": "Restaurar",
   "window.close": "Fechar janela",
   "nav.folders": "Pastas e caixas de correio",
   "nav.choose_folder": "Escolher uma pasta",
@@ -273,6 +274,6 @@
   "error.bridge_not_running": "O Proton Mail Bridge não responde. Inicie-o primeiro neste computador",
   "error.already_connected": "Esta caixa de correio já está conectada",
   "error.unsupported": "Isso não funciona neste dispositivo",
-  "error.storage": "O Parcel não conseguiu salvar isso no seu dispositivo",
+  "error.storage": "O Parcel não conseguiu ler ou salvar os dados dele",
   "error.internal": "Algo deu errado no Parcel"
 }

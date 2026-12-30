@@ -36,7 +36,8 @@
     background var(--fast) var(--ease),
     color var(--fast) var(--ease);
 }
-.wb .ic {
+.wb .ic,
+.wb .swap {
   width: 20px;
   height: 20px;
 }
@@ -170,6 +171,7 @@
   min-height: 0;
   position: relative;
   overflow: hidden;
+  overflow: clip;
 }
 .pg {
   position: absolute;

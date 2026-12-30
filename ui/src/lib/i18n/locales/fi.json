@@ -17,6 +17,7 @@
   "common.password_hide": "Piilota salasana",
   "window.minimize": "Pienennä",
   "window.maximize": "Suurenna",
+  "window.restore": "Palauta",
   "window.close": "Sulje ikkuna",
   "nav.folders": "Kansiot ja postilaatikot",
   "nav.choose_folder": "Valitse kansio",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge ei vastaa. Käynnistä se ensin tällä tietokoneella",
   "error.already_connected": "Tämä postilaatikko on jo yhdistetty",
   "error.unsupported": "Tämä ei toimi tällä laitteella",
-  "error.storage": "Parcel ei voinut tallentaa tätä laitteellesi",
+  "error.storage": "Parcel ei voinut lukea tai tallentaa tietojaan",
   "error.internal": "Jokin meni vikaan Parcelissa"
 }

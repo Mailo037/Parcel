@@ -293,14 +293,14 @@ pub fn follow(app: &AppHandle, engine: &Engine) {
 }
 
 /// Puts a file from a mail into the Downloads folder that every app can see. Only Kotlin can reach it.
-pub async fn save(app: &AppHandle, file: FileContent, name: String) -> ApiResult<()> {
+pub async fn save(app: &AppHandle, file: FileContent) -> ApiResult<()> {
     let folder = app.path().app_cache_dir().map_err(ApiError::storage)?.join("saving");
     tokio::fs::create_dir_all(&folder).await.map_err(ApiError::storage)?;
     static NUMBER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let path = folder.join(NUMBER.fetch_add(1, std::sync::atomic::Ordering::Relaxed).to_string());
     tokio::fs::write(&path, &file.bytes).await.map_err(ApiError::storage)?;
     let phone = app.state::<Phone>().inner().clone();
-    let result = phone.run("save", json!({ "path": path, "name": name })).await;
+    let result = phone.run("save", json!({ "path": path, "name": crate::files::clean(&file.name) })).await;
     let _ = tokio::fs::remove_file(&path).await;
     result
 }

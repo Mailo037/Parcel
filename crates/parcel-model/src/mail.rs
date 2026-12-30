@@ -132,6 +132,9 @@ pub struct Mail {
     #[ts(flatten)]
     pub row: MailRow,
     pub cc: Vec<Person>,
+    /// Only own drafts and sent mail have them.
+    #[serde(default)]
+    pub bcc: Vec<Person>,
     pub reply_to: Vec<Person>,
     pub body: MailBody,
     pub files: Vec<MailFile>,
@@ -266,6 +269,7 @@ mod tests {
                 has_files: false,
             },
             cc: vec![],
+            bcc: vec![],
             reply_to: vec![],
             body: MailBody::default(),
             files: vec![],

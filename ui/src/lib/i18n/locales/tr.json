@@ -17,6 +17,7 @@
   "common.password_hide": "Şifreyi gizle",
   "window.minimize": "Simge durumuna küçült",
   "window.maximize": "Ekranı kapla",
+  "window.restore": "Önceki boyut",
   "window.close": "Pencereyi kapat",
   "nav.folders": "Klasörler ve posta kutuları",
   "nav.choose_folder": "Klasör seçin",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge yanıt vermiyor. Önce bu bilgisayarda başlatın",
   "error.already_connected": "Bu posta kutusu zaten bağlı",
   "error.unsupported": "Bu özellik bu cihazda çalışmıyor",
-  "error.storage": "Parcel bunu cihazınıza kaydedemedi",
+  "error.storage": "Parcel verilerini okuyamadı veya kaydedemedi",
   "error.internal": "Parcel’de bir şeyler ters gitti"
 }

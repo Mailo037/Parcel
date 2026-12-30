@@ -17,6 +17,7 @@
   "common.password_hide": "Sakrij zaporku",
   "window.minimize": "Minimiziraj",
   "window.maximize": "Maksimiziraj",
+  "window.restore": "Vrati",
   "window.close": "Zatvori prozor",
   "nav.folders": "Mape i sandučići",
   "nav.choose_folder": "Odaberite mapu",
@@ -273,6 +274,6 @@
   "error.bridge_not_running": "Proton Mail Bridge ne odgovara. Najprije ga pokrenite na ovom računalu",
   "error.already_connected": "Ovaj je sandučić već povezan",
   "error.unsupported": "Ovo ne radi na ovom uređaju",
-  "error.storage": "Parcel ovo nije mogao spremiti na vaš uređaj",
+  "error.storage": "Parcel nije mogao pročitati ili spremiti svoje podatke",
   "error.internal": "Nešto je pošlo po zlu u Parcelu"
 }

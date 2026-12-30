@@ -19,14 +19,22 @@ export async function nativeBridge(): Promise<Bridge> {
     },
     openLink: (url) => openUrl(url),
     saveFile: (mail, file) => invoke("save_file", { mail, part: file.part }),
+    drawn: (theme) => void invoke("drawn", { dark: theme === "dark" }),
+    // Linux and macOS put their own frame around the window.
     window:
-      platform === "android"
-        ? undefined
-        : {
+      platform === "windows"
+        ? {
             minimize: () => void frame.minimize(),
             toggleMaximize: () => void frame.toggleMaximize(),
             close: () => void frame.close(),
-          },
+            watchMaximized(listener) {
+              const tell = () => void frame.isMaximized().then(listener);
+              tell();
+              addEventListener("resize", tell);
+              return () => removeEventListener("resize", tell);
+            },
+          }
+        : undefined,
     phone: platform === "android" ? androidPhone() : undefined,
   };
 }

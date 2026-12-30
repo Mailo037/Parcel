@@ -17,6 +17,7 @@
   "common.password_hide": "비밀번호 숨기기",
   "window.minimize": "최소화",
   "window.maximize": "최대화",
+  "window.restore": "이전 크기로 복원",
   "window.close": "창 닫기",
   "nav.folders": "폴더와 메일함",
   "nav.choose_folder": "폴더 선택",
@@ -261,6 +262,6 @@
   "error.bridge_not_running": "Proton Mail Bridge가 응답하지 않아요. 먼저 이 컴퓨터에서 실행해 주세요",
   "error.already_connected": "이미 연결된 메일함이에요",
   "error.unsupported": "이 기기에서는 사용할 수 없어요",
-  "error.storage": "기기에 저장하지 못했어요",
+  "error.storage": "데이터를 읽거나 저장하지 못했어요",
   "error.internal": "Parcel에 문제가 생겼어요"
 }

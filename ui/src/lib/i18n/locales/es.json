@@ -17,6 +17,7 @@
   "common.password_hide": "Ocultar contraseña",
   "window.minimize": "Minimizar",
   "window.maximize": "Maximizar",
+  "window.restore": "Restaurar",
   "window.close": "Cerrar ventana",
   "nav.folders": "Carpetas y buzones",
   "nav.choose_folder": "Elegir una carpeta",
@@ -273,6 +274,6 @@
   "error.bridge_not_running": "Proton Mail Bridge no responde. Inícialo primero en este ordenador",
   "error.already_connected": "Este buzón ya está conectado",
   "error.unsupported": "Esto no funciona en este dispositivo",
-  "error.storage": "Parcel no ha podido guardar esto en tu dispositivo",
+  "error.storage": "Parcel no ha podido leer o guardar sus datos",
   "error.internal": "Algo ha fallado en Parcel"
 }
