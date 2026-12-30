@@ -102,6 +102,8 @@
   "mail.from": "From",
   "mail.to": "To",
   "mail.to_line": "to {people}",
+  "mail.more_people": { "one": "{n} more", "other": "{n} more" },
+  "mail.refused": "{name} did not accept a change, so it was undone",
   "mail.star": "Star",
   "mail.unstar": "Remove star",
   "mail.star_removed": "Star removed",

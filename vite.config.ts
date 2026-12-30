@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => ({
     proxy: { "/api": { target: "http://127.0.0.1:4600", changeOrigin: false } },
   },
   clearScreen: false,
+  // 4 stands for `:dir()`. Its replacement would ask for the language of the interface instead of the direction of the text.
+  css: { lightningcss: { exclude: 4 } },
   build: { outDir: "dist", emptyOutDir: true, target: ["es2022", "chrome111", "safari16.4"], assetsInlineLimit: 0 },
   test: { environment: "jsdom", include: ["src/**/*.test.ts"] },
 }));

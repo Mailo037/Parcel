@@ -49,16 +49,24 @@ class Menu {
 
 export const menu = new Menu();
 
-/** A finger that an element inside has taken. */
-const taken = new WeakSet<Event>();
+/** The press that an element inside of another one took already. */
+let taken: Event | undefined;
 
-/** The browser's own menu can copy marked text. */
-function marked(el: HTMLElement): boolean {
+/** A finger marks text with a long press, and only the browser's own menu can copy marked text. */
+function isText(event: MouseEvent, el: HTMLElement): boolean {
+  const target = event.target as Element;
+  const touch = (event as PointerEvent).pointerType === "touch";
+  const text = target.closest("[data-selectable]");
+  const inFrame = el.ownerDocument !== document;
+  if (!text && !inFrame) return false;
   const selection = el.ownerDocument.getSelection();
-  return Boolean(selection?.toString()) && selection!.containsNode(el, true);
+  const marked = !touch && Boolean(selection?.toString()) && selection!.getRangeAt(0).intersectsNode(el);
+  // A link in the text has a menu of its own, also for a finger.
+  if (inFrame || text!.contains(el)) return marked;
+  return touch || marked || target.closest("a[href]") !== null;
 }
 
-/** Gives an element its menu on right click and on long press. With one inside another, the inner one opens. */
+/** Gives an element its menu on right click and on long press. Of two elements inside each other the inner one opens its menu. */
 export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachment<HTMLElement> {
   return (el) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -71,7 +79,7 @@ export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachme
       menu.show(groups(), x + (frame?.left ?? 0), y + (frame?.top ?? 0), head?.());
     };
     const open = (event: MouseEvent) => {
-      if ((event as PointerEvent).pointerType === "mouse" && marked(el)) return;
+      if (isText(event, el)) return;
       event.preventDefault();
       event.stopPropagation();
       clearTimeout(timer);
@@ -79,8 +87,8 @@ export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachme
     };
     const down = (event: PointerEvent) => {
       held = false;
-      if (event.pointerType === "mouse" || taken.has(event)) return;
-      taken.add(event);
+      if (event.pointerType === "mouse" || taken === event || isText(event, el)) return;
+      taken = event;
       x = event.clientX;
       y = event.clientY;
       clearTimeout(timer);

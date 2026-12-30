@@ -254,7 +254,7 @@ async fn a_big_mailbox_is_usable_at_once_and_complete_in_the_end() {
     println!("complete after {:?}", start.elapsed());
     let expected: Vec<i64> = (0..3003).rev().filter(|letter| !(99..149).contains(letter) && *letter != 2989).collect();
     assert_eq!(parcel.letters(View::Inbox).await, expected);
-    assert_eq!(parcel.arrived().len(), 3);
+    assert_eq!(parcel.announced(3).await.len(), 3);
 
     // Old mail that nobody has seen yet gets its first words when it is on screen.
     let bare = "SELECT count(*) FROM mails WHERE peeked = 0";

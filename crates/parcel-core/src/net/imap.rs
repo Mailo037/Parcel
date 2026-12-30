@@ -4,6 +4,9 @@
 //! failure looks like an empty folder. Send these commands through [`exec`] or [`ask`], which report both.
 //! After an error or a timeout drop the session and connect again, its answers may still be on the way.
 
+use std::io;
+use std::pin::Pin;
+use std::task::{Context, Poll};
 use std::time::Duration;
 
 use async_imap::imap_proto::{MailboxDatum, Outcome, RequestId, Response, ResponseCode, Status};
@@ -11,17 +14,54 @@ use async_imap::{Authenticator, Client};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use parcel_model::{ApiError, ApiResult, Endpoint, ErrorCode, Security, ServerSettings};
-use tokio::io::AsyncWriteExt;
-use tokio::time::{Instant, timeout};
+use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, ReadBuf};
+use tokio::time::{Instant, timeout, timeout_at};
 
 use super::tls::{self, Stream};
 use crate::features::accounts::Proof;
 
-pub type Session = async_imap::Session<Stream>;
+pub type Session = async_imap::Session<Line>;
 
 const LOGIN_LIMIT: Duration = Duration::from_secs(40);
 /// How long the server may stay silent in the middle of a command.
 const ANSWER_LIMIT: Duration = Duration::from_secs(60);
+
+/// A connection that notes when it brought something last.
+#[derive(Debug)]
+pub struct Line {
+    stream: Stream,
+    heard: Instant,
+}
+
+impl Line {
+    fn new(stream: Stream) -> Self {
+        Self { stream, heard: Instant::now() }
+    }
+}
+
+impl AsyncRead for Line {
+    fn poll_read(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buffer: &mut ReadBuf<'_>) -> Poll<io::Result<()>> {
+        let read = Pin::new(&mut self.stream).poll_read(cx, buffer);
+        if read.is_ready() {
+            self.heard = Instant::now();
+        }
+        read
+    }
+}
+
+impl AsyncWrite for Line {
+    fn poll_write(mut self: Pin<&mut Self>, cx: &mut Context<'_>, bytes: &[u8]) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.stream).poll_write(cx, bytes)
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.stream).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.stream).poll_shutdown(cx)
+    }
+}
 
 /// Connects, encrypts and signs in.
 pub async fn sign_in(servers: &ServerSettings, proof: &Proof, trusted: Option<&str>) -> ApiResult<Session> {
@@ -48,28 +88,28 @@ pub async fn sign_in(servers: &ServerSettings, proof: &Proof, trusted: Option<&s
 }
 
 /// Connects without signing in. The greeting has been read.
-pub async fn connect(endpoint: &Endpoint, trusted: Option<&str>) -> ApiResult<Client<Stream>> {
+pub async fn connect(endpoint: &Endpoint, trusted: Option<&str>) -> ApiResult<Client<Line>> {
     let tcp = tls::open(endpoint).await?;
     let host = endpoint.host.as_str();
     let attempt = async {
         match endpoint.security {
             Security::Tls => {
-                let mut client = Client::new(tls::encrypt(Box::new(tcp), host, trusted).await?);
+                let mut client = Client::new(Line::new(tls::encrypt(Box::new(tcp), host, trusted).await?));
                 greeting(&mut client).await?;
                 Ok(client)
             }
             Security::Starttls => {
-                let mut plain = Client::new(Box::new(tcp) as Stream);
+                let mut plain = Client::new(Line::new(Box::new(tcp)));
                 greeting(&mut plain).await?;
                 plain
                     .run_command_and_check_ok("STARTTLS", None)
                     .await
                     .map_err(|error| ApiError::with(ErrorCode::TlsFailed, error))?;
                 // The buffer of the plain connection is thrown away here. Whatever somebody slipped in is gone.
-                Ok(Client::new(tls::encrypt(plain.into_inner(), host, trusted).await?))
+                Ok(Client::new(Line::new(tls::encrypt(plain.into_inner().stream, host, trusted).await?)))
             }
             Security::None if tls::is_this_computer(host) => {
-                let mut client = Client::new(Box::new(tcp) as Stream);
+                let mut client = Client::new(Line::new(Box::new(tcp)));
                 greeting(&mut client).await?;
                 Ok(client)
             }
@@ -79,7 +119,7 @@ pub async fn connect(endpoint: &Endpoint, trusted: Option<&str>) -> ApiResult<Cl
     timeout(LOGIN_LIMIT, attempt).await.unwrap_or_else(|_| Err(ErrorCode::Timeout.into()))
 }
 
-async fn greeting(client: &mut Client<Stream>) -> ApiResult<()> {
+async fn greeting(client: &mut Client<Line>) -> ApiResult<()> {
     match client.read_response().await {
         Ok(Some(_)) => Ok(()),
         Ok(None) => Err(ApiError::with(ErrorCode::ServerUnreachable, "the server closed the connection")),
@@ -100,6 +140,8 @@ pub type Verdict = Result<Option<ResponseCode<'static>>, Refusal>;
 pub struct Refusal {
     /// The folder does not exist and could be created.
     pub no_folder: bool,
+    /// The server is in trouble right now. The same command may work later.
+    pub for_now: bool,
     pub error: ApiError,
 }
 
@@ -137,19 +179,35 @@ fn verdict(status: &Status, outcome: &Outcome<'_>) -> Verdict {
             Some(ResponseCode::CopyUid(validity, from, to)) => Some(ResponseCode::CopyUid(*validity, from.clone(), to.clone())),
             _ => None,
         }),
-        _ => Err(Refusal {
-            no_folder: matches!(code, Some(ResponseCode::TryCreate)),
-            error: refusal(code, outcome.information.as_deref().unwrap_or_default()),
-        }),
+        _ => {
+            let text = outcome.information.as_deref().unwrap_or_default();
+            Err(Refusal {
+                no_folder: matches!(code, Some(ResponseCode::TryCreate)),
+                for_now: only_for_now(text),
+                error: refusal(code, text),
+            })
+        }
     }
 }
 
 async fn read<T>(session: &mut Session, on: impl FnOnce(&Response<'_>) -> T) -> ApiResult<T> {
-    match timeout(ANSWER_LIMIT, session.read_response()).await {
-        Ok(Ok(Some(answer))) => Ok(on(answer.parsed())),
-        Ok(Ok(None)) => Err(ApiError::with(ErrorCode::Offline, "the server closed the connection")),
-        Ok(Err(error)) => Err(lost(error)),
-        Err(_) => Err(ErrorCode::Timeout.into()),
+    let mut silent_since = Instant::now();
+    let answer = loop {
+        // Nothing is lost when the time runs out while reading, the session keeps what it has so far.
+        if let Ok(answer) = timeout_at(silent_since + ANSWER_LIMIT, session.read_response()).await {
+            break answer;
+        }
+        // On a slow line a long answer takes longer than the limit.
+        let heard = session.get_ref().heard;
+        if heard <= silent_since {
+            return Err(ErrorCode::Timeout.into());
+        }
+        silent_since = heard;
+    };
+    match answer {
+        Ok(Some(answer)) => Ok(on(answer.parsed())),
+        Ok(None) => Err(ApiError::with(ErrorCode::Offline, "the server closed the connection")),
+        Err(error) => Err(lost(error)),
     }
 }
 
@@ -252,9 +310,9 @@ fn broken(error: async_imap::error::Error) -> ApiError {
 }
 
 /// The parser puts the whole answer into its error, and that can be mail. Only the kind goes into the log.
-fn lost(error: std::io::Error) -> ApiError {
+fn lost(error: io::Error) -> ApiError {
     match error.kind() {
-        std::io::ErrorKind::Other => ApiError::internal("an answer of the server was not understood"),
+        io::ErrorKind::Other => ApiError::internal("an answer of the server was not understood"),
         kind => ApiError::with(ErrorCode::Offline, kind),
     }
 }
@@ -278,13 +336,36 @@ fn sign_in_refusal(text: &str) -> ApiError {
         ErrorCode::AppPasswordNeeded
     } else if has(&["not enabled for imap", "imap access is disabled", "imap is disabled", "imap disabled", "enable imap"]) {
         ErrorCode::ImapDisabled
-    } else if has(&["[unavailable]", "[inuse]", "[limit]", "too many", "temporar"]) {
+    } else if only_for_now(text) && !has(&["[authenticationfailed]"]) {
         ErrorCode::Timeout
     } else {
         ErrorCode::SignInFailed
     };
     // The answer may repeat the address, so only its meaning goes into the log.
     ApiError::new(code)
+}
+
+/// Whether the server only cannot do it right now. The codes are from RFC 5530, but many servers only use words.
+/// "Please try again" is not among them, because that is also what a wrong password gets.
+fn only_for_now(text: &str) -> bool {
+    let words = text.to_lowercase();
+    [
+        "[unavailable]",
+        "[inuse]",
+        "[limit]",
+        "[serverbug]",
+        "temporar",
+        "too many",
+        "try again later",
+        "throttled",
+        "server error",
+        "system error",
+        "internal error",
+        "server unavailable",
+        "not connected",
+    ]
+    .iter()
+    .any(|part| words.contains(part))
 }
 
 fn refusal(code: Option<&ResponseCode<'_>>, text: &str) -> ApiError {
@@ -384,6 +465,33 @@ mod tests {
         assert!(tls::is_this_computer("127.0.0.1") && tls::is_this_computer("::1") && tls::is_this_computer("LocalHost"));
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn a_slow_line_is_not_a_silent_one() {
+        let (near, far) = tokio::io::duplex(1024);
+        let server = tokio::spawn(async move {
+            let mut line = BufReader::new(far);
+            for pieces in [&["OK welcome\r\n"][..], &["OK [", "PARSE", "] not ", "that ", "fast\r\n"]] {
+                let mut command = String::new();
+                line.read_line(&mut command).await.unwrap();
+                line.write_all(format!("{} ", command.split(' ').next().unwrap()).as_bytes()).await.unwrap();
+                for piece in pieces {
+                    tokio::time::sleep(ANSWER_LIMIT - Duration::from_secs(1)).await;
+                    line.write_all(piece.as_bytes()).await.unwrap();
+                }
+            }
+            // Still connected, but there is no answer to anything anymore.
+            line.read_line(&mut String::new()).await.unwrap();
+            std::future::pending::<()>().await;
+        });
+        let client = Client::new(Line::new(Box::new(near)));
+        let mut session = client.login("ana", "x").await.map_err(|(error, _)| error).unwrap();
+        exec(&mut session, "NOOP", |_| {}).await.unwrap();
+        let start = Instant::now();
+        assert_eq!(exec(&mut session, "NOOP", |_| {}).await.unwrap_err().code, ErrorCode::Timeout);
+        assert_eq!(start.elapsed().as_secs(), ANSWER_LIMIT.as_secs());
+        server.abort();
+    }
+
     #[test]
     fn providers_say_it_in_words() {
         for (text, code) in [
@@ -394,6 +502,12 @@ mod tests {
             ("[ALERT] Your account is not enabled for IMAP use.", ErrorCode::ImapDisabled),
             ("[AUTHENTICATIONFAILED] Invalid credentials (Failure)", ErrorCode::SignInFailed),
             ("[UNAVAILABLE] Temporary authentication failure", ErrorCode::Timeout),
+            ("[SERVERBUG] AUTHENTICATE Server error - Please try again later", ErrorCode::Timeout),
+            ("[AUTHENTICATIONFAILED] Wrong password, try again later", ErrorCode::SignInFailed),
+            ("Wrong password, please try again", ErrorCode::SignInFailed),
+            ("AUTHENTICATE failed.", ErrorCode::SignInFailed),
+            ("Server Unavailable. 15", ErrorCode::Timeout),
+            ("Internal error occurred. Refer to server log for more information.", ErrorCode::Timeout),
         ] {
             assert_eq!(sign_in_refusal(text).code, code, "{text}");
         }

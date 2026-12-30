@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use parcel_model::{ApiResult, FolderRole, MailId};
+use parcel_model::{ApiError, ApiResult, Event, FolderRole, MailEvent, MailId};
 use rusqlite::OptionalExtension;
 
 use super::keeper::now;
@@ -11,17 +11,21 @@ use super::queue::{self, Action, Job, Step};
 use super::store::{self, Folder};
 use super::wire::{self, Flags};
 use super::{folders, load};
+use crate::net::imap::Refusal;
 
 impl Worker<'_> {
     /// Sends the next change. Answers false when the server knows everything.
     pub async fn send_change(&mut self) -> ApiResult<bool> {
         let account = self.account.clone();
-        if let Some((folder, uids)) = self.shared.db(move |tx| queue::leftovers(tx, &account)).await? {
+        if let Some((folder, uids)) = self.shared.db(move |tx| queue::leftovers(tx, &account, now())).await? {
             self.clean_up(folder, uids).await?;
             return Ok(true);
         }
         let (account, gmail) = (self.account.clone(), self.can.gmail);
-        let Some(step) = self.shared.db(move |tx| queue::next(tx, &account, gmail, now())).await? else { return Ok(false) };
+        let Some(step) = self.shared.db(move |tx| queue::next(tx, &account, gmail, now())).await? else {
+            self.tell_refused();
+            return Ok(false);
+        };
         match step.action {
             Action::Upload { to } => self.upload(&step, to).await?,
             Action::Flag { folder, from, to } => self.flag(&step, folder, from, to).await?,
@@ -31,26 +35,39 @@ impl Worker<'_> {
         Ok(true)
     }
 
-    async fn refuse(&mut self, jobs: Vec<Job>) -> ApiResult<()> {
+    /// `for_now` when the server is only in trouble right now.
+    async fn refuse(&mut self, jobs: Vec<Job>, for_now: bool) -> ApiResult<()> {
         if jobs.is_empty() {
             return Ok(());
         }
-        tracing::warn!(account = %self.account, mails = jobs.len(), tries = jobs[0].tries, "the server refused a change");
+        tracing::warn!(account = %self.account, mails = jobs.len(), tries = jobs[0].tries, for_now, "the server refused a change");
         let pause = self.shared.pace.refusal.as_millis() as i64;
-        if self.shared.db(move |tx| queue::refused(tx, &jobs, now(), pause)).await? {
+        let undone = self.shared.db(move |tx| queue::refused(tx, &jobs, for_now, now(), pause)).await?;
+        if !undone.is_empty() {
+            self.todo.refused.extend(undone);
             self.shared.changed(self.account).await;
         }
         Ok(())
     }
 
+    /// Says once which changes were given up. Refused mails go one by one, and nobody wants to hear about each.
+    fn tell_refused(&mut self) {
+        if self.todo.refused.is_empty() {
+            return;
+        }
+        let event = MailEvent::Refused { account: self.account.clone(), ids: std::mem::take(&mut self.todo.refused) };
+        let data = serde_json::to_value(event).unwrap_or_default();
+        self.shared.context.emit(Event::Feature { name: "mail".into(), data });
+    }
+
     /// Opens the folder of a step. False when the step cannot go on, and then it is taken care of.
     async fn ready(&mut self, step: &Step, folder: &Folder) -> ApiResult<bool> {
-        match self.at(folder).await? {
+        match self.at_last(folder).await? {
             At::Open => Ok(true),
             // The mails get new numbers first and stay in the queue.
             At::Renewed => Ok(false),
             At::Closed => {
-                self.refuse(step.jobs.clone()).await?;
+                self.refuse(step.jobs.clone(), true).await?;
                 Ok(false)
             }
         }
@@ -62,8 +79,8 @@ impl Worker<'_> {
             return Ok(());
         }
         for change in to.steps(from) {
-            if wire::store(&mut self.session, &uids(&step.jobs), &change).await?.is_err() {
-                return self.refuse(step.jobs.clone()).await;
+            if let Err(refusal) = wire::store(&mut self.session, &uids(&step.jobs), &change).await? {
+                return self.refuse(step.jobs.clone(), refusal.for_now).await;
             }
         }
         let mails = ids(&step.jobs);
@@ -76,8 +93,8 @@ impl Worker<'_> {
             return Ok(());
         }
         let for_good = self.can.uidplus;
-        if !self.delete(&uids(&step.jobs)).await? {
-            return self.refuse(step.jobs.clone()).await;
+        if let Err(refusal) = self.delete(&uids(&step.jobs)).await? {
+            return self.refuse(step.jobs.clone(), refusal.for_now).await;
         }
         let jobs = step.jobs.clone();
         self.shared.db(move |tx| queue::erased(tx, &folder, &jobs, for_good)).await
@@ -85,26 +102,35 @@ impl Worker<'_> {
 
     /// Deletes mails in the open folder. Without UIDPLUS they are only marked, because a plain EXPUNGE
     /// would also delete what other programs have marked.
-    async fn delete(&mut self, uids: &[u32]) -> ApiResult<bool> {
-        if wire::store(&mut self.session, uids, "+FLAGS.SILENT (\\Deleted)").await?.is_err() {
-            return Ok(false);
+    async fn delete(&mut self, uids: &[u32]) -> ApiResult<Result<(), Refusal>> {
+        let marked = wire::store(&mut self.session, uids, "+FLAGS.SILENT (\\Deleted)").await?;
+        if marked.is_err() || !self.can.uidplus {
+            return Ok(marked);
         }
-        Ok(!self.can.uidplus || wire::expunge(&mut self.session, uids).await?.is_ok())
+        wire::expunge(&mut self.session, uids).await
     }
 
     /// Deletes the copies that a move without MOVE leaves in the old folder.
     async fn clean_up(&mut self, folder: Folder, uids: Vec<u32>) -> ApiResult<()> {
-        let done = match self.at(&folder).await? {
-            At::Open => self.delete(&uids).await?,
+        let done = match self.at_last(&folder).await? {
+            At::Open => self.delete(&uids).await?.is_ok(),
             At::Renewed => return Ok(()),
             At::Closed => false,
         };
-        let for_good = done && self.can.uidplus;
+        if !done {
+            // Without another try the mail would be in both folders for everybody else.
+            let pause = self.shared.pace.refusal.as_millis() as i64;
+            return self.shared.db(move |tx| store::put_off(tx, folder.id, &uids, now(), pause)).await;
+        }
+        let for_good = self.can.uidplus;
         self.shared.db(move |tx| queue::cleaned(tx, &folder, &uids, for_good)).await
     }
 
     async fn move_mails(&mut self, step: &Step, from: i64, to: FolderRole) -> ApiResult<()> {
-        let Some(target) = self.folder_for(to).await? else { return self.refuse(step.jobs.clone()).await };
+        let target = match self.folder_for(to).await? {
+            Ok(target) => target,
+            Err(refusal) => return self.refuse(step.jobs.clone(), refusal.for_now).await,
+        };
         let from = self.folder(from).await?;
         if !self.ready(step, &from).await? {
             return Ok(());
@@ -130,7 +156,7 @@ impl Worker<'_> {
                     // Somebody renamed or deleted it.
                     self.find_folders().await?;
                 }
-                return self.refuse(jobs).await;
+                return self.refuse(jobs, refusal.for_now).await;
             }
         };
         let numbers: HashMap<u32, u32> = match moved {
@@ -149,7 +175,7 @@ impl Worker<'_> {
             // The server said OK, but did not say to which of them.
             let there = wire::still_there(&mut self.session, &uids(&unsure)).await?;
             let (left, arrived): (Vec<Job>, Vec<Job>) = unsure.into_iter().partition(|job| there.contains(&job.uid));
-            self.refuse(left).await?;
+            self.refuse(left, false).await?;
             unsure = arrived;
         }
         sure.extend(unsure.into_iter().map(|job| (job, None)));
@@ -200,7 +226,10 @@ impl Worker<'_> {
         let mail = job.mail;
         // Only drafts are erased while they are on their way.
         let role = to.unwrap_or(FolderRole::Drafts);
-        let Some(target) = self.folder_for(role).await? else { return self.refuse(step.jobs.clone()).await };
+        let target = match self.folder_for(role).await? {
+            Ok(target) => target,
+            Err(refusal) => return self.refuse(step.jobs.clone(), refusal.for_now).await,
+        };
         if !self.ready(step, &target).await? {
             return Ok(());
         }
@@ -235,7 +264,7 @@ impl Worker<'_> {
         let names = if role == FolderRole::Drafts { format!("\\Draft {}", flags.names()) } else { flags.names() };
         let place = match wire::append(&mut self.session, &target.name, names.trim(), date, &raw).await? {
             Ok(place) => place,
-            Err(_) => return self.refuse(step.jobs.clone()).await,
+            Err(refusal) => return self.refuse(step.jobs.clone(), refusal.for_now).await,
         };
         self.shared.db(move |tx| queue::flagged(tx, mail, flags)).await?;
         let uid = place.filter(|(validity, _)| target.validity == Some(*validity)).map(|(_, uid)| uid);
@@ -263,7 +292,7 @@ impl Worker<'_> {
     }
 
     /// The folder for a job. Creates it when somebody needs it for the first time.
-    async fn folder_for(&mut self, role: FolderRole) -> ApiResult<Option<Folder>> {
+    async fn folder_for(&mut self, role: FolderRole) -> ApiResult<Result<Folder, Refusal>> {
         let mut found = self.folders().await?.into_iter().find(|folder| folder.role == role);
         if found.is_none() {
             let listed = self.find_folders().await?;
@@ -272,18 +301,21 @@ impl Worker<'_> {
                 let name = folders::new_name(&listed, role);
                 if let Err(refusal) = wire::create(&mut self.session, &name, role, self.can).await? {
                     tracing::warn!(account = %self.account, error = %refusal.error, "a folder could not be created");
-                    return Ok(None);
+                    return Ok(Err(refusal));
                 }
                 self.find_folders().await?;
                 found = self.folders().await?.into_iter().find(|folder| folder.role == role);
             }
         }
-        let Some(folder) = found else { return Ok(None) };
+        let Some(folder) = found else {
+            let error = ApiError::internal("the server made a folder and does not list it");
+            return Ok(Err(Refusal { no_folder: false, for_now: false, error }));
+        };
         if folder.fresh() {
             self.look_at(folder.id).await?;
-            return self.folder(folder.id).await.map(Some);
+            return self.folder(folder.id).await.map(Ok);
         }
-        Ok(Some(folder))
+        Ok(Ok(folder))
     }
 }
 

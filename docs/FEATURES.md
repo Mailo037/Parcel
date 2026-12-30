@@ -38,7 +38,7 @@ What is there already:
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside, rows to pull aside. `SettingRow` is one line of the settings |
 | `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                                                  |
-| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press                                                                                  |
+| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press. The innermost wins, marked text keeps the browser's menu                        |
 | `$lib/copy`                   | `copy` puts a text into the clipboard and says so, on every platform                                                                              |
 | `$lib/links`                  | Opens links, and the menu of a link                                                                                                               |
 | `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one                                                  |
