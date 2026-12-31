@@ -41,6 +41,10 @@ impl Worker<'_> {
         }
         let account = self.account.clone();
         self.shared.db(move |tx| store::set_folders(tx, &account, &found, now())).await?;
+        // The ones with a new name are read again before anybody waits for a mail in there.
+        let fresh = self.folders().await?.into_iter().filter(Folder::fresh).map(|folder| folder.id);
+        let fresh: Vec<i64> = fresh.filter(|id| !self.round.contains(id) && !self.closed.contains(id)).collect();
+        self.round.extend(fresh);
         Ok(listed)
     }
 
@@ -318,9 +322,13 @@ impl Worker<'_> {
         };
         let answered: BTreeSet<u32> = heads.iter().map(|head| head.uid).collect();
         let silent: Vec<u32> = uids.into_iter().filter(|uid| !answered.contains(uid) && !refused.contains(uid)).collect();
-        let pause = self.shared.pace.refusal.as_millis() as i64;
+        let (any, pause) = (!heads.is_empty(), self.shared.pace.refusal.as_millis() as i64);
         self.shared
             .db(move |tx| {
+                if any && store::readable(tx, id)?.is_none() {
+                    // The first one from this folder, so before it was the server and not the mails.
+                    tx.execute("UPDATE mail_rest SET since = 0, due = 0 WHERE folder = ?1 AND due > 0", [id])?;
+                }
                 store::put_off(tx, id, &refused, now(), pause)?;
                 // Deleted since the folder was looked at. The next comparison finds that out.
                 store::skip(tx, id, &silent)

@@ -13,6 +13,9 @@ use super::wire::{self, Flags};
 use super::{folders, load};
 use crate::net::imap::Refusal;
 
+/// After so many refusals in a row it is the server and not the mail.
+const STRIKES: u32 = 3;
+
 impl Worker<'_> {
     /// Sends the next change. Answers false when the server knows everything.
     pub async fn send_change(&mut self) -> ApiResult<bool> {
@@ -26,12 +29,17 @@ impl Worker<'_> {
             self.tell_refused();
             return Ok(false);
         };
+        let strikes = self.strikes;
         match step.action {
             Action::Upload { to } => self.upload(&step, to).await?,
             Action::Flag { folder, from, to } => self.flag(&step, folder, from, to).await?,
             Action::Move { folder, to } => self.move_mails(&step, folder, to).await?,
             Action::Erase { folder } => self.erase(&step, folder).await?,
         }
+        if self.strikes == strikes {
+            self.strikes = 0;
+        }
+        self.sent += 1;
         Ok(true)
     }
 
@@ -42,7 +50,18 @@ impl Worker<'_> {
         }
         tracing::warn!(account = %self.account, mails = jobs.len(), tries = jobs[0].tries, for_now, "the server refused a change");
         let pause = self.shared.pace.refusal.as_millis() as i64;
-        let undone = self.shared.db(move |tx| queue::refused(tx, &jobs, for_now, now(), pause)).await?;
+        self.strikes += u32::from(for_now);
+        let enough = for_now && self.strikes >= STRIKES;
+        let undone = self
+            .shared
+            .db(move |tx| {
+                let undone = queue::refused(tx, &jobs, for_now, now(), pause)?;
+                if enough {
+                    queue::put_off(tx, jobs[0].mail, now())?;
+                }
+                Ok(undone)
+            })
+            .await?;
         if !undone.is_empty() {
             self.todo.refused.extend(undone);
             self.shared.changed(self.account).await;

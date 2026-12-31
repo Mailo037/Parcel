@@ -87,7 +87,7 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
                 m.unread | (m.starred << 1) | (m.answered << 2), f.role, q.due, q.since
          FROM mail_queue q JOIN mails m ON m.id = q.mail LEFT JOIN mail_folders f ON f.id = m.folder
          WHERE q.account = ?1 AND q.due <= ?2 AND (m.uid IS NOT NULL OR m.folder IS NULL)
-         ORDER BY q.seq LIMIT 1000",
+         ORDER BY q.due, q.seq LIMIT 1000",
     )?;
     let mut rows = query.query(params![account, now])?;
     let mut step: Option<Step> = None;
@@ -113,7 +113,11 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
             uid: row.get::<_, Option<u32>>(5)?.unwrap_or_default(),
             key: row.get(6)?,
             tries: row.get(1)?,
-            since: row.get(11)?,
+            // Only the time in which the server was asked counts, not the one in which the computer slept.
+            since: match row.get(11)? {
+                0 => 0,
+                since => since + (now - row.get::<_, i64>(10)?).max(0),
+            },
             waited: row.get::<_, i64>(10)? > 0,
         };
         // One mail can spoil a whole group. After a refusal each one goes alone.
@@ -249,6 +253,18 @@ pub fn refused(tx: &Transaction<'_>, jobs: &[Job], for_now: bool, now: i64, paus
         )?;
     }
     Ok(undone)
+}
+
+/// The server is in trouble with everything in the folder of this mail, so the others do not have to ask as well.
+/// They come first the next time, in case it only was about the ones that did.
+pub fn put_off(tx: &Transaction<'_>, id: MailId, now: i64) -> Result<()> {
+    tx.execute(
+        "UPDATE mail_queue SET due = (SELECT due - 1 FROM mail_queue WHERE mail = ?1)
+         WHERE since > 0 AND tries = 0 AND due <= ?2
+           AND mail IN (SELECT o.id FROM mails m JOIN mails o ON o.folder = m.folder WHERE m.id = ?1)",
+        params![id, now],
+    )?;
+    Ok(())
 }
 
 /// Copies that moves left behind in the old folder.

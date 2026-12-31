@@ -45,7 +45,7 @@ async fn new_mail_comes_as_soon_as_the_server_hands_it_out() {
         fake.script(|_| Twist::Normal);
         parcel.shows(View::Inbox, &(0..40).rev().collect::<Vec<_>>()).await;
         parcel.settled().await;
-        assert_eq!(parcel.arrived().len(), 37);
+        until("the news", async || parcel.arrived().len() == 37).await;
         assert_eq!(parcel.boxes.state("ana"), Some(AccountState::Ready));
     }
 }
@@ -88,7 +88,7 @@ async fn a_mail_that_the_server_cannot_read_waits_alone() {
     assert!((2..20).contains(&tries), "asked {tries} times");
     fake.script(|_| Twist::Normal);
     parcel.shows(View::Inbox, &(0..9).rev().collect::<Vec<_>>()).await;
-    assert_eq!(parcel.arrived().len(), 6, "it is still news");
+    until("the last one, which is still news", async || parcel.arrived().len() == 6).await;
 }
 
 #[tokio::test]
@@ -126,7 +126,7 @@ async fn a_refused_token_is_renewed_once() {
 async fn a_new_password_is_noticed_without_many_tries() {
     let fake = plain("IDLE MOVE UIDPLUS").await;
     let boxes = Boxes::new(&[("ana", fake.port)]);
-    let pace = Pace { steady: Duration::from_millis(100), ..pace() };
+    let pace = Pace { steady: Duration::from_millis(100), round: Duration::from_millis(500), ..pace() };
     let parcel = Parcel::with(&boxes, Db::in_memory().unwrap(), pace).await;
     parcel.settled().await;
     until("the second connection", async || fake.world().commands("IDLE") > 0).await;
@@ -137,7 +137,7 @@ async fn a_new_password_is_noticed_without_many_tries() {
     fake.change(|world| world.hangs_up = true);
     until("the refusal", async || boxes.state("ana") == Some(AccountState::SignInNeeded)).await;
     a_moment().await;
-    assert_eq!(fake.world().sign_ins, 2, "one of each connection");
+    assert_eq!(fake.world().sign_ins, 3, "two of the second connection and one of the first");
     assert!(!boxes.states("ana").contains(&AccountState::Offline));
 }
 
