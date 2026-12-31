@@ -178,6 +178,7 @@
   "mail.copy_link": "Copiar enlace",
   "mail.pictures_off": "Las imágenes de Internet no se han cargado",
   "mail.pictures_load": "Cargar",
+  "mail.pictures_spam": "En spam no se cargan las imágenes de la web",
   "mail.quote_show": "Mostrar correo anterior",
   "mail.quote_hide": "Ocultar correo anterior",
   "mail.look_light": "Ver sobre papel claro",
@@ -617,5 +618,10 @@
   "search.again": "Buscar de nuevo",
   "search.forget": "Quitar de las búsquedas recientes",
   "search.with": "Buscar correos con {name}",
-  "search.hint": "Busca en nombres, direcciones, asuntos y texto en todas las carpetas excepto la papelera"
+  "search.hint": "Busca en nombres, direcciones, asuntos y texto en todas las carpetas excepto la papelera",
+  "pictures.title": "Imágenes de la web",
+  "pictures.load": "Cargar las imágenes de la web automáticamente",
+  "pictures.why": "Una imagen cargada puede decirle al remitente que abriste el correo. En spam siempre esperan un clic.",
+  "pictures.on": "Automáticamente",
+  "pictures.off": "Tras un clic"
 }

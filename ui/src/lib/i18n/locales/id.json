@@ -160,6 +160,7 @@
   "mail.copy_link": "Salin tautan",
   "mail.pictures_off": "Gambar dari web tidak dimuat",
   "mail.pictures_load": "Muat",
+  "mail.pictures_spam": "Di spam, gambar dari web tidak dimuat",
   "mail.quote_show": "Tampilkan email sebelumnya",
   "mail.quote_hide": "Sembunyikan email sebelumnya",
   "mail.look_light": "Tampilkan di kertas terang",
@@ -579,5 +580,10 @@
   "search.again": "Cari lagi",
   "search.forget": "Hapus dari pencarian terbaru",
   "search.with": "Cari email dengan {name}",
-  "search.hint": "Cari nama, alamat, subjek, dan teks di semua folder kecuali sampah"
+  "search.hint": "Cari nama, alamat, subjek, dan teks di semua folder kecuali sampah",
+  "pictures.title": "Gambar dari web",
+  "pictures.load": "Muat gambar dari web secara otomatis",
+  "pictures.why": "Gambar yang dimuat bisa memberi tahu pengirim bahwa Anda membuka email. Di spam, gambar selalu menunggu klik.",
+  "pictures.on": "Otomatis",
+  "pictures.off": "Setelah diklik"
 }

@@ -217,7 +217,7 @@ Spacious is the default. The app remembers the choice per device.
 - Designed mail keeps its colours on a sheet of its own, as wide as the address label. In the dark theme the mail menu turns any mail around.
 - Mail that is wider than the window gets smaller, down to half its size. The words in its tables stay whole.
 - The frame is as tall as the mail. Only a mail that never comes to rest, or one that is taller than a browser can draw, scrolls inside of its frame.
-- Pictures from the web wait behind a quiet bar on the mail, as wide as the mail, with "Load" at its end. Until then their place shows their description.
+- Pictures from the web wait behind a quiet bar on the mail, as wide as the mail, with "Load" at its end. Until then their place shows their description. When the settings load them by themselves, the bar shows only in spam.
 - Earlier mails are folded behind a button with three dots.
 
 ## Exceptions

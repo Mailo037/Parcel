@@ -178,6 +178,7 @@
   "mail.copy_link": "Kopiraj vezu",
   "mail.pictures_off": "Slike s weba nisu učitane",
   "mail.pictures_load": "Učitaj",
+  "mail.pictures_spam": "U neželjenoj pošti slike s weba se ne učitavaju",
   "mail.quote_show": "Prikaži prethodnu poruku",
   "mail.quote_hide": "Sakrij prethodnu poruku",
   "mail.look_light": "Prikaži na svijetlom papiru",
@@ -617,5 +618,10 @@
   "search.again": "Traži ponovno",
   "search.forget": "Ukloni iz nedavnih pretraga",
   "search.with": "Traži poštu s osobom {name}",
-  "search.hint": "Pretražuje imena, adrese, predmete i tekst u svim mapama osim smeća"
+  "search.hint": "Pretražuje imena, adrese, predmete i tekst u svim mapama osim smeća",
+  "pictures.title": "Slike s weba",
+  "pictures.load": "Automatski učitavaj slike s weba",
+  "pictures.why": "Učitana slika može pošiljatelju otkriti da ste otvorili poruku. U neželjenoj pošti uvijek čekaju klik.",
+  "pictures.on": "Automatski",
+  "pictures.off": "Nakon klika"
 }

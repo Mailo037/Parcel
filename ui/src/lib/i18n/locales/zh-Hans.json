@@ -160,6 +160,7 @@
   "mail.copy_link": "复制链接",
   "mail.pictures_off": "未加载网络图片",
   "mail.pictures_load": "加载",
+  "mail.pictures_spam": "垃圾邮件中不加载网络图片",
   "mail.quote_show": "显示之前的邮件",
   "mail.quote_hide": "隐藏之前的邮件",
   "mail.look_light": "用浅色纸张显示",
@@ -579,5 +580,10 @@
   "search.again": "再次搜索",
   "search.forget": "从最近搜索中移除",
   "search.with": "搜索与 {name} 的邮件",
-  "search.hint": "在除废纸篓外的所有文件夹中搜索姓名、地址、主题和正文"
+  "search.hint": "在除废纸篓外的所有文件夹中搜索姓名、地址、主题和正文",
+  "pictures.title": "网络图片",
+  "pictures.load": "自动加载网络图片",
+  "pictures.why": "加载图片可能会让发件人知道你打开了邮件。在垃圾邮件中，图片总是等你点击后才加载。",
+  "pictures.on": "自动加载",
+  "pictures.off": "点击后"
 }

@@ -178,6 +178,7 @@
   "mail.copy_link": "Copia l’enllaç",
   "mail.pictures_off": "Les imatges d’internet no s’han carregat",
   "mail.pictures_load": "Carrega",
+  "mail.pictures_spam": "Al correu brossa les imatges de la web no es carreguen",
   "mail.quote_show": "Mostra el correu anterior",
   "mail.quote_hide": "Amaga el correu anterior",
   "mail.look_light": "Mostra sobre paper clar",
@@ -617,5 +618,10 @@
   "search.again": "Torna a cercar",
   "search.forget": "Elimina de les cerques recents",
   "search.with": "Cerca correus amb {name}",
-  "search.hint": "Cerca en noms, adreces, assumptes i text a totes les carpetes excepte la paperera"
+  "search.hint": "Cerca en noms, adreces, assumptes i text a totes les carpetes excepte la paperera",
+  "pictures.title": "Imatges de la web",
+  "pictures.load": "Carrega les imatges de la web automàticament",
+  "pictures.why": "Una imatge carregada pot dir al remitent que has obert el correu. Al correu brossa sempre esperen un clic.",
+  "pictures.on": "Automàticament",
+  "pictures.off": "Després d'un clic"
 }

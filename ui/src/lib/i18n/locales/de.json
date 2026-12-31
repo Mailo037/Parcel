@@ -169,6 +169,7 @@
   "mail.copy_link": "Link kopieren",
   "mail.pictures_off": "Bilder aus dem Internet werden nicht geladen",
   "mail.pictures_load": "Laden",
+  "mail.pictures_spam": "Im Spam werden Bilder aus dem Internet nicht geladen",
   "mail.quote_show": "Frühere E-Mail anzeigen",
   "mail.quote_hide": "Frühere E-Mail ausblenden",
   "mail.look_light": "Auf hellem Papier zeigen",
@@ -598,5 +599,10 @@
   "search.again": "Erneut suchen",
   "search.forget": "Aus den letzten Suchen entfernen",
   "search.with": "Mails mit {name} suchen",
-  "search.hint": "Sucht in Namen, Adressen, Betreffs und Text in allen Ordnern außer dem Papierkorb"
+  "search.hint": "Sucht in Namen, Adressen, Betreffs und Text in allen Ordnern außer dem Papierkorb",
+  "pictures.title": "Bilder aus dem Internet",
+  "pictures.load": "Bilder aus dem Internet von selbst laden",
+  "pictures.why": "Ein geladenes Bild kann dem Absender verraten, dass du die Mail geöffnet hast. Im Spam warten sie immer auf einen Klick.",
+  "pictures.on": "Von selbst laden",
+  "pictures.off": "Nach einem Klick"
 }

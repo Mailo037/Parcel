@@ -178,6 +178,7 @@
   "mail.copy_link": "Copiază linkul",
   "mail.pictures_off": "Imaginile de pe web nu sunt încărcate",
   "mail.pictures_load": "Încarcă",
+  "mail.pictures_spam": "În spam, imaginile de pe web nu se încarcă",
   "mail.quote_show": "Arată e-mailul anterior",
   "mail.quote_hide": "Ascunde e-mailul anterior",
   "mail.look_light": "Arată pe hârtie deschisă",
@@ -617,5 +618,10 @@
   "search.again": "Caută din nou",
   "search.forget": "Elimină din căutările recente",
   "search.with": "Caută e-mailuri cu {name}",
-  "search.hint": "Caută în nume, adrese, subiecte și text în toate dosarele, în afară de coșul de gunoi"
+  "search.hint": "Caută în nume, adrese, subiecte și text în toate dosarele, în afară de coșul de gunoi",
+  "pictures.title": "Imagini de pe web",
+  "pictures.load": "Încarcă automat imaginile de pe web",
+  "pictures.why": "O imagine încărcată îi poate spune expeditorului că ai deschis mesajul. În spam așteaptă mereu un clic.",
+  "pictures.on": "Automat",
+  "pictures.off": "După un clic"
 }

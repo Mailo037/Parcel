@@ -16,7 +16,12 @@
   async function save(files: MailFile[]) {
     try {
       for (const file of files) await host().saveFile(mail.id, file);
-      notices.say(files.length === 1 ? t("files.saved", { name: files[0]!.name }) : t("files.saved_all", { n: files.length }));
+      const one = files.length === 1 ? files[0]! : null;
+      if (!one) notices.say(t("files.saved_all", { n: files.length }));
+      // What Parcel can show itself can be looked at from the message as well.
+      else if (sightOf(one.mime, one.name) && !viewer.open)
+        notices.offer(t("files.saved", { name: one.name }), t("files.view"), () => view(one));
+      else notices.say(t("files.saved", { name: one.name }));
     } catch (error) {
       notices.fail(error);
     }
@@ -28,7 +33,12 @@
   function open(file: MailFile) {
     const sight = sightOf(file.mime, file.name);
     if (!sight) return void save([file]);
-    void viewer.show({ name: file.name, size: file.size, sight, load: load(file), save: () => save([file]) });
+    view(file);
+  }
+
+  function view(file: MailFile) {
+    const sight = sightOf(file.mime, file.name);
+    if (sight) void viewer.show({ name: file.name, size: file.size, sight, load: load(file), save: () => save([file]) });
   }
 </script>
 

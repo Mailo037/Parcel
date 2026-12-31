@@ -169,6 +169,7 @@
   "mail.copy_link": "Kopiér link",
   "mail.pictures_off": "Billeder fra nettet er ikke indlæst",
   "mail.pictures_load": "Indlæs",
+  "mail.pictures_spam": "I spam indlæses billeder fra nettet ikke",
   "mail.quote_show": "Vis tidligere mail",
   "mail.quote_hide": "Skjul tidligere mail",
   "mail.look_light": "Vis på lyst papir",
@@ -598,5 +599,10 @@
   "search.again": "Søg igen",
   "search.forget": "Fjern fra seneste søgninger",
   "search.with": "Søg efter mails med {name}",
-  "search.hint": "Søg i navne, adresser, emner og tekst i alle mapper undtagen papirkurven"
+  "search.hint": "Søg i navne, adresser, emner og tekst i alle mapper undtagen papirkurven",
+  "pictures.title": "Billeder fra nettet",
+  "pictures.load": "Indlæs billeder fra nettet automatisk",
+  "pictures.why": "Et indlæst billede kan fortælle afsenderen, at du har åbnet mailen. I spam venter de altid på et klik.",
+  "pictures.on": "Automatisk",
+  "pictures.off": "Efter et klik"
 }

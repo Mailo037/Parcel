@@ -16,6 +16,8 @@ interface Prefs {
   feel: boolean;
   /** Stamps and paper show the colour of their mailbox instead of the colour of their picture. */
   colors: boolean;
+  /** Pictures from the web load by themselves, except in spam. */
+  pictures: boolean;
 }
 
 const STORE = "parcel.view";
@@ -27,6 +29,7 @@ const defaults: Prefs = {
   swipeLeft: "delete",
   feel: true,
   colors: true,
+  pictures: false,
 };
 const swipe = (saved: unknown, other: SwipeChoice) => (typeof saved === "string" && saved ? saved : other);
 
@@ -41,6 +44,7 @@ function load(): Prefs {
       swipeLeft: swipe(saved.swipeLeft, defaults.swipeLeft),
       feel: saved.feel ?? defaults.feel,
       colors: saved.colors ?? defaults.colors,
+      pictures: saved.pictures === true,
     };
   } catch {
     return { ...defaults };

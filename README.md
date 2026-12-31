@@ -8,7 +8,7 @@ All your mailboxes in one calm place.
 - **Send it later.** Plan a mail for tomorrow morning or any other time, and change your mind until it leaves. Every mail waits a few seconds, so "Undo" really undoes it. Parcel can remind you when nobody replies.
 - **Not now.** Snooze a mail, and it comes back to the top of your inbox when you have time for it.
 - **Tidy up in one place.** Read, star, archive and delete, and it happens at your provider too.
-- **Private.** Parcel talks directly to your mail providers. Passwords are stored encrypted, on your device or on your own server. Pictures from the web, which can tell a sender that you read the mail, load only when you ask for them.
+- **Private.** Parcel talks directly to your mail providers. Passwords are stored encrypted, on your device or on your own server. Pictures from the web, which can tell a sender that you read the mail, load only when you ask for them, or by themselves if you choose so, but never in spam.
 - **Your way.** Light or dark, spacious or compact, in many languages.
 
 Parcel runs on Windows and as a website on your own server. The app for Android follows.

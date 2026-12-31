@@ -160,6 +160,7 @@
   "mail.copy_link": "링크 복사",
   "mail.pictures_off": "웹 이미지를 불러오지 않았어요",
   "mail.pictures_load": "불러오기",
+  "mail.pictures_spam": "스팸에서는 웹 이미지를 불러오지 않습니다",
   "mail.quote_show": "이전 메일 보기",
   "mail.quote_hide": "이전 메일 숨기기",
   "mail.look_light": "밝은 종이로 보기",
@@ -579,5 +580,10 @@
   "search.again": "다시 검색",
   "search.forget": "최근 검색에서 삭제",
   "search.with": "{name} 님과의 메일 검색",
-  "search.hint": "휴지통을 제외한 모든 폴더에서 이름, 주소, 제목, 본문을 검색합니다"
+  "search.hint": "휴지통을 제외한 모든 폴더에서 이름, 주소, 제목, 본문을 검색합니다",
+  "pictures.title": "웹 이미지",
+  "pictures.load": "웹 이미지를 자동으로 불러오기",
+  "pictures.why": "불러온 이미지는 메일을 열었다는 사실을 보낸 사람에게 알릴 수 있습니다. 스팸에서는 항상 클릭을 기다립니다.",
+  "pictures.on": "자동으로",
+  "pictures.off": "클릭한 후"
 }

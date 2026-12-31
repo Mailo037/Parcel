@@ -160,6 +160,7 @@
   "mail.copy_link": "複製連結",
   "mail.pictures_off": "未載入網路圖片",
   "mail.pictures_load": "載入",
+  "mail.pictures_spam": "垃圾郵件中不載入網路圖片",
   "mail.quote_show": "顯示先前的郵件",
   "mail.quote_hide": "隱藏先前的郵件",
   "mail.look_light": "以淺色紙張顯示",
@@ -579,5 +580,10 @@
   "search.again": "再次搜尋",
   "search.forget": "從最近搜尋中移除",
   "search.with": "搜尋與 {name} 的郵件",
-  "search.hint": "在垃圾桶以外的所有資料夾中搜尋姓名、地址、主旨和內文"
+  "search.hint": "在垃圾桶以外的所有資料夾中搜尋姓名、地址、主旨和內文",
+  "pictures.title": "網路圖片",
+  "pictures.load": "自動載入網路圖片",
+  "pictures.why": "載入圖片可能會讓寄件者知道你開啟了郵件。在垃圾郵件中，圖片總是等你點按後才載入。",
+  "pictures.on": "自動載入",
+  "pictures.off": "點按後"
 }

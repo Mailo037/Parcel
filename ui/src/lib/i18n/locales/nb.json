@@ -169,6 +169,7 @@
   "mail.copy_link": "Kopier lenken",
   "mail.pictures_off": "Bilder fra nettet er ikke lastet inn",
   "mail.pictures_load": "Last inn",
+  "mail.pictures_spam": "I søppelpost lastes ikke bilder fra nettet",
   "mail.quote_show": "Vis tidligere e-post",
   "mail.quote_hide": "Skjul tidligere e-post",
   "mail.look_light": "Vis på lyst papir",
@@ -598,5 +599,10 @@
   "search.again": "Søk igjen",
   "search.forget": "Fjern fra nylige søk",
   "search.with": "Søk etter e-post med {name}",
-  "search.hint": "Søker i navn, adresser, emner og tekst i alle mapper unntatt papirkurven"
+  "search.hint": "Søker i navn, adresser, emner og tekst i alle mapper unntatt papirkurven",
+  "pictures.title": "Bilder fra nettet",
+  "pictures.load": "Last inn bilder fra nettet automatisk",
+  "pictures.why": "Et innlastet bilde kan fortelle avsenderen at du har åpnet e-posten. I søppelpost venter de alltid på et klikk.",
+  "pictures.on": "Automatisk",
+  "pictures.off": "Etter et klikk"
 }

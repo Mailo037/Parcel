@@ -169,6 +169,7 @@
   "mail.copy_link": "Copy link",
   "mail.pictures_off": "Pictures from the web are not loaded",
   "mail.pictures_load": "Load",
+  "mail.pictures_spam": "Pictures from the web stay off in spam",
   "mail.quote_show": "Show earlier mail",
   "mail.quote_hide": "Hide earlier mail",
   "mail.look_light": "Show on light paper",
@@ -598,5 +599,10 @@
   "search.again": "Search again",
   "search.forget": "Remove from recent searches",
   "search.with": "Search mail with {name}",
-  "search.hint": "Search names, addresses, subjects and text in all folders except the bin"
+  "search.hint": "Search names, addresses, subjects and text in all folders except the bin",
+  "pictures.title": "Pictures from the web",
+  "pictures.load": "Load pictures from the web by themselves",
+  "pictures.why": "A loaded picture can tell the sender that you opened the mail. In spam they always wait for a click.",
+  "pictures.on": "Load by themselves",
+  "pictures.off": "After a click"
 }

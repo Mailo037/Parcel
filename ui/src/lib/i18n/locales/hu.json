@@ -169,6 +169,7 @@
   "mail.copy_link": "Link másolása",
   "mail.pictures_off": "Az internetes képek nincsenek betöltve",
   "mail.pictures_load": "Betöltés",
+  "mail.pictures_spam": "A spamben a webes képek nem töltődnek be",
   "mail.quote_show": "Korábbi levél megjelenítése",
   "mail.quote_hide": "Korábbi levél elrejtése",
   "mail.look_light": "Megjelenítés világos papíron",
@@ -598,5 +599,10 @@
   "search.again": "Keresés újra",
   "search.forget": "Eltávolítás a legutóbbi keresések közül",
   "search.with": "Levelek keresése: {name}",
-  "search.hint": "Keres a nevekben, címekben, tárgyakban és szövegben minden mappában a kuka kivételével"
+  "search.hint": "Keres a nevekben, címekben, tárgyakban és szövegben minden mappában a kuka kivételével",
+  "pictures.title": "Képek a webről",
+  "pictures.load": "Webes képek automatikus betöltése",
+  "pictures.why": "Egy betöltött kép elárulhatja a feladónak, hogy megnyitottad a levelet. A spamben mindig kattintásra várnak.",
+  "pictures.on": "Automatikusan",
+  "pictures.off": "Kattintás után"
 }

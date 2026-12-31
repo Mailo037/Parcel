@@ -169,6 +169,7 @@
   "mail.copy_link": "Kopioi linkki",
   "mail.pictures_off": "Verkossa olevia kuvia ei ole ladattu",
   "mail.pictures_load": "Lataa",
+  "mail.pictures_spam": "Roskapostissa verkon kuvia ei ladata",
   "mail.quote_show": "Näytä aiempi viesti",
   "mail.quote_hide": "Piilota aiempi viesti",
   "mail.look_light": "Näytä vaalealla paperilla",
@@ -598,5 +599,10 @@
   "search.again": "Hae uudelleen",
   "search.forget": "Poista viimeisimmistä hauista",
   "search.with": "Hae viestejä: {name}",
-  "search.hint": "Hakee nimistä, osoitteista, aiheista ja tekstistä kaikista kansioista roskakoria lukuun ottamatta"
+  "search.hint": "Hakee nimistä, osoitteista, aiheista ja tekstistä kaikista kansioista roskakoria lukuun ottamatta",
+  "pictures.title": "Kuvat verkosta",
+  "pictures.load": "Lataa verkon kuvat automaattisesti",
+  "pictures.why": "Ladattu kuva voi kertoa lähettäjälle, että avasit viestin. Roskapostissa ne odottavat aina napsautusta.",
+  "pictures.on": "Automaattisesti",
+  "pictures.off": "Napsautuksen jälkeen"
 }

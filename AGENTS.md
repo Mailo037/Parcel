@@ -33,7 +33,7 @@ Tauri 2, Svelte 5 with TypeScript, Vite, and a Rust core. One interface for all 
 - **Only base components.** Screens use `ui/src/lib/ui` and tokens. A new look is a new option of a base component, not a copy.
 - **Every action has a menu.** Right click on the desktop and long press on the phone open the same menu.
 - **Nothing pops.** Things fade, slide or fold. Reduced motion is respected.
-- **Mail is private and untrusted.** Passwords and tokens live only in a `SecretStore`, never in the database, a log, an error or an event. Mail content is never logged. HTML from a mail is cleaned in the engine and shown in a frame without scripts. Pictures from the web load only after a click.
+- **Mail is private and untrusted.** Passwords and tokens live only in a `SecretStore`, never in the database, a log, an error or an event. Mail content is never logged. HTML from a mail is cleaned in the engine and shown in a frame without scripts. Pictures from the web load only after a click, unless the person turns on loading them in the settings. In spam they always wait for the click.
 - **Migrations only grow.** Add SQL steps to the end of a feature's list. Never change one that was released.
 - **Changes happen here first.** Marking or moving mail shows at once and is sent to the provider in the background, again after a lost connection.
 - `unsafe` is not allowed.

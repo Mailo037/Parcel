@@ -160,6 +160,7 @@
   "mail.copy_link": "Sao chép liên kết",
   "mail.pictures_off": "Hình ảnh từ web chưa được tải",
   "mail.pictures_load": "Tải",
+  "mail.pictures_spam": "Trong thư rác, hình ảnh từ web không được tải",
   "mail.quote_show": "Hiện thư trước đó",
   "mail.quote_hide": "Ẩn thư trước đó",
   "mail.look_light": "Hiện trên nền giấy sáng",
@@ -579,5 +580,10 @@
   "search.again": "Tìm lại",
   "search.forget": "Xóa khỏi tìm kiếm gần đây",
   "search.with": "Tìm thư với {name}",
-  "search.hint": "Tìm trong tên, địa chỉ, tiêu đề và nội dung ở mọi thư mục trừ thùng rác"
+  "search.hint": "Tìm trong tên, địa chỉ, tiêu đề và nội dung ở mọi thư mục trừ thùng rác",
+  "pictures.title": "Hình ảnh từ web",
+  "pictures.load": "Tự động tải hình ảnh từ web",
+  "pictures.why": "Hình ảnh được tải có thể cho người gửi biết bạn đã mở thư. Trong thư rác, chúng luôn chờ một cú nhấp.",
+  "pictures.on": "Tự động",
+  "pictures.off": "Sau khi nhấp"
 }

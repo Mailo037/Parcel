@@ -169,6 +169,7 @@
   "mail.copy_link": "Bağlantıyı kopyala",
   "mail.pictures_off": "İnternetteki resimler yüklenmedi",
   "mail.pictures_load": "Yükle",
+  "mail.pictures_spam": "Spam'de web'deki resimler yüklenmez",
   "mail.quote_show": "Önceki postayı göster",
   "mail.quote_hide": "Önceki postayı gizle",
   "mail.look_light": "Açık renk kâğıtta göster",
@@ -598,5 +599,10 @@
   "search.again": "Yeniden ara",
   "search.forget": "Son aramalardan kaldır",
   "search.with": "{name} ile postaları ara",
-  "search.hint": "Çöp kutusu dışındaki tüm klasörlerde adlarda, adreslerde, konularda ve metinde arar"
+  "search.hint": "Çöp kutusu dışındaki tüm klasörlerde adlarda, adreslerde, konularda ve metinde arar",
+  "pictures.title": "Web'deki resimler",
+  "pictures.load": "Web'deki resimleri otomatik yükle",
+  "pictures.why": "Yüklenen bir resim, postayı açtığınızı gönderene bildirebilir. Spam'de her zaman bir tıklama beklerler.",
+  "pictures.on": "Otomatik",
+  "pictures.off": "Tıklamadan sonra"
 }

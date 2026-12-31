@@ -9,7 +9,7 @@
   import { looks } from "./looks.svelte";
   import { arrangeTexts, buildDoc, edgeOf, foldQuotes, hasOwnColours, holdPlaces, paperFor } from "./mailDoc";
 
-  let { id, html }: { id: number; html: string } = $props();
+  let { id, html, pictures }: { id: number; html: string; pictures: boolean } = $props();
 
   const SAFE = /^(https?|mailto|tel):/i;
 
@@ -17,7 +17,7 @@
   const own = $derived(hasOwnColours(html));
   const look = $derived(paperFor(own, screen.theme === "dark", looks.turned.has(id)));
   const size = $derived(prefs.density === "compact" ? "15px" : "16px");
-  const srcdoc = $derived(buildDoc(html, { ...look, pictures: looks.pictures.has(id) }));
+  const srcdoc = $derived(buildDoc(html, { ...look, pictures }));
 
   /** Takes over what depends on the view. The mail itself stays as it is, so nothing loads again. */
   function suit(doc: Document) {
@@ -58,7 +58,7 @@
       const root = doc.documentElement;
       root.dataset.seen = "1";
       foldQuotes(doc, t("mail.quote_show"));
-      if (!looks.pictures.has(id)) holdPlaces(doc);
+      if (!pictures) holdPlaces(doc);
       arrangeTexts(doc);
       untrack(() => suit(doc));
       for (const link of doc.querySelectorAll<HTMLAnchorElement>("a[href]")) {

@@ -13,6 +13,7 @@ import { box } from "./box.svelte";
 import InboxLoader from "./InboxLoader.svelte";
 import { archiveOrReturn } from "./menu";
 import { tellRefusals } from "./refused";
+import PicturesPage from "./PicturesPage.svelte";
 import SwipePage from "./SwipePage.svelte";
 import { swipeChoice } from "./swipes";
 import UnreadFilter from "./UnreadFilter.svelte";
@@ -82,6 +83,15 @@ export const inbox: Feature = {
   Layers: InboxLoader,
   PhoneHead: UnreadFilter,
   settings: [
+    {
+      id: "pictures",
+      name: "pictures.title",
+      icon: "image",
+      order: 30,
+      value: () => t(prefs.pictures ? "pictures.on" : "pictures.off"),
+      finds: () => [t("pictures.load")],
+      Body: PicturesPage,
+    },
     {
       id: "swipes",
       name: "swipe.title",

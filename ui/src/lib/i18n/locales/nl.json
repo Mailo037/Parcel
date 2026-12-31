@@ -169,6 +169,7 @@
   "mail.copy_link": "Link kopiëren",
   "mail.pictures_off": "Afbeeldingen van internet zijn niet geladen",
   "mail.pictures_load": "Laden",
+  "mail.pictures_spam": "In spam worden afbeeldingen van het web niet geladen",
   "mail.quote_show": "Eerdere mail tonen",
   "mail.quote_hide": "Eerdere mail verbergen",
   "mail.look_light": "Op licht papier tonen",
@@ -598,5 +599,10 @@
   "search.again": "Opnieuw zoeken",
   "search.forget": "Verwijderen uit recente zoekopdrachten",
   "search.with": "Mail met {name} zoeken",
-  "search.hint": "Zoekt in namen, adressen, onderwerpen en tekst in alle mappen behalve de prullenbak"
+  "search.hint": "Zoekt in namen, adressen, onderwerpen en tekst in alle mappen behalve de prullenbak",
+  "pictures.title": "Afbeeldingen van het web",
+  "pictures.load": "Afbeeldingen van het web automatisch laden",
+  "pictures.why": "Een geladen afbeelding kan de afzender laten weten dat je de mail hebt geopend. In spam wachten ze altijd op een klik.",
+  "pictures.on": "Automatisch",
+  "pictures.off": "Na een klik"
 }

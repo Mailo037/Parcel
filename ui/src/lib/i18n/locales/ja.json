@@ -160,6 +160,7 @@
   "mail.copy_link": "リンクをコピー",
   "mail.pictures_off": "ウェブ上の画像は読み込んでいません",
   "mail.pictures_load": "読み込む",
+  "mail.pictures_spam": "迷惑メールではウェブの画像を読み込みません",
   "mail.quote_show": "以前のメールを表示",
   "mail.quote_hide": "以前のメールを隠す",
   "mail.look_light": "明るい紙で表示",
@@ -579,5 +580,10 @@
   "search.again": "もう一度検索",
   "search.forget": "最近の検索から削除",
   "search.with": "{name}とのメールを検索",
-  "search.hint": "ゴミ箱以外のすべてのフォルダで、名前、アドレス、件名、本文を検索します"
+  "search.hint": "ゴミ箱以外のすべてのフォルダで、名前、アドレス、件名、本文を検索します",
+  "pictures.title": "ウェブの画像",
+  "pictures.load": "ウェブの画像を自動で読み込む",
+  "pictures.why": "読み込んだ画像から、メールを開いたことが送信者に伝わる場合があります。迷惑メールでは常にクリックを待ちます。",
+  "pictures.on": "自動で読み込む",
+  "pictures.off": "クリック後"
 }

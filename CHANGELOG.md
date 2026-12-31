@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A new setting loads pictures from the web by themselves. Mail in spam still waits for a click, because a loaded picture tells the sender that the mail was opened.
+- The message after saving a picture or a text file from a mail has a button that shows it.
+
 ## 0.2.2 - 2026-12-31
 
 - Files that came with a mail open inside Parcel too: a tap on a picture or a text file shows it, with zoom and a button to save it, and pictures show a small preview in their tile. Other files are saved as before. The menu of a file offers to show it.

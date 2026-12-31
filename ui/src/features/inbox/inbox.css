@@ -958,3 +958,11 @@
 [data-selectable] {
   user-select: text;
 }
+
+/* Why a setting is as it is, under its switch. */
+.setwhy {
+  margin: var(--s2) 0 0;
+  color: var(--ink2);
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}

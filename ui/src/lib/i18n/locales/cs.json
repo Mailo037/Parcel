@@ -187,6 +187,7 @@
   "mail.copy_link": "Kopírovat odkaz",
   "mail.pictures_off": "Obrázky z internetu nejsou načtené",
   "mail.pictures_load": "Načíst",
+  "mail.pictures_spam": "Ve spamu se obrázky z webu nenačítají",
   "mail.quote_show": "Zobrazit předchozí zprávu",
   "mail.quote_hide": "Skrýt předchozí zprávu",
   "mail.look_light": "Zobrazit na světlém papíře",
@@ -636,5 +637,10 @@
   "search.again": "Hledat znovu",
   "search.forget": "Odebrat z nedávných hledání",
   "search.with": "Hledat poštu s {name}",
-  "search.hint": "Hledá ve jménech, adresách, předmětech a textu ve všech složkách kromě koše"
+  "search.hint": "Hledá ve jménech, adresách, předmětech a textu ve všech složkách kromě koše",
+  "pictures.title": "Obrázky z webu",
+  "pictures.load": "Načítat obrázky z webu automaticky",
+  "pictures.why": "Načtený obrázek může odesílateli prozradit, že jste e-mail otevřeli. Ve spamu vždy čekají na kliknutí.",
+  "pictures.on": "Automaticky",
+  "pictures.off": "Po kliknutí"
 }

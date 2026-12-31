@@ -169,6 +169,7 @@
   "mail.copy_link": "Kopiera länken",
   "mail.pictures_off": "Bilder från webben har inte lästs in",
   "mail.pictures_load": "Läs in",
+  "mail.pictures_spam": "I skräppost läses bilder från webben inte in",
   "mail.quote_show": "Visa tidigare mejl",
   "mail.quote_hide": "Dölj tidigare mejl",
   "mail.look_light": "Visa på ljust papper",
@@ -598,5 +599,10 @@
   "search.again": "Sök igen",
   "search.forget": "Ta bort från senaste sökningar",
   "search.with": "Sök e-post med {name}",
-  "search.hint": "Söker i namn, adresser, ämnen och text i alla mappar utom papperskorgen"
+  "search.hint": "Söker i namn, adresser, ämnen och text i alla mappar utom papperskorgen",
+  "pictures.title": "Bilder från webben",
+  "pictures.load": "Läs in bilder från webben automatiskt",
+  "pictures.why": "En inläst bild kan avslöja för avsändaren att du har öppnat mejlet. I skräppost väntar de alltid på ett klick.",
+  "pictures.on": "Automatiskt",
+  "pictures.off": "Efter ett klick"
 }

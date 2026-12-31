@@ -187,6 +187,7 @@
   "mail.copy_link": "Kopiuj link",
   "mail.pictures_off": "Obrazy z internetu nie są wczytane",
   "mail.pictures_load": "Wczytaj",
+  "mail.pictures_spam": "W spamie obrazy z sieci nie są wczytywane",
   "mail.quote_show": "Pokaż wcześniejszą wiadomość",
   "mail.quote_hide": "Ukryj wcześniejszą wiadomość",
   "mail.look_light": "Pokaż na jasnym papierze",
@@ -636,5 +637,10 @@
   "search.again": "Szukaj ponownie",
   "search.forget": "Usuń z ostatnich wyszukiwań",
   "search.with": "Szukaj poczty z: {name}",
-  "search.hint": "Przeszukuje nazwy, adresy, tematy i tekst we wszystkich folderach oprócz kosza"
+  "search.hint": "Przeszukuje nazwy, adresy, tematy i tekst we wszystkich folderach oprócz kosza",
+  "pictures.title": "Obrazy z sieci",
+  "pictures.load": "Wczytuj obrazy z sieci automatycznie",
+  "pictures.why": "Wczytany obraz może zdradzić nadawcy, że otworzyłeś wiadomość. W spamie zawsze czekają na kliknięcie.",
+  "pictures.on": "Automatycznie",
+  "pictures.off": "Po kliknięciu"
 }
