@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flushSync } from "svelte";
   import { t } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { menu } from "$lib/state/menu.svelte";
@@ -53,7 +54,8 @@
         role="menuitem"
         data-danger={item.danger}
         onclick={() => {
-          menu.close();
+          // First the menu is gone, with its layer. What opens now lies above the right things and gets the focus back later.
+          flushSync(() => menu.close());
           item.act();
         }}
       >

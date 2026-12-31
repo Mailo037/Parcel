@@ -196,7 +196,11 @@
 .tiles button:hover {
   background: var(--raise);
 }
-.tiles button[data-on="true"] {
+[data-theme="dark"] :is(.tiles button, .boxrow):hover {
+  background: var(--raise2);
+}
+.tiles button[data-on="true"],
+[data-theme="dark"] .tiles button[data-on="true"] {
   background: var(--mark);
 }
 .shot {
@@ -217,6 +221,9 @@
   transform: scaleX(-1);
 }
 /* "System" is both at once. */
+.shot .paint:has(+ .paint) {
+  clip-path: inset(0 50% 0 0);
+}
 .shot .paint + .paint {
   clip-path: inset(0 0 0 50%);
 }
@@ -285,8 +292,9 @@
 }
 .langbox .mi {
   display: grid;
-  grid-template-columns: 1fr 1fr 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 20px;
   padding-block: var(--s1);
+  overflow-wrap: anywhere;
 }
 .langbox .mi b {
   font-weight: 600;

@@ -626,12 +626,12 @@ button.file:hover {
   padding: 6px;
   font-size: 14px;
 }
-[data-layout="desktop"] .menu .mi {
+[data-layout="desktop"] .pop.menu .mi {
   min-height: 32px;
   gap: 10px;
   padding-inline: 10px var(--s3);
 }
-[data-layout="desktop"] .menu .mi .ic {
+[data-layout="desktop"] .pop.menu .mi .ic {
   width: 18px;
   height: 18px;
 }
@@ -834,7 +834,7 @@ button.file:hover {
   min-height: 56px;
   font-size: 16px;
 }
-[data-layout="phone"] .sheet .gap {
+[data-layout="phone"] :is(.sheet, .editbox) .gap {
   display: none;
 }
 [data-layout="phone"] .ask {

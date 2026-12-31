@@ -218,6 +218,9 @@ div.says .btn {
 .stamps button:hover {
   background: var(--raise);
 }
+[data-theme="dark"] .stamps button:hover {
+  background: var(--raise2);
+}
 .stamps button[data-on="true"] {
   background: var(--raise2);
 }

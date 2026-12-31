@@ -39,7 +39,7 @@
 {/snippet}
 
 {#if screen.phone}
-  <PhonePage open={settings.open && settings.entry === 0} name={t("settings.title")}>
+  <PhonePage open={settings.open && settings.entry === 0} covered={settings.page !== null} name={t("settings.title")}>
     <div class="scroll setbody setlist" {@attach fadeEdges}>
       {#each pages as entry (entry.id)}
         <button class="boxrow" onclick={() => settings.show(entry.id)}>
@@ -52,7 +52,11 @@
       {/each}
     </div>
   </PhonePage>
-  <PhonePage open={settings.open && settings.entry <= 1 && settings.page !== null} name={lastPage() ? t(lastPage()!.name) : ""}>
+  <PhonePage
+    open={settings.open && settings.entry <= 1 && settings.page !== null}
+    covered={settings.inner !== null}
+    name={lastPage() ? t(lastPage()!.name) : ""}
+  >
     {#if lastPage()}{@render body(lastPage()!)}{/if}
   </PhonePage>
   <PhonePage open={settings.open && settings.inner !== null} name={lastInner() ? t(lastInner()!.name) : ""}>
