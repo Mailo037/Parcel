@@ -5,7 +5,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 ## Design language
 
 - **Feel**: a friendly mail desk. Every mailbox is a stamp with its own paper colour.
-- **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head.
+- **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head. Things are kept apart by space and colour. Only the groups of a menu have a thin line between them.
 - **Shape**: 16 px radius, 8 px for small things, 26 px for the sheets on the phone. Fully round only for the phone's tab bar, the unread dot, the switch knob and the postmark.
 - **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
@@ -78,6 +78,21 @@ Spacious is the default. The app remembers the choice per device.
 - Icons without a name keep it for screen readers. On the desktop it also shows as a tooltip.
 - Switch: on the phone at the bottom of the folder sheet behind the title, on the desktop with an icon in the head of the list.
 - In Compact on the phone, the main targets stay at 44 px or more. The search filters, form fields and calendar days go down to 38 to 40 px. Check these on a real device.
+
+- Switching the view moves the panels once and never loads anything again. `ui/src/lib/ui/recast.ts` does that.
+
+## Menus
+
+- Small in both views: 32 px for an entry on the desktop with 14 px text, 44 to 48 px on the phone. As wide as the longest entry, at most 280 px.
+- A line separates the groups. What deletes something is always the last group, on its own.
+
+## Settings
+
+- One subject, one page: Appearance, Language, Mailboxes, Security. A feature adds a page of its own instead of rows on somebody else's.
+- On the desktop one window with the list of pages on the side. It is 820 by 600 px on every page, or smaller when the app is. A page that is longer scrolls. Nothing in the settings opens a second window, only connecting a mailbox and questions do.
+- On the phone a list of the pages with what is chosen right now. Each page slides in, and back leads out the same way.
+- What changes the look shows itself: small flat drawings of the app in the colours of the theme they stand for.
+- Every line lies on a flat block of its own. Parts of a page have a title and 24 px between them.
 
 ## Search
 

@@ -1,3 +1,5 @@
+import { recast } from "$lib/ui/recast";
+
 export type Theme = "system" | "light" | "dark";
 export type Density = "spacious" | "compact";
 
@@ -28,9 +30,9 @@ function load(): Prefs {
 export const prefs: Prefs = $state(load());
 
 export function setPrefs(change: Partial<Prefs>): void {
-  Object.assign(prefs, change);
+  recast(() => Object.assign(prefs, change));
   try {
-    localStorage.setItem(STORE, JSON.stringify(prefs));
+    localStorage.setItem(STORE, JSON.stringify({ ...prefs, ...change }));
   } catch {
     // Private windows may refuse to store anything.
   }

@@ -608,20 +608,39 @@ button.file:hover {
   transition-delay: 0s;
 }
 .menu {
-  width: 248px;
+  width: max-content;
+  min-width: 192px;
+  max-width: 280px;
   max-height: calc(100% - 2 * var(--s2));
   overflow-y: auto;
 }
-.space {
-  display: block;
-  height: var(--s2);
+/* The line between two groups of a menu. */
+.line {
+  height: 1px;
+  margin: 6px var(--s2);
+  border: 0;
+  background: rgba(var(--rgb), 0.14);
+}
+/* A menu is the same in both views. It is only on screen for a moment and has to be small. */
+[data-layout="desktop"] .menu {
+  padding: 6px;
+  font-size: 14px;
+}
+[data-layout="desktop"] .menu .mi {
+  min-height: 32px;
+  gap: 10px;
+  padding-inline: 10px var(--s3);
+}
+[data-layout="desktop"] .menu .mi .ic {
+  width: 18px;
+  height: 18px;
 }
 .mi {
   display: flex;
   align-items: center;
   gap: var(--s3);
   width: 100%;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 var(--s3);
   border-radius: calc(var(--radius) - 8px);
   transition: background var(--fast) var(--ease);
@@ -772,6 +791,7 @@ button.file:hover {
   top: auto !important;
   bottom: 0;
   width: 100%;
+  max-width: none;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   padding: var(--s4) var(--s3) var(--s4);
   transform: translateY(100%);
@@ -785,7 +805,7 @@ button.file:hover {
   transition-delay: 0s;
 }
 [data-layout="phone"] .mi {
-  min-height: 52px;
+  min-height: 48px;
   border-radius: var(--radius);
   gap: var(--s4);
   padding: 0 var(--s4);
@@ -926,7 +946,7 @@ mark {
   min-height: 40px;
 }
 [data-layout="phone"][data-density="compact"] .mi {
-  min-height: 46px;
+  min-height: 44px;
 }
 [data-layout="phone"][data-density="compact"] .sheet .btn {
   min-height: 48px;
@@ -990,6 +1010,10 @@ mark {
   .date {
     display: none;
   }
+}
+/* The app takes a new look in one step, see lib/ui/recast.ts. */
+:root[data-recast] * {
+  transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   /* Only what has a transition of its own keeps one. A time for everything would also fade what is inherited. */

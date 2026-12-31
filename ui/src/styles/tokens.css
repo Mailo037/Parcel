@@ -30,7 +30,8 @@
   --t-h: 24px;
   --t-xl: 28px;
 }
-.app[data-theme="light"] {
+/* A small drawing of the app, such as the ones in the settings, can show the other theme. */
+:is(.app, .paint)[data-theme="light"] {
   --ground: #c8d6ee;
   --panel: #f6f9fe;
   --bar: #ffffff;
@@ -62,7 +63,7 @@
   --dim: rgba(13, 24, 58, 0.5);
   --veil: rgba(13, 24, 58, 0.14);
 }
-.app[data-theme="dark"] {
+:is(.app, .paint)[data-theme="dark"] {
   --ground: #0b1220;
   --panel: #141d30;
   --bar: #18233a;

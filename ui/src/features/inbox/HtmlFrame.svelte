@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { host } from "$lib/api";
   import { t } from "$lib/i18n";
   import { notices } from "$lib/state/notices.svelte";
@@ -13,8 +14,10 @@
   let frame: HTMLIFrameElement;
   const own = $derived(hasOwnColours(html));
   const look = $derived(paperFor(own, screen.theme === "dark", looks.turned.has(id)));
-  const size = $derived(prefs.density === "compact" ? 15 : 16);
-  const srcdoc = $derived(buildDoc(html, { ...look, pictures: looks.pictures.has(id), size }));
+  const size = $derived(prefs.density === "compact" ? "15px" : "16px");
+  const srcdoc = $derived(buildDoc(html, { ...look, pictures: looks.pictures.has(id) }));
+
+  $effect(() => frame.contentDocument?.documentElement.style.setProperty("--size", size));
 
   $effect(() => {
     void srcdoc;
@@ -32,6 +35,10 @@
       }
       const root = doc.documentElement;
       root.dataset.seen = "1";
+      root.style.setProperty(
+        "--size",
+        untrack(() => size),
+      );
       // On white paper the text starts below the subject, as it does everywhere else.
       root.style.setProperty("--side", getComputedStyle(frame).getPropertyValue("--side"));
       foldQuotes(doc, t("mail.quote_show"));

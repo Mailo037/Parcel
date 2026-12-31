@@ -17,7 +17,7 @@
   // The menu stays inside the window. On the phone it is a sheet and the place does not matter.
   $effect(() => {
     if (!menu.open) return;
-    left = Math.max(GAP, Math.min(menu.x, window.innerWidth - el.offsetWidth - GAP));
+    left = Math.max(GAP, Math.min(menu.ends ? menu.x - el.offsetWidth : menu.x, window.innerWidth - el.offsetWidth - GAP));
     top = Math.max(GAP, Math.min(menu.y, window.innerHeight - el.offsetHeight - GAP));
     return layers.push(() => menu.close(), el);
   });
@@ -46,7 +46,7 @@
   onkeydown={arrows}
 >
   {#each menu.groups as group, index (index)}
-    {#if index > 0}<i class="space"></i>{/if}
+    {#if index > 0}<hr class="line" />{/if}
     {#each group as item, line (line)}
       <button
         class="mi"
