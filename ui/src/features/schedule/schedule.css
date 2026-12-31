@@ -144,6 +144,13 @@ div.running > p {
 [data-layout="phone"] .pop.pplan {
   --skin: var(--soft);
 }
+/* The bar sticks to the very edge, so nothing that scrolls shows above it. */
+[data-layout="phone"] .pplan > .grip {
+  top: calc(var(--s6) * -1);
+}
+[data-layout="phone"][data-density="compact"] .pplan > .grip {
+  top: calc(var(--s4) * -1);
+}
 .pplan header {
   flex: none;
   display: flex;

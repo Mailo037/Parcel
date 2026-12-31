@@ -35,9 +35,11 @@
   /** With an open keyboard, or with a longer text, everything above the text goes away while somebody writes. */
   const makeRoom: Attachment<HTMLTextAreaElement> = (text) => {
     const box = text.closest<HTMLElement>(".snaps")!;
+    const sheet = text.closest<HTMLElement>(".sheetbox")!;
+    // The page goes to the beginning of the sheet, where it snaps anyway.
     const need = (height: number) => {
       const [{ top, bottom }, own] = [box.getBoundingClientRect(), text.getBoundingClientRect()];
-      if (document.activeElement === text && own.top > top + 1 && bottom - own.top < height) glide(box, box.scrollTop + own.top - top);
+      if (document.activeElement === text && own.top > top + 1 && bottom - own.top < height) glide(box, sheet.offsetTop);
     };
     const little = () => need(LEAST);
     const longer = () => need(text.offsetHeight);
@@ -80,17 +82,20 @@
 </header>
 <SnapSheet bind:gone>
   {#snippet above()}
-    <div class="strip from" role="group" aria-label={t("compose.send_from")} {@attach inSight}>
-      {#each mailboxes.all as account (account.id)}
-        <button
-          data-on={account.id === letter.account}
-          aria-pressed={account.id === letter.account}
-          onclick={() => (letter.account = account.id)}
-        >
-          <span class="pst"><Stamp stamp={account.stamp} of={account} /></span><span>{account.name}</span>
-        </button>
-      {/each}
-    </div>
+    <!-- With one mailbox there is nothing to choose. -->
+    {#if mailboxes.all.length > 1}
+      <div class="strip from" role="group" aria-label={t("compose.send_from")} {@attach inSight}>
+        {#each mailboxes.all as account (account.id)}
+          <button
+            data-on={account.id === letter.account}
+            aria-pressed={account.id === letter.account}
+            onclick={() => (letter.account = account.id)}
+          >
+            <span class="pst"><Stamp stamp={account.stamp} of={account} /></span><span>{account.name}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
     <div class="cflds">
       <div class="cfld">
         <span>{t("mail.from")}</span>

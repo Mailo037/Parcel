@@ -9,15 +9,20 @@
   let { letter }: { letter: Letter } = $props();
   const id = $props.id();
 
-  function openMore() {
-    letter.more = true;
-    desk.wanted = "cc";
+  /** Cc and Bcc fold away again only while nothing is in them, so no copy goes out of sight. */
+  const empty = $derived(letter.people.cc.length + letter.people.bcc.length === 0 && !letter.typed.cc.trim() && !letter.typed.bcc.trim());
+
+  function toggleMore() {
+    letter.more = !letter.more;
+    if (letter.more) desk.wanted = "cc";
   }
 </script>
 
 <PeopleField {letter} field="to" label={t("mail.to")} autofocus={letter.people.to.length === 0}>
-  {#if !letter.more}
-    <button class="cmore" out:fade={{ duration: 160 }} onclick={openMore}>{t("compose.more_people")}</button>
+  {#if !letter.more || empty}
+    <button class="cmore" aria-expanded={letter.more} transition:fade={{ duration: 160 }} onclick={toggleMore}>
+      {t("compose.more_people")}
+    </button>
   {/if}
 </PeopleField>
 {#if letter.more}

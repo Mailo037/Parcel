@@ -920,8 +920,11 @@ button.file:hover {
   background: var(--danger-soft);
 }
 /* Only for screen readers. */
+/* In the corner of what holds it. Where it would stand by itself, it can lie far below a fold that hides it and make a sheet scroll. */
 .unseen {
   position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

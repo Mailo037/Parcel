@@ -106,6 +106,9 @@
   color: var(--ink2);
   transition: background var(--fast) var(--ease);
 }
+.cmore[aria-expanded="true"] {
+  color: var(--ink);
+}
 .cmore:hover {
   background: var(--on-p);
 }

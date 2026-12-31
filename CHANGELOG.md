@@ -3,6 +3,10 @@
 ## Unreleased
 
 - After a few versions were skipped, "About Parcel" folds them away under "What you missed", below the notes of the newest, and each tells what it brought. This works from the next version on.
+- With only one mailbox, a new mail on the phone no longer shows the row of mailboxes to send from.
+- When you begin to write a new mail on the phone, everything above the text glides away in one go. Before, it went away one piece at a time with each key.
+- A second press on "Cc, Bcc" folds the two fields away again, as long as nobody is in them.
+- On the phone, the sheet for "Send later" and "Snooze" no longer scrolls into an empty space below its button, and what scrolls no longer shows above its bar.
 - A release carries only the installer of its own version. 0.2.0 had those of 0.1.0 and 0.1.1 beside it for a few minutes, and Parcel for Windows could have fetched the old one.
 
 ## 0.2.0 - 2026-12-31

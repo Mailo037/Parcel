@@ -1,11 +1,50 @@
 import type { Attachment } from "svelte/attachments";
+import { ease, lasts, still } from "./elastic";
 
 const REACH = 28;
 
-/** Scrolls smoothly, or at once for whoever wants less movement. */
+/** Pages that glide now, with their goal and the way to stop. */
+const gliding = new WeakMap<HTMLElement, { goal: number; stop: () => void }>();
+
+/**
+ * Scrolls on the glide spring, or at once for whoever wants less movement.
+ * Every frame sets the place anew: the browser that brings the caret into sight on a key would stop a smooth scroll halfway,
+ * and a page that snaps would then fall onto the next step. Snapping waits until the page has arrived. A finger stops it.
+ */
 export function glide(el: HTMLElement, top: number): void {
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  el.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
+  const goal = Math.round(Math.max(0, Math.min(top, el.scrollHeight - el.clientHeight)));
+  // Asked again on the way, as with every key, it goes on without beginning anew.
+  const now = gliding.get(el);
+  if (now?.goal === goal) return;
+  now?.stop();
+  if (Math.abs(el.scrollTop - goal) < 1) return;
+  if (still()) {
+    el.scrollTop = goal;
+    return;
+  }
+  const from = el.scrollTop;
+  const time = lasts("glide");
+  const curve = ease("glide");
+  const begun = performance.now();
+  let frame = 0;
+  el.style.scrollSnapType = "none";
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    el.style.scrollSnapType = "";
+    el.removeEventListener("touchstart", stop);
+    el.removeEventListener("wheel", stop);
+    gliding.delete(el);
+  };
+  const step = (now: number) => {
+    const part = Math.min(1, (now - begun) / time);
+    el.scrollTop = from + (goal - from) * curve(part);
+    if (part < 1) frame = requestAnimationFrame(step);
+    else stop();
+  };
+  el.addEventListener("touchstart", stop, { passive: true });
+  el.addEventListener("wheel", stop, { passive: true });
+  gliding.set(el, { goal, stop });
+  frame = requestAnimationFrame(step);
 }
 
 /** How far each page was scrolled. A new list that is shorter has moved the page already when one could ask it. */
