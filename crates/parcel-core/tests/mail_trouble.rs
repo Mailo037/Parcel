@@ -216,6 +216,8 @@ async fn nobody_waits_for_a_folder_that_lost_its_numbers() {
         if opened && !archive && !std::mem::replace(&mut lost, true) { Twist::Lose } else { Twist::Normal }
     });
     fake.count_anew("Archive");
+    // Somebody has to look there again. The first look can be over by now.
+    parcel.call("refresh", json!({})).await.unwrap();
     until("the refusal", async || refusals.load(Ordering::Relaxed) > 0).await;
     let answer = tokio::time::timeout(Duration::from_secs(5), parcel.mail.get(id)).await.expect("no answer");
     assert_eq!(answer.unwrap_err().code, ErrorCode::Timeout);
