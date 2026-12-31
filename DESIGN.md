@@ -9,8 +9,8 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - **Shape**: 16 px radius, 8 px for small things, 26 px for the sheets on the phone. Fully round only for the phone's tab bar, the unread dot, the switch knob and the postmark.
 - **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first or with Undo, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
-- **Icons**: own rounded set, 1.75 px line, outline when off and filled when on.
-- **Motion**: elastic. What comes swings in on a spring from the side where it lies, what goes is gone quickly. Nothing just pops up. See "How things move". Reduced motion is respected.
+- **Icons**: own rounded set, 1.75 px line, outline when off and filled when on. Their parts move like the real things: lids swing, letters fall, the bell rings. See "Icons in motion".
+- **Motion**: elastic. What comes swings in on a spring from the side where it lies, what goes is gone quickly. Nothing just pops up. See "How things move". Icons take up to 700 ms and never hold anybody up. Reduced motion is respected.
 - **Never**: gradients, shadows, outlines, capitals, dead text, or pills anywhere but in the phone's tab bar.
 
 ## What ties desktop and phone together
@@ -54,7 +54,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 ## How things move
 
-- There are three springs, and `tokens.css` has them as `--glide`, `--spring` and `--bounce`, each with its time and its curve. Nothing makes up its own. Only a change of the view has a calmer curve of 240 ms, because the whole window moves then (`lib/ui/recast.ts`).
+- There are three springs, and `tokens.css` has them as `--glide`, `--spring` and `--bounce`, each with its time and its curve. Nothing makes up its own, except the parts inside an icon ([docs/ICONS.md](docs/ICONS.md)). Only a change of the view has a calmer curve of 240 ms, because the whole window moves then (`lib/ui/recast.ts`).
 
   | Spring   | Time   | Over its goal | For                                                                     |
   | -------- | ------ | ------------- | ----------------------------------------------------------------------- |
@@ -76,10 +76,19 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 - A code from a mail is one tap away wherever it shows. One tap copies it, and the sign turns into a tick for two seconds.
 - In a list it takes the place of the first words, for one day. In an open mail it stands above the text and the whole field is the button.
-- When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read, archived or deleted anywhere, and after 5 minutes. It waits while a menu is open.
+- When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read, archived or deleted anywhere, and after 5 minutes. It waits while a menu is open, lies below the question for a time, and leaves the buttons of a letter free.
 - Six and eight digits are shown in two halves. The copy has no space.
 - When Parcel is not sure, it shows no code: a wrong one is worse than none. Vouchers, order numbers, receipts, appointments and meetings are no codes, and neither is one that the mail calls expired.
 - The code of older mail may only show up once the mail is opened, because lists load just the beginning of it.
+
+## Icons in motion
+
+- An icon moves when somebody points at its button, reaches it with the keyboard or presses it. After that it rests, nothing moves by itself. The only exceptions: a letter falls into the inbox when new mail arrives, and a warning or a check mark moves once when it shows up.
+- The movement says what the button does. The picture as a whole is never scaled, stretched or skewed, and lines keep their thickness. Only the icon behind a pulled row and the one in the tab bar grow and shrink, together with their place.
+- Nothing is even: things pull back, go too far, swing back, and their loose parts follow a little later.
+- A button with only an icon keeps still when it is pressed and gets a stronger ground, because its icon already answers. Buttons with text give way a little.
+- Waiting is a line that runs around a circle and gets longer and shorter on the way. The postmark is drawn when a mail opens, first the ring, then one wave after the other.
+- [docs/ICONS.md](docs/ICONS.md) tells how to give a new icon its movement.
 
 ## Tokens
 

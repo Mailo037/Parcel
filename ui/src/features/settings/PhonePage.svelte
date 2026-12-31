@@ -4,6 +4,7 @@
   import { layers } from "$lib/state/layers.svelte";
   import { settings } from "$lib/state/settings.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import { greet } from "$lib/ui/motion/live";
 
   interface Props {
     open: boolean;
@@ -23,7 +24,9 @@
   });
 
   $effect(() => {
-    if (open) return layers.push(() => settings.back(), el);
+    if (!open) return;
+    greet(el);
+    return layers.push(() => settings.back(), el);
   });
 </script>
 

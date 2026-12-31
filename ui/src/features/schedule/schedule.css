@@ -57,6 +57,9 @@ div.running > p {
 [data-theme="dark"] .when .day:hover:not(:disabled, [data-on="true"]) {
   background: var(--raise2);
 }
+[data-theme="dark"] .when .ib:active {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
 
 /* The month and the time below it, the same on every size. */
 .mon {
@@ -138,7 +141,7 @@ div.running > p {
   max-height: 94%;
   overflow: auto;
   scrollbar-width: none;
-  padding: var(--s6) var(--s4) calc(var(--s4) + var(--edge-bottom));
+  padding: var(--s6) calc(var(--s4) + var(--edge-right)) calc(var(--s4) + var(--edge-bottom)) calc(var(--s4) + var(--edge-left));
   background: var(--soft);
 }
 [data-layout="phone"] .pop.pplan {
@@ -346,6 +349,9 @@ div.running > p {
   margin: 0 0 var(--s4);
   padding: var(--s3) var(--s4);
 }
+.pread.outbox {
+  padding: 0 var(--edge-right) 0 var(--edge-left);
+}
 .pread.outbox .scroll {
   scrollbar-width: none;
 }
@@ -359,7 +365,7 @@ div.running > p {
 }
 
 [data-layout="phone"][data-density="compact"] .pplan {
-  padding: var(--s4) var(--s4) calc(var(--s3) + var(--edge-bottom));
+  padding: var(--s4) calc(var(--s4) + var(--edge-right)) calc(var(--s3) + var(--edge-bottom)) calc(var(--s4) + var(--edge-left));
 }
 [data-layout="phone"][data-density="compact"] .pplan header h2 {
   font-size: 19px;

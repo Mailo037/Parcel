@@ -16,6 +16,9 @@
 .brand .ib:hover {
   background: var(--panel);
 }
+.brand .ib:active {
+  background: var(--raise);
+}
 .word {
   font-size: 17px;
   font-weight: 700;
@@ -36,17 +39,22 @@
     background var(--fast) var(--ease),
     color var(--fast) var(--ease);
 }
-.wb .ic,
-.wb .swap {
+.wb .ic {
   width: 20px;
   height: 20px;
 }
 .wb:hover {
   background: var(--panel);
 }
+.wb:active {
+  background: var(--raise);
+}
 .wb.close:hover {
   background: var(--danger);
   color: var(--on-danger);
+}
+.wb.close:active {
+  background: var(--danger-up);
 }
 .body {
   flex: 1;
@@ -246,8 +254,9 @@
     translate 180ms var(--ease),
     opacity 110ms var(--ease);
 }
-/* An open mail pushes the list a little to the side. */
-.ph[data-reading="true"] > .plist {
+/* An open mail pushes the list a little to the side, also one that a feature shows beside this page. */
+.ph[data-reading="true"] > .plist,
+.ph:has(~ .pread[data-open="true"]) > .plist {
   transform: translateX(calc(-18% * var(--dir)));
 }
 /* The new page fades in over the old one, so that nothing shines through both. */
@@ -575,17 +584,14 @@
   place-items: center;
   background: var(--accent);
   color: var(--on-accent);
-  transition:
-    background var(--fast) var(--ease),
-    transform var(--bounce);
+  transition: background var(--fast) var(--ease);
 }
 .fab .ic {
   width: 24px;
   height: 24px;
 }
 .fab:active {
-  transform: scale(0.92);
-  transition-duration: 90ms;
+  background: var(--accent-up);
 }
 .pg[data-open="true"] {
   transform: none;

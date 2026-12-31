@@ -6,6 +6,7 @@
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds, menu } from "$lib/state/menu.svelte";
   import { comes } from "$lib/ui/elastic";
+  import { greet } from "$lib/ui/motion/live";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Postmark from "$lib/ui/Postmark.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
@@ -27,7 +28,9 @@
   let el: HTMLElement;
 
   $effect(() => {
-    if (outbox.reading) return layers.push(() => (outbox.reading = false), el);
+    if (!outbox.reading) return;
+    greet(el);
+    return layers.push(() => (outbox.reading = false), el, true);
   });
 </script>
 

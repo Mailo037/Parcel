@@ -28,8 +28,7 @@
   position: absolute;
   inset: -9px -8px;
 }
-.codechip .ic,
-.codechip .swap {
+.codechip .ic {
   width: 16px;
   height: 16px;
 }
@@ -108,10 +107,10 @@
   font-weight: 600;
   white-space: nowrap;
 }
-/* It comes up when a code arrives, on the desktop below the place of short messages. */
+/* It comes up when a code arrives, on the desktop below the place of short messages. Menus and questions lie above it. */
 .codecard {
   position: absolute;
-  z-index: 45;
+  z-index: 40;
   container-type: inline-size;
   left: 50%;
   bottom: var(--s6);
@@ -138,6 +137,7 @@
   transition:
     opacity var(--fast) var(--ease),
     transform var(--bounce),
+    bottom var(--glide),
     visibility 0s;
 }
 .codewho {
@@ -175,6 +175,9 @@
 }
 .codecard .ib:hover {
   background: var(--head2);
+}
+.codecard .ib:active {
+  background: color-mix(in srgb, currentColor 18%, transparent);
 }
 [data-layout="phone"] .codecard {
   inset: auto calc(var(--s4) + var(--edge-right)) calc(84px + var(--dock)) calc(var(--s4) + var(--edge-left));

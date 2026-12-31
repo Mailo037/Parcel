@@ -21,12 +21,16 @@ use tauri::plugin::{PluginHandle, TauriPlugin};
 use tauri::tao::platform::android::prelude::{JClass, JNIEnv, JString, android_fn};
 use tauri::{AppHandle, Manager, Wry};
 use tokio::sync::Mutex;
-use tokio::sync::broadcast::error::RecvError;
+use tokio::sync::broadcast::Receiver;
+use tokio::sync::broadcast::error::{RecvError, TryRecvError};
 use tokio::time::Instant;
 
 /// Android guarantees an urgent job three minutes. What is not done by then waits for the next run.
 const BACKGROUND_LIMIT: Duration = Duration::from_secs(2 * 60);
-/// After a run in the background only goodbyes are left. A server that does not answer must not hold it up.
+/// After a run in the background a mail may just be on its way again, and then come the goodbyes. A server that does
+/// not answer must not hold it up.
+const RUN_END_LIMIT: Duration = Duration::from_secs(10);
+/// What is left for the goodbyes when the window closes while a run in the background is still at work.
 const GOODBYE_LIMIT: Duration = Duration::from_secs(2);
 /// When the window closes, mail that could still be undone goes out first. A window that is opened again in this
 /// time ends together with the process, so it can not be long.
@@ -57,6 +61,8 @@ pub fn vault(folder: &Path) -> ApiResult<Vault> {
 struct Shared {
     engine: Engine,
     window: bool,
+    /// What happens after a run that took too long. Nobody listens then, and the next run has to tell of new mail.
+    unheard: Option<Receiver<Event>>,
 }
 static SHARED: Mutex<Option<Shared>> = Mutex::const_new(None);
 
@@ -66,11 +72,12 @@ static RUN: Mutex<()> = Mutex::const_new(());
 /// The one engine of this process. It is opened when it does not run yet.
 pub async fn engine(config: Config, window: bool) -> ApiResult<Engine> {
     let mut shared = SHARED.lock().await;
-    let (engine, had_window) = match shared.take() {
-        Some(running) => (running.engine, running.window),
-        None => (Engine::open(config).await?, false),
+    let (engine, had_window, unheard) = match shared.take() {
+        Some(running) => (running.engine, running.window, running.unheard),
+        None => (Engine::open(config).await?, false, None),
     };
-    *shared = Some(Shared { engine: engine.clone(), window: window || had_window });
+    let window = window || had_window;
+    *shared = Some(Shared { engine: engine.clone(), window, unheard: unheard.filter(|_| !window) });
     Ok(engine)
 }
 
@@ -160,7 +167,8 @@ async fn catch_up() -> ApiResult<Report> {
     let _run = RUN.lock().await;
     let config = crate::config(HOME.wait().folder.clone())?;
     let engine = engine(config, false).await?;
-    let mut events = engine.events();
+    let unheard = SHARED.lock().await.as_mut().and_then(|shared| shared.unheard.take());
+    let mut events = unheard.unwrap_or_else(|| engine.events());
     let mut arrived = BTreeMap::<AccountId, Vec<MailId>>::new();
     let mut note = |event| {
         if let Ok(Event::MailArrived { account, ids }) = event {
@@ -176,10 +184,15 @@ async fn catch_up() -> ApiResult<Report> {
             event = events.recv() => note(event.map_err(|_| ())),
         }
     };
-    while let Ok(event) = events.try_recv() {
-        note(Ok(event));
+    loop {
+        match events.try_recv() {
+            Ok(event) => note(Ok(event)),
+            Err(TryRecvError::Lagged(_)) => {}
+            Err(_) => break,
+        }
     }
     // From here on nothing may return early. The person has to hear about mail that is here already.
+    let late = result.is_err();
     let mut again = !matches!(result, Ok(Ok(())));
     let mut failed = |error: ApiError| {
         tracing::warn!(%error, "not everything was caught up");
@@ -197,11 +210,17 @@ async fn catch_up() -> ApiResult<Report> {
     }
     let plan = plan(&engine).await.map_err(failed).ok();
 
-    // Nobody looks at Parcel, so its connections close. An open window keeps them.
+    // Nobody looks at Parcel, so its connections close. An open window keeps them, and so does a run that took too
+    // long: a mail is still on its way then. The next run or the window goes on with the same engine. A second one
+    // beside it would take that mail for lost.
     let mut shared = SHARED.lock().await;
-    if shared.as_ref().is_some_and(|shared| !shared.window) {
-        *shared = None;
-        stop(&engine, GOODBYE_LIMIT).await;
+    if let Some(running) = shared.as_mut().filter(|running| !running.window) {
+        if late {
+            running.unheard = Some(events);
+        } else {
+            *shared = None;
+            stop(&engine, RUN_END_LIMIT).await;
+        }
     }
     Ok(Report { news, plan, again })
 }

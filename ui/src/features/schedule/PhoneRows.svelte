@@ -3,6 +3,7 @@
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
+  import { screen } from "$lib/state/screen.svelte";
   import { comes, leaves, unfolds } from "$lib/ui/elastic";
   import Icon from "$lib/ui/Icon.svelte";
   import Initials from "$lib/ui/Initials.svelte";
@@ -15,6 +16,8 @@
 
   /** The lists stand beside each other in the tab bar, and below each other where the title is turned. */
   const way = () => ({ [place.axis]: place.way || 0.5 });
+  /** When the whole page goes, the list goes with it. */
+  const wayOut = () => (!screen.phone || mailboxes.all.length === 0 ? null : way());
 
   function open(entry: Entry) {
     void outbox.open(entry);
@@ -23,7 +26,7 @@
 </script>
 
 {#key `${place.account} ${outbox.ready}`}
-  <div class="prows outbox" out:leaves|global={{ way }} {@attach begins} {@attach comes(way, { parts: "section > *, .empty" })}>
+  <div class="prows outbox" out:leaves|global={{ way: wayOut }} {@attach begins} {@attach comes(way, { parts: "section > *, .empty" })}>
     {#each outbox.groups as group (group.label)}
       <section>
         <h2

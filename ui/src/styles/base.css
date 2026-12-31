@@ -85,24 +85,6 @@
 [data-theme="light"] .paper .stamp[data-tone="club"] .s1 {
   fill: var(--p);
 }
-.swap {
-  position: relative;
-  width: 22px;
-  height: 22px;
-  flex: none;
-}
-.swap .ic {
-  position: absolute;
-  inset: 0;
-  transition:
-    opacity var(--fast) var(--ease),
-    filter var(--fast) var(--ease);
-}
-.swap[data-on="false"] .ic:last-child,
-.swap[data-on="true"] .ic:first-child {
-  opacity: 0;
-  filter: blur(4px);
-}
 /* The mark behind the one that is on. It lies in the first place of its box, `marks.svelte.ts` moves it. */
 .spot {
   position: absolute;
@@ -164,8 +146,7 @@ a.btn {
 .btn:hover {
   background: var(--raise2);
 }
-.btn:active,
-.ib:active {
+.btn:active {
   transform: scale(0.95);
   transition-duration: 90ms;
 }
@@ -208,12 +189,15 @@ a.btn {
   color: var(--ink2);
   transition:
     background var(--fast) var(--ease),
-    color var(--fast) var(--ease),
-    transform var(--bounce);
+    color var(--fast) var(--ease);
 }
 .ib:hover {
   background: var(--raise);
   color: var(--ink);
+}
+/* Its icon moves when it is pressed, so the button itself keeps still. */
+.ib:active {
+  background: var(--raise2);
 }
 .ib[data-on="true"] {
   background: var(--raise);
@@ -222,14 +206,18 @@ a.btn {
 .ib.starb[data-on="true"] {
   background: none;
 }
-.ib.starb[data-on="true"] .l {
-  fill: currentColor;
+.ib[data-on="true"]:active,
+.ib.starb[data-on="true"]:active {
+  background: var(--raise2);
 }
 .ib.danger {
   color: var(--danger);
 }
 .ib.danger:hover {
   background: var(--danger-soft);
+}
+.ib.danger:active {
+  background: color-mix(in srgb, var(--danger) 26%, var(--panel));
 }
 .ib.sm {
   width: 32px;
@@ -418,17 +406,31 @@ a.btn {
 [dir="ltr"] :is(input, .row *, .prow *):dir(rtl) {
   text-align: end;
 }
-.spin {
-  animation: spin 900ms linear infinite;
+/* The line runs around and gets longer and shorter on the way. One of the two is always fast while the other one is slow. The line has the length 1. */
+.spin .l {
+  animation:
+    run 1500ms -1125ms cubic-bezier(0.5, 0.25, 0.5, 0.75) infinite,
+    stretch 750ms ease-in-out infinite alternate;
 }
-/* A note that folded away still holds its last words. Nothing has to turn there. */
-[inert] .spin {
-  animation-play-state: paused;
-}
-@keyframes spin {
-  to {
-    transform: rotate(1turn);
+@keyframes run {
+  from {
+    stroke-dashoffset: 0;
   }
+  to {
+    stroke-dashoffset: -2;
+  }
+}
+@keyframes stretch {
+  from {
+    stroke-dasharray: 0.06 0.94;
+  }
+  to {
+    stroke-dasharray: 0.7 0.3;
+  }
+}
+/* What is folded away keeps its last content, but nobody waits there. */
+[inert] .spin .l {
+  animation-play-state: paused;
 }
 .file {
   display: inline-flex;
@@ -569,6 +571,41 @@ button.file:hover {
   stroke-linecap: round;
   transform: rotate(-6deg);
 }
+/* The mail is stamped when it opens: first the ring, then one wave after the other. */
+.mk path {
+  animation: stamped 420ms var(--wait, 0ms) var(--ease) backwards;
+}
+.mk path + path {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+.mk path:nth-child(2) {
+  animation-delay: calc(var(--wait, 0ms) + 200ms);
+}
+.mk path:nth-child(3) {
+  animation-delay: calc(var(--wait, 0ms) + 270ms);
+}
+.mk path:nth-child(4) {
+  animation-delay: calc(var(--wait, 0ms) + 340ms);
+}
+.mk path:nth-child(5) {
+  animation-delay: calc(var(--wait, 0ms) + 410ms);
+}
+/* On the phone the mail slides in first. */
+.post .mk {
+  --wait: 120ms;
+}
+/* The gap is a little longer than the line, otherwise a dot shows at its end. */
+@keyframes stamped {
+  from {
+    stroke-dasharray: 1 1.1;
+    stroke-dashoffset: 1.05;
+  }
+  to {
+    stroke-dasharray: 1 1.1;
+    stroke-dashoffset: 0;
+  }
+}
 .date {
   position: absolute;
   z-index: 1;
@@ -618,7 +655,7 @@ button.file:hover {
   position: absolute;
   inset: 0;
   width: 100%;
-  z-index: 40;
+  z-index: 41;
   border-radius: 0;
   background: var(--veil);
   opacity: 0;
@@ -818,6 +855,7 @@ button.file:hover {
   transition:
     opacity var(--fast) var(--ease),
     transform var(--bounce),
+    bottom var(--glide),
     visibility 0s;
 }
 .toast,
@@ -1076,12 +1114,6 @@ button.file:hover {
 .pib .ic {
   width: 24px;
   height: 24px;
-}
-.pib.starb .l {
-  transition: fill var(--fast) var(--ease);
-}
-.pib.starb[data-on="true"] .l {
-  fill: currentColor;
 }
 [data-layout="phone"] .pop {
   inset-inline: 0 !important;
@@ -1383,13 +1415,16 @@ mark {
   .tic {
     transition-property: none !important;
   }
-  .swap .ic,
   [data-show],
   [data-out] {
     filter: none !important;
   }
-  .spin {
-    animation-duration: 3s;
+  .spin .l {
+    animation-duration: 3s, 1.5s;
+    animation-delay: -2250ms, 0s;
+  }
+  .mk path {
+    animation: none;
   }
 }
 

@@ -1,11 +1,23 @@
 <script lang="ts">
-  import { DIRECTED, ICONS, type IconName } from "./icons";
+  import { untrack } from "svelte";
+  import type { Attachment } from "svelte/attachments";
+  import { DIRECTED, type IconName } from "./icons";
+  import { Live, still } from "./motion/live";
 
-  let { name }: { name: IconName } = $props();
-  const icon = $derived(ICONS[name]);
+  /** `on` only for icons that can be switched on, such as the star. A new name turns the icon into the other one. */
+  let { name, on }: { name: IconName; on?: boolean } = $props();
+
+  // Only the first drawing is written here. After that the two paths belong to `Live`, which moves them.
+  const first = untrack(() => ({ name, on, ...still(name, on), flip: DIRECTED.has(name) }));
+
+  const alive: Attachment<SVGSVGElement> = (svg) => {
+    const live = new Live(svg, first.name, first.on);
+    $effect(() => live.become(name, on));
+    return () => live.end();
+  };
 </script>
 
-<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-flip={DIRECTED.has(name) || undefined}>
-  {#if icon.l}<path class="l" d={icon.l} />{/if}
-  {#if icon.f}<path class="f" d={icon.f} />{/if}
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-icon={name} data-flip={first.flip ? "" : undefined} {@attach alive}>
+  <path class="l" d={first.l} />
+  <path class="f" d={first.f} />
 </svg>

@@ -49,6 +49,8 @@ Everything works on sample data and nothing leaves the browser. These words behi
 
 A mailbox connects with any password, and the login takes every password with ten characters. These words in the address or the password make something else happen: `wrong`, `apppass` (wants an app password), `noimap`, `noserver`, `nobridge`, `cert` (asks about the certificate), `slow` (takes three seconds). An address at a domain with `unknown` in it finds no servers.
 
+All icons and their movements are at http://127.0.0.1:5173/icons.html, see [docs/ICONS.md](docs/ICONS.md).
+
 ### The server
 
 [docs/SERVER.md](docs/SERVER.md) explains how to run the website, with Docker or without, and lists all settings. While you develop, none is needed: `cargo run -p parcel-server` only answers this computer, keeps its data in `data`, and shows the code for the first visit in the console. `cargo run -p parcel-server reset-password` shows a new one.

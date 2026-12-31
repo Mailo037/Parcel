@@ -3,6 +3,7 @@
   import { layers } from "$lib/state/layers.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import Grip from "./Grip.svelte";
+  import { greet } from "./motion/live";
 
   interface Props {
     open: boolean;
@@ -26,6 +27,9 @@
     const below = untrack(() => layers.count);
     depth = lowest ? 0 : Math.min(below, 2);
     return layers.push(() => onclose(), el, lowest);
+  });
+  $effect(() => {
+    if (open && el) greet(el);
   });
 
   /** The second half of a double click on whatever opened the sheet does not close it again. */

@@ -14,6 +14,7 @@
 - Look for new mail at any time: pull the list down on the phone, or use the button above the list.
 - Long press on the phone: choose several mails at once, copy an address, open or copy a link, mark a whole folder as read from its tab.
 - Every mail shows all of its recipients. With many of them, a button unfolds the rest.
+- Every icon moves in its own way when you point at it or press it: the lid of the bin opens, the paper plane darts off, the bell rings. With reduced motion they keep still.
 - Settings for the language, the theme, the view and the mailboxes.
 - 35 languages, with a mirrored interface for Arabic, Hebrew and Persian. All except English were translated by a machine.
 - Parcel for Windows, with an installer and notifications. The key to your passwords lies in the Windows Credential Manager.

@@ -372,6 +372,10 @@
 .closeb:hover {
   background: var(--on-p);
 }
+.closeb:active,
+.cfiles .ib:active {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
 .compose .cbody {
   overflow-y: auto;
   scrollbar-width: none;
@@ -432,11 +436,17 @@
   }
 }
 /* Messages leave the buttons of the open window free. */
-[data-layout="desktop"]:has(.compose[data-open="true"]) .toast {
-  bottom: calc(max(48px, 50% - 320px) + 76px);
+[data-layout="desktop"]:has(.compose[data-open="true"]) {
+  --free: calc(max(48px, 50% - 320px) + 76px);
 }
-[data-layout="desktop"][data-density="compact"]:has(.compose[data-open="true"]) .toast {
-  bottom: calc(max(36px, 50% - 270px) + 68px);
+[data-layout="desktop"][data-density="compact"]:has(.compose[data-open="true"]) {
+  --free: calc(max(36px, 50% - 270px) + 68px);
+}
+[data-layout="desktop"]:has(.compose[data-open="true"]) :is(.toast, .codecard) {
+  bottom: var(--free);
+}
+[data-layout="desktop"]:has(.compose[data-open="true"]):has(.codecard[data-open="true"]) .toast {
+  bottom: calc(var(--free) + 72px);
 }
 .senders {
   width: 320px;
@@ -509,6 +519,7 @@
 /* Phone */
 .pcomp {
   z-index: 22;
+  padding: 0 var(--edge-right) 0 var(--edge-left);
   background: var(--p);
   visibility: hidden;
   transform: translateY(100%);
@@ -564,6 +575,7 @@
 .pcomp .strip.from button {
   background: var(--on-p);
   padding-top: 10px;
+  transition: background var(--fast) var(--ease);
 }
 .pcomp .strip.from button[data-on="true"] {
   background: var(--panel);

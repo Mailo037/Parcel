@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
   import { features, folder } from "$features";
   import MailboxNote from "$features/mailboxes/MailboxNote.svelte";
   import { t } from "$lib/i18n";
@@ -6,6 +7,7 @@
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import { prefs } from "$lib/state/prefs.svelte";
+  import { screen } from "$lib/state/screen.svelte";
   import { comes, leaves, unfolds } from "$lib/ui/elastic";
   import Icon from "$lib/ui/Icon.svelte";
   import Initials from "$lib/ui/Initials.svelte";
@@ -27,6 +29,11 @@
     if (box.ready) place.unseen = false;
   });
   const way = () => (box.turn.way === 0 ? { y: 0.5 } : { [place.axis]: box.turn.way });
+  /** Another kind of list may take over, and `box.turn` knows nothing of it. When the whole page goes, the list goes with it. */
+  const wayOut = () => {
+    if (place.unseen || !screen.phone || mailboxes.all.length === 0) return null;
+    return folder(place.folder).List ? { [place.axis]: place.way || 0.5 } : way();
+  };
 </script>
 
 <PullRefresh busy={box.refreshing} act={() => box.refresh()} bind:far />
@@ -35,7 +42,7 @@
     class="prows"
     style:transform={far > 0 ? `translateY(${far}px)` : null}
     data-out={box.ready ? undefined : place.unseen ? "unseen" : true}
-    out:leaves|global={{ way: () => (place.unseen ? null : way()) }}
+    out:leaves|global={{ way: wayOut }}
     {@attach begins}
     {@attach comes(way, { parts: "section > *, .empty" })}
   >
@@ -77,7 +84,7 @@
               ></button>
               <button class="facehit" tabindex="-1" aria-hidden="true" onclick={() => box.pick(row)}>
                 <Initials name={faceName(row)} tone={mailbox?.stamp ?? "other"} /><span class="ini tick" data-on={picked}>
-                  <Icon name="check" />
+                  {#if picked}<span out:fade={{ duration: 160 }}><Icon name="check" /></span>{/if}
                 </span>
               </button>
               <div class="tx">

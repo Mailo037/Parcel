@@ -356,7 +356,7 @@
   position: absolute;
   inset: -8px;
 }
-.tick {
+.facehit .tick {
   position: absolute;
   inset: 0;
   background: var(--accent);
@@ -367,7 +367,7 @@
     opacity var(--fast) var(--ease),
     transform var(--fast) var(--ease);
 }
-.tick[data-on="true"] {
+.facehit .tick[data-on="true"] {
   opacity: 1;
   transform: none;
   transition:
@@ -741,10 +741,6 @@
   padding-block: 7px;
   padding-inline: 14px 12px;
   gap: var(--s3);
-}
-[data-layout="desktop"][data-density="compact"] .row[data-leaving="true"] {
-  height: 0;
-  padding-block: 0;
 }
 [data-layout="desktop"][data-density="compact"] .row .l3 {
   display: none;

@@ -68,25 +68,28 @@
       <b dir="auto">{menu.head[0]}</b>{#if menu.head[1]}<span dir="ltr">{menu.head[1]}</span>{/if}
     </p>
   {/if}
-  {#each menu.groups as group, index (index)}
-    {#if index > 0}<hr class="line" />{/if}
-    {#each group as item, line (line)}
-      <button
-        class="mi"
-        role={item.chosen === undefined ? "menuitem" : "menuitemradio"}
-        aria-checked={item.chosen}
-        data-danger={item.danger}
-        onclick={(event) => {
-          if (!aimed && event.detail > 0) return;
-          // First the menu is gone, with its layer. What opens now lies above the right things and gets the focus back later.
-          flushSync(() => menu.close());
-          item.act();
-        }}
-      >
-        <Icon name={item.icon} /><span>{item.text}</span>{#if item.chosen}<Icon name="check" />{/if}
-      </button>
+  <!-- Every menu gets its own icons. Otherwise those of the last one would turn into them while it opens. -->
+  {#key menu.groups}
+    {#each menu.groups as group, index (index)}
+      {#if index > 0}<hr class="line" />{/if}
+      {#each group as item, line (line)}
+        <button
+          class="mi"
+          role={item.chosen === undefined ? "menuitem" : "menuitemradio"}
+          aria-checked={item.chosen}
+          data-danger={item.danger}
+          onclick={(event) => {
+            if (!aimed && event.detail > 0) return;
+            // First the menu is gone, with its layer. What opens now lies above the right things and gets the focus back later.
+            flushSync(() => menu.close());
+            item.act();
+          }}
+        >
+          <Icon name={item.icon} /><span>{item.text}</span>{#if item.chosen}<Icon name="check" />{/if}
+        </button>
+      {/each}
     {/each}
-  {/each}
+  {/key}
 </div>
 
 <Sheet

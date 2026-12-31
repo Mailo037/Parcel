@@ -276,7 +276,7 @@ const first = await until(key);
 check("the Keystore protects the key of the vault", Boolean(first?.startsWith("01")));
 
 // Back
-await tap(".dock button:nth-of-type(3)");
+await tap(".dock button:last-of-type");
 await expect("shows the mailboxes", (now) => now.page === "Mailboxes");
 picture("mailboxes");
 await reachable("mailboxes");
@@ -299,8 +299,8 @@ check("still in front", inFront());
 
 // Dragging
 const apart = await page(`(() => {
-  const [first, , last] = [...document.querySelectorAll(".dock button")].map((tab) => tab.offsetLeft + tab.offsetWidth / 2);
-  return last - first;
+  const tabs = [...document.querySelectorAll(".dock button")].map((tab) => tab.offsetLeft + tab.offsetWidth / 2);
+  return tabs.at(-1) - tabs[0];
 })()`);
 await drag(".dock button:nth-of-type(1)", apart, 0, 600);
 await expect("the mark in the tab bar can be dragged to another tab", (now) => now.page === "Mailboxes");
@@ -312,7 +312,7 @@ await sleep(600);
 check("a sheet that is pulled a little stays", (await state()).layers === 1);
 await drag(".sheet[data-open='true'] > .grip", 0, 260);
 await expect("a sheet can be pulled down", (now) => now.layers === 0 && now.page === "Mailboxes");
-await drag(".dock button:nth-of-type(3)", -apart, 0, 600);
+await drag(".dock button:last-of-type", -apart, 0, 600);
 await expect("the mark goes back with the finger", (now) => now.page === "Inbox");
 
 // The title is a wheel
@@ -412,7 +412,7 @@ async function realMail() {
   adb("reverse", `tcp:${mail.port}`, `tcp:${mail.port}`);
 
   await again();
-  await tap(".dock button:nth-of-type(3)");
+  await tap(".dock button:last-of-type");
   await expect("the mailboxes are there again", (now) => now.page === "Mailboxes");
   await tap('.plist[data-shown="true"] .pprovs button:last-child');
   await expect("the sheet for a mailbox opens", (now) => now.layers === 1);

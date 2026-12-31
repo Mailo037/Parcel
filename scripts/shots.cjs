@@ -41,7 +41,16 @@ const [LOOK, LANGUAGE, BOXES, LOGIN] = [0, 1, 2, 3];
 const more = click("[aria-haspopup=menu]:visible");
 /** A page of the settings, by its place in the list. */
 const setting = (n) => [settings, (page) => page.locator(".settings nav .mi").nth(n).click()];
-const phoneSetting = (n) => [...phoneSettings, (page) => page.locator(".setlist .boxrow").nth(n).click(), wait(300)];
+/** On the phone "Swiping" stands before the login, which is the last page everywhere. */
+const phoneSetting = (n) => [
+  ...phoneSettings,
+  (page) =>
+    page
+      .locator(".setlist .boxrow")
+      .nth(n === LOGIN ? -1 : n)
+      .click(),
+  wait(300),
+];
 const signIn = (n, address, password) => [
   add,
   tile(n),
