@@ -2,12 +2,12 @@ import { CallError, type Account, type Stamp } from "$lib/api";
 import { t } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
+import { settings } from "$lib/state/settings.svelte";
 import { tryAgain, updateAccount } from "./api";
 import { failText } from "./connect.svelte";
 
-/** The sheet that changes a connected mailbox. */
+/** What somebody types on the page that changes a connected mailbox. */
 class EditMailbox {
-  open = $state(false);
   account = $state.raw<Account | null>(null);
   name = $state("");
   senderName = $state("");
@@ -15,23 +15,20 @@ class EditMailbox {
   busy = $state(false);
   wrong = $state("");
 
-  /** How the mailbox is doing changes while the sheet is open. */
+  /** How the mailbox is doing changes while the page is open. */
   readonly state = $derived((this.account && mailboxes.get(this.account.id)?.state) ?? { kind: "ready" as const });
 
-  show(id: string): void {
+  /** Takes a mailbox. Returns false when it is gone. */
+  load(id: string): boolean {
     const account = mailboxes.get(id);
-    if (!account) return;
+    if (!account) return false;
     this.account = account;
     this.name = account.name;
     this.senderName = account.sender_name;
     this.stamp = account.stamp;
     this.busy = false;
     this.wrong = "";
-    this.open = true;
-  }
-
-  close(): void {
-    this.open = false;
+    return true;
   }
 
   async save(): Promise<void> {
@@ -42,7 +39,7 @@ class EditMailbox {
     try {
       const name = this.name.trim() || account.name;
       await updateAccount({ id: account.id, name, sender_name: this.senderName.trim(), stamp: this.stamp });
-      this.open = false;
+      this.leave(account);
     } catch (error) {
       this.wrong = failText(CallError.from(error));
     } finally {
@@ -51,14 +48,20 @@ class EditMailbox {
   }
 
   async tryAgain(): Promise<void> {
-    if (!this.account) return;
+    const { account } = this;
+    if (!account) return;
     try {
-      await tryAgain(this.account.id);
-      notices.say(t("mailboxes.trying", { name: this.account.name }));
-      this.open = false;
+      await tryAgain(account.id);
+      notices.say(t("mailboxes.trying", { name: account.name }));
+      this.leave(account);
     } catch (error) {
       this.wrong = failText(CallError.from(error));
     }
+  }
+
+  /** Goes back, unless somebody went somewhere else in the meantime. */
+  leave(account: Account): void {
+    if (settings.open && settings.inner?.name === "mailboxes.edit" && this.account?.id === account.id) settings.back();
   }
 }
 

@@ -5,12 +5,15 @@ import { t } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import type { MenuItem } from "$lib/state/menu.svelte";
+import { prefs } from "$lib/state/prefs.svelte";
+import { screen } from "$lib/state/screen.svelte";
 import { emptyView, markMail, readAll } from "./api";
 import { box } from "./box.svelte";
 import InboxLoader from "./InboxLoader.svelte";
 import { archiveOrReturn } from "./menu";
 import { tellRefusals } from "./refused";
-import SwipeSettings from "./SwipeSettings.svelte";
+import SwipePage from "./SwipePage.svelte";
+import { swipeChoice } from "./swipes";
 import UnreadFilter from "./UnreadFilter.svelte";
 
 const allRead = (view: View, account: string | null): MenuItem => ({
@@ -77,7 +80,17 @@ export const inbox: Feature = {
   },
   Layers: InboxLoader,
   PhoneHead: UnreadFilter,
-  Settings: SwipeSettings,
+  settings: [
+    {
+      id: "swipes",
+      name: "swipe.title",
+      icon: "archive",
+      order: 40,
+      value: () => [prefs.swipeRight, prefs.swipeLeft].map((choice) => swipeChoice(choice).text).join(", "),
+      hidden: () => !screen.phone,
+      Body: SwipePage,
+    },
+  ],
   folders: [
     entry("inbox", 10, {
       icon: "inbox",

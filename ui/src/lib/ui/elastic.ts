@@ -49,9 +49,11 @@ export function curve(name: SpringName): string {
   return `linear(${points.join(", ")})`;
 }
 
-/** An older browser gets one swing over the goal. */
+/** An older browser gets one swing over the goal, or none where nothing may swing. */
 const OLD = "cubic-bezier(0.3, 1.3, 0.5, 1)";
-const easing = (name: SpringName) => (CSS.supports("transition-timing-function", "linear(0, 1)") ? curve(name) : OLD);
+const OLD_CALM = "cubic-bezier(0.22, 0.8, 0.3, 1)";
+export const easing = (name: SpringName): string =>
+  CSS.supports("transition-timing-function", "linear(0, 1)") ? curve(name) : name === "glide" ? OLD_CALM : OLD;
 
 /** False where nothing is drawn, as in the tests. */
 const drawn = "animate" in Element.prototype;
@@ -79,10 +81,10 @@ const LONGER = 6;
 
 /** The parts of something new come one after the other from the side where it lies. */
 export const comes =
-  (way: () => Way, { parts, far = 56 }: { parts: string; far?: number }): Attachment<HTMLElement> =>
+  (way: () => Way | null, { parts, far = 56 }: { parts: string; far?: number }): Attachment<HTMLElement> =>
   (el) => {
-    if (!drawn) return;
     const from = untrack(way);
+    if (!drawn || !from) return;
     const calm = still();
     let at = 0;
     for (const part of el.querySelectorAll<HTMLElement>(parts)) {

@@ -232,6 +232,35 @@ async function run() {
   }
   console.log("ok  no password and no mail lies in the log, not even with every detail");
 
+  // The settings: one size for all pages, and a new name for a mailbox is still there after a reload.
+  await page.locator(".side").getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  const sizes = new Set();
+  const measure = async () => {
+    await pause(300);
+    const { width, height } = await settings.boundingBox();
+    sizes.add(`${width} x ${height}`);
+  };
+  for (const name of ["Appearance", "Language", "Security", "Mailboxes"]) {
+    await settings.getByRole("navigation").getByRole("button", { name }).click();
+    await settings.getByRole("heading", { name }).waitFor();
+    await measure();
+  }
+  await picture("9-settings");
+  await settings.getByRole("button", { name: /ben@y\.example/ }).click();
+  await measure();
+  equal(sizes.size, 1, "the window of the settings has one size");
+  await write(settings.getByLabel("Name", { exact: true }), "Ben's desk");
+  await settings.getByRole("button", { name: "Save", exact: true }).click();
+  await settings.getByRole("button", { name: /Ben's desk/ }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await page
+    .locator(".navs")
+    .getByRole("button", { name: /Ben's desk/ })
+    .waitFor();
+  console.log("ok  a mailbox keeps its new name");
+
   // The same on a phone, after logging in.
   const phone = await browser.newContext({ ...devices["Pixel 7"], locale: "en-US" });
   const small = await phone.newPage();
@@ -257,8 +286,7 @@ async function run() {
   const left = mail.files("ben@y.example").length;
   await page
     .locator(".navs")
-    .getByRole("button", { name: /^Y\b|y\.example|ben/i })
-    .first()
+    .getByRole("button", { name: /Ben's desk/ })
     .click({ button: "right" });
   await page.getByRole("menuitem", { name: "Remove mailbox" }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();

@@ -10,7 +10,7 @@ export interface MenuItem {
   chosen?: boolean;
   act: () => void;
 }
-/** Items in groups. A small space separates the groups, dangerous things come last. */
+/** Items in groups. A line separates the groups. Dangerous things come last, in a group of their own. */
 export type MenuGroups = MenuItem[][];
 
 /** What a menu is about, when that is not clear from what lies under the finger. The first part is always shown whole. */
@@ -26,13 +26,16 @@ class Menu {
   head = $state.raw<MenuHead | undefined>();
   x = $state(0);
   y = $state(0);
+  /** `x` is where the menu ends, not where it begins. */
+  ends = $state(false);
 
-  show(groups: MenuGroups, x: number, y: number, head?: MenuHead): void {
+  show(groups: MenuGroups, x: number, y: number, { head, ends = false }: { head?: MenuHead; ends?: boolean } = {}): void {
     this.groups = groups.filter((group) => group.length > 0);
     if (this.groups.length === 0) return;
     this.x = x;
     this.y = y;
     this.head = head;
+    this.ends = ends;
     this.open = true;
   }
 
@@ -40,7 +43,7 @@ class Menu {
   under(button: HTMLElement, groups: MenuGroups): void {
     const box = button.getBoundingClientRect();
     const rtl = getComputedStyle(button).direction === "rtl";
-    this.show(groups, rtl ? box.left : box.right - 248, box.bottom + 6);
+    this.show(groups, rtl ? box.left : box.right, box.bottom + 6, { ends: !rtl });
   }
 
   close(): void {
@@ -77,7 +80,7 @@ export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachme
     /** Inside of the frame of a mail, places count from its corner. */
     const show = (x: number, y: number) => {
       const frame = el.ownerDocument.defaultView?.frameElement?.getBoundingClientRect();
-      menu.show(groups(), x + (frame?.left ?? 0), y + (frame?.top ?? 0), head?.());
+      menu.show(groups(), x + (frame?.left ?? 0), y + (frame?.top ?? 0), { head: head?.() });
     };
     const open = (event: MouseEvent) => {
       if (isText(event, el)) return;

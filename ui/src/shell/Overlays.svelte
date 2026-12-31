@@ -24,7 +24,7 @@
     // The padding of .app is the room for the bars of a phone.
     const bars = getComputedStyle(el.parentElement!);
     const gap = (side: "Top" | "Right" | "Bottom" | "Left") => GAP + (parseFloat(bars[`padding${side}`]) || 0);
-    left = Math.max(gap("Left"), Math.min(menu.x, window.innerWidth - el.offsetWidth - gap("Right")));
+    left = Math.max(gap("Left"), Math.min(menu.ends ? menu.x - el.offsetWidth : menu.x, window.innerWidth - el.offsetWidth - gap("Right")));
     top = Math.max(gap("Top"), Math.min(menu.y, window.innerHeight - el.offsetHeight - gap("Bottom")));
     return layers.push(() => menu.close(), el);
   });
@@ -69,7 +69,7 @@
     </p>
   {/if}
   {#each menu.groups as group, index (index)}
-    {#if index > 0}<i class="space"></i>{/if}
+    {#if index > 0}<hr class="line" />{/if}
     {#each group as item, line (line)}
       <button
         class="mi"
@@ -78,9 +78,8 @@
         data-danger={item.danger}
         onclick={(event) => {
           if (!aimed && event.detail > 0) return;
-          menu.close();
-          // The keyboard goes back first. What the item opens then remembers the right place for it.
-          flushSync();
+          // First the menu is gone, with its layer. What opens now lies above the right things and gets the focus back later.
+          flushSync(() => menu.close());
           item.act();
         }}
       >

@@ -31,6 +31,12 @@ const settings = click(".side > .nav");
 /** On the phone the mailboxes have a tab, and the settings stand below the folders. */
 const boxes = (page) => page.locator(".dock button").last().click();
 const phoneSettings = [click(".ptitle"), (page) => page.locator(".pfold .mi").last().click()];
+const [LOOK, LANGUAGE, BOXES, LOGIN] = [0, 1, 2, 3];
+/** The menu behind the three dots of the open mail. */
+const more = click("[aria-haspopup=menu]:visible");
+/** A page of the settings, by its place in the list. */
+const setting = (n) => [settings, (page) => page.locator(".settings nav .mi").nth(n).click()];
+const phoneSetting = (n) => [...phoneSettings, (page) => page.locator(".setlist .boxrow").nth(n).click(), wait(300)];
 const signIn = (n, address, password) => [
   add,
   tile(n),
@@ -95,18 +101,33 @@ const shots = [
     [boxes, (page) => page.locator(".pprovs button").nth(OTHER).click(), click(".conn .more")],
   ],
 
-  ["edit", desktop, "en", "light", "spacious", [settings, click(".boxrow")]],
+  ["edit", desktop, "en", "light", "spacious", [...setting(BOXES), click(".boxes .boxrow")]],
   ["edit-trouble", desktop, "en", "dark", "spacious", [click(".boxnav .trouble")], "?trouble"],
   ["sign-in-again", desktop, "en", "light", "spacious", [(page) => page.locator(".boxnav .trouble").nth(1).click()], "?trouble"],
-  ["phone-edit", phone, "en", "light", "spacious", [...phoneSettings, click(".boxrow")]],
+  ["phone-edit", phone, "en", "light", "spacious", [...phoneSetting(BOXES), click(".boxes .boxrow")]],
 
-  ["settings", desktop, "en", "light", "spacious", [settings]],
-  ["settings-dark", desktop, "en", "dark", "spacious", [settings]],
-  ["settings-narrow", { width: 800, height: 560 }, "en", "light", "compact", [settings]],
-  ["settings-languages", desktop, "en", "light", "spacious", [settings, click(".setpart .btn")]],
+  ["settings-look", desktop, "en", "light", "spacious", setting(LOOK)],
+  ["settings-look-dark", desktop, "en", "dark", "compact", setting(LOOK)],
+  ["settings-look-narrow", { width: 776, height: 560 }, "de", "dark", "spacious", setting(LOOK)],
+  ["settings-look-arabic", desktop, "ar", "light", "spacious", setting(LOOK)],
+  ["settings-language", desktop, "de", "light", "spacious", setting(LANGUAGE)],
+  ["settings-mailboxes", desktop, "en", "light", "spacious", setting(BOXES)],
+  ["settings-mailboxes-trouble", desktop, "en", "dark", "spacious", setting(BOXES), "?trouble"],
+  ["settings-mailboxes-empty", desktop, "en", "light", "spacious", setting(BOXES), "?empty"],
+  ["settings-login", desktop, "en", "light", "spacious", setting(LOGIN)],
   ["phone-settings", phone, "en", "light", "spacious", phoneSettings],
-  ["phone-settings-dark", small, "en", "dark", "spacious", phoneSettings],
-  ["phone-languages", phone, "en", "light", "spacious", [...phoneSettings, click(".setpart .btn")]],
+  ["phone-settings-dark", small, "de", "dark", "spacious", phoneSettings],
+  ["phone-settings-look", phone, "en", "light", "spacious", phoneSetting(LOOK)],
+  ["phone-settings-look-small", small, "de", "dark", "compact", phoneSetting(LOOK)],
+  ["phone-settings-language", phone, "en", "light", "spacious", phoneSetting(LANGUAGE)],
+  ["phone-settings-mailboxes", phone, "en", "light", "spacious", phoneSetting(BOXES)],
+  ["phone-settings-login", phone, "en", "light", "spacious", phoneSetting(LOGIN)],
+
+  ["menu-mail", desktop, "de", "light", "spacious", [mail("Six films for cold evenings"), more]],
+  ["menu-mail-dark", { width: 776, height: 640 }, "de", "dark", "spacious", [mail("Six films for cold evenings"), more]],
+  ["menu-mail-arabic", desktop, "ar", "light", "compact", [more]],
+  ["menu-mailbox", desktop, "en", "light", "spacious", [(page) => page.locator(".boxnav").first().click({ button: "right" })]],
+  ["phone-menu-mail", phone, "de", "light", "spacious", [mail("Six films for cold evenings"), more]],
 
   ["empty", desktop, "en", "light", "spacious", [], "?empty"],
   ["empty-dark", narrow, "en", "dark", "spacious", [], "?empty"],

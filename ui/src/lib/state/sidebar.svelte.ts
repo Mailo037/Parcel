@@ -1,3 +1,4 @@
+import { recast } from "$lib/ui/recast";
 import { prefs, setPrefs } from "./prefs.svelte";
 import { screen } from "./screen.svelte";
 
@@ -8,7 +9,7 @@ class Sidebar {
   readonly open = $derived(screen.narrow ? this.#openWhenNarrow : prefs.sidebar);
 
   toggle = (): void => {
-    if (screen.narrow) this.#openWhenNarrow = !this.#openWhenNarrow;
+    if (screen.narrow) recast(() => (this.#openWhenNarrow = !this.#openWhenNarrow));
     else setPrefs({ sidebar: !prefs.sidebar });
   };
 }

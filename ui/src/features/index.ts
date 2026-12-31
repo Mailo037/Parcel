@@ -1,4 +1,4 @@
-import type { Extra, Feature, Folder, Gate, Page } from "$lib/feature";
+import type { Extra, Feature, Folder, Gate, Page, SettingsPage } from "$lib/feature";
 import { mailboxes as connected } from "$lib/state/mailboxes.svelte";
 import { place } from "$lib/state/place.svelte";
 import { code } from "./codes";
@@ -13,6 +13,7 @@ export const features: Feature[] = [code, inbox, mailboxes, phone, settings, log
 
 export const folders: Folder[] = features.flatMap((feature) => feature.folders ?? []).sort((a, b) => a.order - b.order);
 export const pages: Page[] = features.flatMap((feature) => feature.pages ?? []).sort((a, b) => a.order - b.order);
+export const settingsPages: SettingsPage[] = features.flatMap((feature) => feature.settings ?? []).sort((a, b) => a.order - b.order);
 export const extras: Extra[] = features.flatMap((feature) => feature.extras ?? []);
 export const main = features.find((feature) => feature.main)?.main;
 export const folder = (id: string): Folder => folders.find((entry) => entry.id === id) ?? folders[0]!;

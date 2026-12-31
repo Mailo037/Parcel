@@ -81,8 +81,9 @@ export function mailMenu(mail: MailRow | Mail): MenuGroups {
               : []),
           ]
         : []),
+      ...turnAround(mail),
     ],
-    [...copyAddress(mail), ...turnAround(mail), ...select(mail)],
+    [...copyAddress(mail), ...select(mail)],
     [{ text: t("common.delete"), icon: "bin", danger: true, act: () => box.remove(mail) }],
   ];
 }

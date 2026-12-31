@@ -21,7 +21,7 @@ class Layers {
   push(close: () => void, el?: HTMLElement, lowest = false): () => void {
     const active = document.activeElement;
     // Opened from a menu that is folding away. The focus goes back to where the menu came from.
-    const before = active?.closest("[inert]") ? (this.#stack.at(-1)?.before ?? null) : active;
+    const before = active?.closest("[inert][data-open=false]") ? (this.#stack.at(-1)?.before ?? null) : active;
     const layer: Layer = { close, before };
     const covered = lowest && this.#stack.length > 0;
     if (lowest) this.#stack.unshift(layer);

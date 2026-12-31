@@ -10,7 +10,9 @@ export const grow: Attachment<HTMLElement> = (el) => {
   let last = 0;
   const size = new ResizeObserver(([entry]) => {
     const height = entry!.borderBoxSize[0]!.blockSize;
-    el.style.transitionDuration = last > 0 && Math.abs(height - last) > JUMP ? "" : "0s";
+    // Nobody sees a closed sheet, so nothing has to glide in there.
+    const glides = last > 0 && Math.abs(height - last) > JUMP && !el.closest("[inert]");
+    el.style.transitionDuration = glides ? "" : "0s";
     el.style.height = `${height}px`;
     last = height;
   });
