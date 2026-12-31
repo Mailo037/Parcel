@@ -8,6 +8,7 @@
   $effect(() => {
     void place.account;
     void box.unreadOnly;
-    if (!folder(place.folder).List) untrack(() => void box.load());
+    const own = folder(place.folder).List !== undefined;
+    untrack(() => (own ? box.leave() : void box.load()));
   });
 </script>

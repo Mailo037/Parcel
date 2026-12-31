@@ -50,6 +50,7 @@
     target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
   function keys(event: KeyboardEvent) {
+    if (event.key === "Tab" && !event.defaultPrevented) layers.tab(event);
     if (!open) return;
     if (event.key === "Escape") {
       if (layers.closeTop()) event.preventDefault();
@@ -58,6 +59,14 @@
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
       event.preventDefault();
       sidebar.toggle();
+      return;
+    }
+    // While somebody writes, the same keys take back what was typed.
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !typing(event.target)) {
+      if (notices.toastOpen && notices.toast.undo) {
+        event.preventDefault();
+        notices.undo();
+      }
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target) || layers.count > 0) return;

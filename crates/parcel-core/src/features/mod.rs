@@ -5,6 +5,7 @@
 //! Nothing else has to change.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use parcel_model::{ApiError, ApiResult};
@@ -15,13 +16,18 @@ use serde_json::Value;
 use crate::{Context, FileContent};
 
 pub mod accounts;
+pub mod compose;
 pub mod mail;
+pub mod schedule;
 
 /// The only place that knows all features. The order is the start order.
 pub(crate) fn all(context: &Context) -> Vec<Arc<dyn Feature>> {
     let accounts = accounts::Accounts::new(context.clone());
     let mail = mail::MailFeature::new(context.clone(), accounts.clone());
-    vec![accounts, mail]
+    let desk = Arc::new(compose::desk::Office { accounts: accounts.clone(), mail: mail.clone() });
+    let compose = compose::Compose::new(context.clone(), desk.clone());
+    let schedule = schedule::Schedule::new(context.clone(), compose.clone(), desk);
+    vec![accounts, mail, compose, schedule]
 }
 
 #[async_trait]
@@ -43,6 +49,11 @@ pub trait Feature: Send + Sync {
     }
 
     async fn stop(&self) {}
+
+    /// The longest time that `stop` may take. A server that does not answer must not hold up the end of Parcel.
+    fn farewell(&self) -> Duration {
+        Duration::from_secs(4)
+    }
 
     /// Does what waited while Parcel was closed, and returns when it is finished. A phone calls this
     /// from time to time when nobody has Parcel open.

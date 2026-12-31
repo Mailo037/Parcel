@@ -43,6 +43,30 @@ pub enum ErrorCode {
     AlreadyConnected,
     /// This works only on another platform, for example Bridge on a phone.
     Unsupported,
+    /// The mail has no recipient.
+    RecipientMissing,
+    /// An address of the mail cannot be read.
+    RecipientInvalid,
+    /// The provider refused a recipient.
+    RecipientRefused,
+    /// The provider does not send one mail to so many people.
+    TooManyRecipients,
+    /// The mailbox that the mail leaves from is not connected any more.
+    SenderMissing,
+    /// The provider does not let this mailbox send with this address.
+    SenderRefused,
+    /// The provider does not let other apps send from this mailbox.
+    SendingDisabled,
+    /// The mail or its files are larger than the provider allows.
+    TooLarge,
+    /// The provider does not take mail right now, for example because too many were sent.
+    ProviderBusy,
+    /// The provider refused the mail for another reason.
+    SendRefused,
+    /// The connection broke at the last moment. Nobody knows whether the mail left.
+    SendUnclear,
+    /// It is too late, the mail is on its way.
+    AlreadySent,
     /// The local database or the credential store failed.
     Storage,
     /// Anything else. `detail` is for the log.

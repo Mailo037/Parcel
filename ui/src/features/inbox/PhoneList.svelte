@@ -10,7 +10,7 @@
   import Icon from "$lib/ui/Icon.svelte";
   import Initials from "$lib/ui/Initials.svelte";
   import PullRefresh from "$lib/ui/PullRefresh.svelte";
-  import { fadeEdges } from "$lib/ui/scroll";
+  import { begins } from "$lib/ui/scroll";
   import Swipe from "$lib/ui/Swipe.svelte";
   import { box } from "./box.svelte";
   import ListEnd from "./ListEnd.svelte";
@@ -32,12 +32,12 @@
 <PullRefresh busy={box.refreshing} act={() => box.refresh()} bind:far />
 {#key box.turn}
   <div
-    class="scroll prows"
+    class="prows"
     style:transform={far > 0 ? `translateY(${far}px)` : null}
     data-out={box.ready ? undefined : place.unseen ? "unseen" : true}
-    out:leaves={{ way: () => (place.unseen ? null : way()) }}
+    out:leaves|global={{ way: () => (place.unseen ? null : way()) }}
+    {@attach begins}
     {@attach comes(way, { parts: "section > *, .empty" })}
-    {@attach fadeEdges}
   >
     <MailboxNote />
     {#each groups as group (group.label)}
@@ -73,7 +73,7 @@
                 class="hit"
                 aria-label={rowLabel(row)}
                 aria-pressed={box.picking ? picked : undefined}
-                onclick={() => (box.picking ? box.pick(row) : box.show(row))}
+                onclick={() => (box.picking ? box.pick(row) : box.open(row))}
               ></button>
               <button class="facehit" tabindex="-1" aria-hidden="true" onclick={() => box.pick(row)}>
                 <Initials name={faceName(row)} tone={mailbox?.stamp ?? "other"} /><span class="ini tick" data-on={picked}>

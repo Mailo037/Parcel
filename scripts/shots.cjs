@@ -24,6 +24,10 @@ const mail = (words) => (page) => page.locator(".row, .prow").filter({ hasText: 
 const inFrame = (what) => (page) => page.frameLocator(".mailframe:not([inert] .mailframe)").locator(what).first().click();
 const bottom = (what) => (page) => page.locator(what).evaluate((box) => (box.scrollTop = box.scrollHeight));
 
+/** As far as a finger swiped up on a page of the phone. */
+const swiped = (page, by) => (window) =>
+  window.locator(`${page} .snaps`).evaluate((box, by) => (document.activeElement.blur(), (box.scrollTop = by)), by);
+
 const add = (page) => page.locator(".navs .nav").last().click();
 const tile = (n) => (page) => page.locator(".prov").nth(n).click();
 const send = click(".conn[data-open=true] .btn.main");
@@ -47,6 +51,23 @@ const signIn = (n, address, password) => [
   wait(900),
 ];
 
+/** These go by the English names. */
+const press = (name) => async (page) => {
+  await page.getByRole("button", { name, exact: true }).filter({ visible: true }).first().click();
+  await page.waitForTimeout(300);
+};
+const label = (name, text) => (page) => page.getByLabel(name, { exact: true }).fill(text);
+const drawing = { name: "shelf-drawing.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(420_000) };
+const write = [
+  press("Write"),
+  label("To", "jonas@weber-joinery.example, "),
+  label("Subject", "Oak boards for the shelf"),
+  label("Message", "Hello Jonas,\n\nthe boards can come on Thursday. The drawing is attached.\n\nMara"),
+  (page) => page.locator('input[type="file"]').setInputFiles(drawing),
+  wait(700),
+];
+const scheduled = press(/^Scheduled/);
+
 /** name, size, language, theme, density, steps, address of the demo */
 const shots = [
   ["desktop-light", desktop, "en", "light", "spacious"],
@@ -59,6 +80,7 @@ const shots = [
   ["phone-light", phone, "en", "light", "spacious"],
   ["phone-dark", phone, "en", "dark", "spacious"],
   ["phone-compact", phone, "en", "light", "compact"],
+  ["phone-swiped", phone, "en", "light", "spacious", [swiped(".plist", 100)]],
   ["phone-reader", phone, "en", "light", "spacious", [row(1)]],
   ["phone-arabic", phone, "ar", "light", "spacious"],
   ["phone-small", small, "de", "light", "spacious"],
@@ -173,6 +195,25 @@ const shots = [
   ["phone-mail-own-dark", small, "en", "dark", "spacious", [mail("The big kiln is free"), wait(500)]],
   ["phone-mail-quote", phone, "en", "light", "spacious", [mail("Who rows on Saturday"), wait(500), inFrame("summary"), wait(300)]],
   ["phone-mail-arabic", phone, "en", "dark", "spacious", [mail("بلاطات"), wait(500)]],
+
+  ["write-desktop", desktop, "en", "light", "spacious", write],
+  ["write-desktop-dark", desktop, "en", "dark", "spacious", write],
+  ["write-desktop-sender", desktop, "en", "light", "spacious", [...write, press("Change sender")]],
+  ["write-desktop-later", desktop, "en", "light", "spacious", [...write, press("Send later")]],
+  ["write-desktop-narrow", { width: 760, height: 640 }, "en", "light", "spacious", write],
+  ["write-desktop-reply", desktop, "en", "light", "spacious", [press("Reply")]],
+  ["write-phone", phone, "en", "light", "spacious", write],
+  ["write-phone-swiped", phone, "en", "light", "spacious", [...write, swiped(".pcomp", 90)]],
+  ["write-phone-swiped-away", phone, "en", "light", "spacious", [...write, swiped(".pcomp", 999)]],
+  ["write-phone-dark", phone, "en", "dark", "spacious", write],
+  ["write-phone-small", small, "en", "light", "spacious", write],
+  ["write-phone-later", phone, "en", "light", "spacious", [...write, press(/Goes out/)]],
+  ["write-phone-calendar", phone, "en", "light", "spacious", [...write, press(/Goes out/), press(/Another time/)]],
+  ["scheduled-desktop", desktop, "en", "light", "spacious", [scheduled]],
+  ["scheduled-desktop-compact", desktop, "en", "dark", "compact", [scheduled]],
+  ["scheduled-desktop-trouble", desktop, "en", "light", "spacious", [scheduled], "?trouble"],
+  ["scheduled-phone", phone, "en", "light", "spacious", [scheduled]],
+  ["scheduled-phone-reader", phone, "en", "light", "spacious", [scheduled, row(0)]],
 ];
 
 /** Stands in for the pictures of the sample newsletters, so that nothing is asked from the web. */

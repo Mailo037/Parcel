@@ -1,0 +1,803 @@
+/* Shared by the window of the desktop (.compose) and the page of the phone (.pcomp). */
+.cpage {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: inherit;
+}
+.cflds {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(60px, max-content) minmax(0, 1fr);
+  align-content: start;
+}
+.cfld,
+.cfold {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.cfld {
+  position: relative;
+  --row: 40px;
+}
+.cfld > :first-child {
+  line-height: var(--row);
+  color: var(--ink3);
+}
+.cbox {
+  display: flex;
+  align-items: flex-start;
+  min-height: var(--row);
+  font-weight: 500;
+}
+.pieces {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) 6px;
+  min-height: var(--row);
+  max-height: calc(var(--row) * 3);
+  padding-block: var(--s1);
+  scrollbar-width: none;
+}
+/* Only text needs a line of its own when the people leave little room. */
+.pieces input {
+  flex: 1 1 24px;
+  height: calc(var(--row) - 8px);
+  border-radius: 0;
+}
+.pieces input[data-typed="true"] {
+  flex-basis: 110px;
+}
+.piece {
+  display: flex;
+  /* The end of the line always stays free for the text. */
+  max-width: calc(100% - 30px);
+  height: calc(var(--row) - 8px);
+  background: var(--on-p);
+  border-radius: var(--radius-sm);
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.piece button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: inherit;
+}
+.piece button:first-child {
+  padding-inline-start: 10px;
+}
+.piece button:first-child > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.piece button:last-child {
+  flex: none;
+  justify-content: center;
+  width: 28px;
+  color: var(--ink3);
+}
+.piece .ic {
+  width: 16px;
+  height: 16px;
+}
+.piece:hover {
+  background: var(--panel);
+}
+.piece[data-wrong="true"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.piece[data-wrong="true"] button {
+  color: inherit;
+}
+.cmore {
+  flex: none;
+  min-height: var(--row);
+  padding-inline: var(--s2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink2);
+  transition: background var(--fast) var(--ease);
+}
+.cmore:hover {
+  background: var(--on-p);
+}
+.hints {
+  position: absolute;
+  z-index: 3;
+  grid-column: 2;
+  top: 100%;
+  width: min(380px, 100%);
+  max-height: var(--room, none);
+  overflow-y: auto;
+  padding: var(--s2);
+  background: var(--raise);
+  border-radius: var(--radius);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--fast) var(--ease),
+    visibility 0s var(--fast);
+}
+.hints[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 48px;
+  padding-inline: var(--s2);
+  border-radius: calc(var(--radius) - 8px);
+  line-height: 1.3;
+  cursor: pointer;
+}
+.hint[data-on="true"] {
+  background: var(--raise2);
+}
+.hint .ini {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+}
+.hint b,
+.hint em {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hint b {
+  font-weight: 600;
+}
+.hint em {
+  font-style: normal;
+  font-size: var(--t-sm);
+  color: var(--ink2);
+}
+.cbody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ctext {
+  display: contents;
+}
+.cbody textarea {
+  flex: 1 0 120px;
+  resize: none;
+  border-radius: 0;
+}
+.orig {
+  flex: none;
+}
+.orig > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.orig .lnk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink2);
+}
+.orig .lnk .ic {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--slow) var(--ease);
+}
+.orig .lnk[aria-expanded="false"] .ic {
+  transform: rotate(calc(-90deg * var(--dir)));
+}
+.quote {
+  max-height: min(200px, 28vh);
+  margin-block: var(--s1) var(--s3);
+  padding-inline-start: var(--s3);
+  border-inline-start: 2px solid var(--raise2);
+  color: var(--ink3);
+  font-size: 14px;
+  line-height: 1.5;
+  transition: opacity var(--fast) var(--ease);
+}
+.quote p + p {
+  margin-top: var(--s2);
+}
+.orig[data-along="false"] .quote {
+  opacity: 0.5;
+}
+.cfiles {
+  flex: none;
+  display: flex;
+  gap: var(--s2);
+}
+.cfiles .file {
+  position: relative;
+  flex: none;
+  max-width: min(280px, 100%);
+  padding-inline-end: var(--s2);
+  overflow: hidden;
+}
+.cfiles .file > * {
+  position: relative;
+}
+.cfiles .file > span {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.cfiles .file[data-failed="true"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.cfiles .file[data-failed="true"] .ib {
+  color: inherit;
+}
+.cfiles .file > .arrived {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--raise2);
+  transition:
+    width var(--slow) var(--ease),
+    opacity var(--slow) var(--ease),
+    visibility 0s var(--slow);
+}
+.cfiles .ib:hover {
+  background: var(--on-p);
+}
+/* "Send" and "Schedule" lie on top of each other, so that the button keeps its size. */
+.either {
+  display: grid;
+}
+.either > span {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+}
+.cdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s2);
+  padding: var(--s4);
+  text-align: center;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--raise) 95%, transparent);
+  border-radius: inherit;
+}
+.cdrop .ic {
+  color: var(--accent);
+}
+
+/* Desktop */
+/* The same layer as its dim, so that a question lies above both. */
+.compose {
+  z-index: 34;
+  width: min(760px, calc(100% - 48px));
+  height: min(640px, calc(100% - 96px));
+}
+.compose .cpage {
+  padding: var(--s2);
+}
+.compose .face {
+  flex: none;
+  gap: var(--s4);
+  padding-block: var(--s4);
+  padding-inline: var(--s4) 64px;
+  border-radius: calc(var(--radius) - 8px);
+}
+.compose .cflds {
+  column-gap: var(--s3);
+}
+.pick {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: calc(100% + 10px);
+  min-height: 40px;
+  margin-inline-start: -10px;
+  padding: 0 10px;
+  transition:
+    background var(--fast) var(--ease),
+    opacity 130ms var(--ease),
+    filter 130ms var(--ease);
+}
+.pick:hover {
+  background: var(--on-p);
+}
+.pick[data-out="true"] {
+  opacity: 0;
+  filter: blur(3px);
+}
+.pick b {
+  flex: 0 1 auto;
+  /* The name comes first, and the address keeps what it needs to be recognized. */
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pick em {
+  flex: 0 1 auto;
+  font-style: normal;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick .ic {
+  width: 18px;
+  height: 18px;
+}
+.compose .big {
+  align-self: flex-start;
+  width: 86px;
+  border-radius: var(--radius-sm);
+}
+.compose .big:hover {
+  transform: rotate(-2deg) scale(1.03);
+}
+.compose .big[data-out="true"] {
+  opacity: 0;
+  transform: scale(1.18) rotate(5deg);
+  filter: blur(3px);
+}
+.closeb {
+  position: absolute;
+  inset-inline-end: var(--s4);
+  top: var(--s4);
+}
+.closeb:hover {
+  background: var(--on-p);
+}
+.compose .cbody {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.compose textarea {
+  padding: var(--s6) var(--s4) var(--s4);
+  font-size: var(--t-lg);
+  line-height: 1.6;
+}
+.compose .orig {
+  padding-inline: var(--s1) var(--s1);
+}
+.compose .quote {
+  margin-inline: var(--s3);
+}
+.compose .cfiles {
+  flex-wrap: wrap;
+  padding: var(--s1) var(--s4) var(--s2);
+}
+.compose .acts {
+  flex: none;
+  flex-wrap: nowrap;
+  padding-block: var(--s2);
+  padding-inline: var(--s1) var(--s2);
+}
+.compose .acts .tog {
+  line-height: 1.3;
+}
+.compose .acts .btn {
+  flex: none;
+}
+/* A low window has no room for everything at once. There the head scrolls along, and the buttons stay. */
+@media (max-height: 620px) {
+  .compose {
+    height: calc(100% - 32px);
+  }
+  .compose .cpage {
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-bottom: 0;
+  }
+  .compose .cbody {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+  .compose .cbody textarea {
+    flex-basis: 160px;
+  }
+  .compose .acts {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--panel);
+  }
+  /* It lies on the head, so it goes along with it. */
+  .compose .closeb {
+    position: absolute;
+  }
+}
+/* Messages leave the buttons of the open window free. */
+[data-layout="desktop"]:has(.compose[data-open="true"]) .toast {
+  bottom: calc(max(48px, 50% - 320px) + 76px);
+}
+[data-layout="desktop"][data-density="compact"]:has(.compose[data-open="true"]) .toast {
+  bottom: calc(max(36px, 50% - 270px) + 68px);
+}
+.senders {
+  width: 320px;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+}
+.senders .mi {
+  min-height: 60px;
+  color: var(--ink2);
+  font-size: var(--t-sm);
+}
+.senders .st {
+  width: 34px;
+}
+.senders .mi > span:nth-of-type(1) {
+  flex: none;
+}
+.senders .mi > span:nth-of-type(2) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.senders b {
+  display: block;
+  font-size: var(--t);
+  font-weight: 600;
+  color: var(--ink);
+}
+.senders .tick .ic {
+  color: var(--accent);
+}
+[data-layout="desktop"][data-density="compact"] .compose {
+  width: min(680px, calc(100% - 48px));
+  height: min(540px, calc(100% - 72px));
+}
+[data-layout="desktop"][data-density="compact"] .compose .face {
+  padding-block: 10px;
+  padding-inline: 14px 56px;
+}
+[data-layout="desktop"][data-density="compact"] .cfld {
+  --row: 32px;
+}
+[data-layout="desktop"][data-density="compact"] .pieces {
+  padding-block: 2px;
+}
+[data-layout="desktop"][data-density="compact"] .piece,
+[data-layout="desktop"][data-density="compact"] .pieces input {
+  height: 28px;
+}
+[data-layout="desktop"][data-density="compact"] .pick {
+  min-height: 32px;
+}
+[data-layout="desktop"][data-density="compact"] .compose .big {
+  width: 72px;
+}
+[data-layout="desktop"][data-density="compact"] .compose textarea {
+  padding: var(--s4) 14px var(--s3);
+}
+[data-layout="desktop"][data-density="compact"] .closeb {
+  inset-inline-end: 14px;
+  top: 14px;
+}
+[data-layout="desktop"][data-density="compact"] .senders .mi {
+  min-height: 50px;
+}
+[data-layout="desktop"][data-density="compact"] .hint {
+  min-height: 42px;
+}
+
+/* Phone */
+.pcomp {
+  z-index: 22;
+  background: var(--p);
+  visibility: hidden;
+  transform: translateY(100%);
+  transition:
+    transform 280ms var(--ease),
+    background var(--slow) var(--ease),
+    visibility 0s 280ms;
+}
+.pcomp[data-open="true"] {
+  transition:
+    transform var(--glide),
+    background var(--slow) var(--ease),
+    visibility 0s;
+}
+.pcomp .phd {
+  color: inherit;
+}
+.pcomp .phd h1 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+/* Below the title stands the sender, as soon as its row has gone. */
+.ctitle {
+  flex: 1;
+  min-width: 0;
+}
+.ctitle > span {
+  display: block;
+  height: 0;
+  font-size: var(--t-sm);
+  line-height: 18px;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    height var(--slow) var(--ease),
+    opacity var(--slow) var(--ease);
+}
+.ctitle[data-from="true"] > span {
+  height: 18px;
+  opacity: 1;
+}
+.pcomp .pib:active {
+  background: var(--on-p);
+}
+.pcomp .strip.from {
+  gap: 6px;
+  padding: 0 var(--s4);
+}
+.pcomp .strip.from button {
+  background: var(--on-p);
+  padding-top: 10px;
+}
+.pcomp .strip.from button[data-on="true"] {
+  background: var(--panel);
+}
+/* Also a quick swipe stops here, so that the mailboxes go first and then the rest. */
+.pcomp .cflds {
+  padding: var(--s2) var(--s4) var(--s3);
+  scroll-snap-stop: always;
+}
+/* The suggestions need the field exactly at the top. */
+.pcomp .snaps:has(.hints[data-open="true"]) {
+  scroll-snap-type: none;
+}
+.pcomp .cfld {
+  --row: 44px;
+}
+.pcomp .cfld > :first-child {
+  padding-inline-end: var(--s2);
+  font-size: 14px;
+}
+.pcomp .cfld > b {
+  padding-inline-start: var(--s3);
+  font-weight: 600;
+  line-height: var(--row);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    opacity 130ms var(--ease),
+    filter 130ms var(--ease);
+}
+.pcomp .cfld > b[data-out="true"],
+.goes b[data-out="true"] {
+  opacity: 0;
+  filter: blur(3px);
+}
+.pcomp .cflds > * + *,
+.pcomp .cfold > * + * {
+  margin-top: 6px;
+}
+.pcomp .cbox {
+  padding-inline: var(--s3);
+  background: var(--on-p);
+  border-radius: var(--radius);
+}
+.pcomp .cbox:has(.piece) {
+  padding-inline-start: var(--s1);
+}
+.pcomp .piece {
+  border-radius: calc(var(--radius) - 4px);
+}
+.pcomp .piece button {
+  position: relative;
+}
+.pcomp .piece button:last-child {
+  width: 44px;
+}
+.pcomp .piece button::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc(var(--s1) * -1);
+}
+.pcomp .cmore {
+  margin-inline-end: calc(var(--s2) * -1);
+}
+.pcomp .cbox ::placeholder {
+  color: var(--ink2);
+}
+.pcomp .hints {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: var(--s1);
+}
+.pcomp .hint {
+  min-height: 52px;
+}
+.pcomp .cbody {
+  flex: 1 0 auto;
+}
+.pcomp .ctext {
+  flex: 1 0 auto;
+  display: flex;
+}
+.pcomp .cbody:has(.orig) .ctext {
+  flex-grow: 0;
+}
+.pcomp .cbody textarea {
+  min-height: 180px;
+  padding: 18px var(--s4) var(--s3);
+  line-height: 1.55;
+}
+/* One box scrolls everything. A browser that does not know this lets the text scroll by itself. */
+@supports (field-sizing: content) {
+  .pcomp .cbody textarea {
+    align-self: flex-start;
+    field-sizing: content;
+    overflow: hidden;
+    overscroll-behavior: auto;
+    -webkit-mask: none;
+    mask: none;
+  }
+}
+.pcomp .orig .lnk {
+  min-height: 44px;
+}
+.pcomp .orig {
+  padding-inline: var(--s1);
+}
+.pcomp .quote {
+  max-height: none;
+  margin-inline: var(--s3);
+}
+/* The files stay in sight above the buttons, and the text goes underneath. */
+.pcomp .cfiles {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin-top: auto;
+  padding: var(--s1) var(--s4);
+  background: var(--panel);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pcomp .snaps:has(.cfiles) {
+  scroll-padding-bottom: 72px;
+}
+.pcomp .snaps > .sheetbox::after {
+  --fb: inherit;
+  content: "";
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  height: 28px;
+  margin-top: -28px;
+  background: var(--panel);
+  -webkit-mask: linear-gradient(transparent, #000) bottom / 100% var(--fb) no-repeat;
+  mask: linear-gradient(transparent, #000) bottom / 100% var(--fb) no-repeat;
+  pointer-events: none;
+}
+.pcomp .snaps:has(.cfiles) > .sheetbox::after {
+  bottom: 64px;
+}
+@media (max-height: 520px) {
+  .pcomp .cfiles {
+    position: static;
+  }
+}
+.pcomp .file {
+  min-height: 56px;
+  padding-inline-end: var(--s1);
+  line-height: 1.35;
+}
+.pcomp .file b {
+  font-size: 15px;
+}
+.pcomp .pfoot {
+  padding-bottom: max(var(--s4), var(--edge-bottom));
+  background: var(--panel);
+}
+.pcomp .pfoot .btn {
+  flex: 0 0 auto;
+  max-width: 60%;
+  padding: 0 var(--s4);
+  line-height: 1.25;
+  white-space: normal;
+}
+.goes {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 56px;
+  padding-inline: var(--s3) var(--s2);
+  padding-block: 6px;
+  background: var(--raise);
+  line-height: 1.3;
+}
+.goes > span {
+  flex: 1;
+}
+.goes em {
+  display: block;
+  font-style: normal;
+  font-size: var(--t-sm);
+  color: var(--ink2);
+}
+.goes b {
+  display: block;
+  font-weight: 600;
+  transition:
+    opacity 130ms var(--ease),
+    filter 130ms var(--ease);
+}
+.goes > .ic:last-child {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 360px) {
+  .goes > .ic {
+    display: none;
+  }
+}
+[data-layout="phone"][data-density="compact"] .piece button:last-child {
+  width: 38px;
+}
+[data-layout="phone"][data-density="compact"] .goes {
+  min-height: 48px;
+  font-size: 15px;
+}
+[data-layout="phone"][data-density="compact"] .strip.from button {
+  padding: 6px 0;
+}
+[data-layout="phone"][data-density="compact"] .cfld {
+  --row: 40px;
+}
+[data-layout="phone"][data-density="compact"] .pcomp .cflds {
+  padding: var(--s1) var(--s4) var(--s2);
+}
+[data-layout="phone"][data-density="compact"] .pcomp .cflds > * + *,
+[data-layout="phone"][data-density="compact"] .pcomp .cfold > * + * {
+  margin-top: var(--s1);
+}
+[data-layout="phone"][data-density="compact"] .pcomp textarea {
+  padding-top: 14px;
+}
+[data-layout="phone"][data-density="compact"] .pcomp .file {
+  min-height: 48px;
+}
+/* Something that is still about to become visible cannot take the keyboard. */
+@media (prefers-reduced-motion: reduce) {
+  .compose[data-open="true"],
+  .pcomp[data-open="true"],
+  .senders[data-open="true"] {
+    transition-property: opacity !important;
+  }
+}

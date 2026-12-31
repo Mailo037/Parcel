@@ -31,13 +31,18 @@ class Notices {
     this.go();
   }
 
-  /** The message stays as long as somebody has it in the hand. */
+  /** The message stays as long as somebody points at it, holds it or has the keyboard on it. */
   hold(): void {
     clearTimeout(this.#timer);
   }
   go(): void {
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => this.close(), TOAST_TIME);
+  }
+
+  /** Whatever opens over the place of the message is more important than one without "Undo". */
+  makeRoom(): void {
+    if (!this.toast.undo) this.toastOpen = false;
   }
 
   /** Says what went wrong, in the person's language. */
@@ -50,6 +55,8 @@ class Notices {
   }
 
   undo(): void {
+    // The button of a message that fades away still takes the second half of a double click.
+    if (!this.toastOpen) return;
     this.close();
     this.toast.undo?.();
   }

@@ -123,6 +123,7 @@ it("glides to what is on, and is there at once when only the layout changes", ()
   expect([edge(mark!)[0], films.length]).toEqual(["0px", 0]);
   expect(mark!.dataset.show).toBe("true");
 
+  const first = performance.now();
   buttons[0]!.dataset.on = "false";
   buttons[1]!.dataset.on = "true";
   on = 1;
@@ -132,8 +133,8 @@ it("glides to what is on, and is there at once when only the layout changes", ()
   const way = seen(films[0]!, 50, 50);
   expect(Math.max(...way.map(([, right]) => right))).toBeCloseTo(100);
 
-  // Somebody goes through all of them quickly.
-  const later = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 100);
+  // Somebody goes through all of them quickly, also on a computer that is slow right now.
+  const later = vi.spyOn(performance, "now").mockReturnValue(first + 100);
   buttons[1]!.dataset.on = "false";
   buttons[0]!.dataset.on = "true";
   on = 0;

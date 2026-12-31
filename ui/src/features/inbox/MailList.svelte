@@ -51,8 +51,7 @@
 
   /** Enter goes on into the mail, so that the keys scroll it. A click leaves the keyboard in the list. */
   async function open(event: MouseEvent, row: MailRow) {
-    await box.show(row);
-    if (event.detail > 0 || box.selected !== row.id) return;
+    if (!(await box.open(row)) || event.detail > 0 || box.selected !== row.id) return;
     await tick();
     document.querySelector<HTMLElement>(".read .letter:not([inert])")?.focus({ preventScroll: true });
   }

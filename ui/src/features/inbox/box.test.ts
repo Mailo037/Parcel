@@ -8,7 +8,8 @@ import { screen } from "$lib/state/screen.svelte";
 vi.hoisted(() => {
   window.matchMedia ??= (() => ({ matches: false, addEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
-const { Box } = await import("./box.svelte");
+const { Box, box: shared } = await import("./box.svelte");
+const { archiveOrReturn } = await import("./menu");
 
 /** A small engine: mail 1 is the oldest. */
 let mails: MailRow[];
@@ -438,4 +439,25 @@ it("folds a mail away that lost its star, and gives the star back with Undo", as
   notices.undo();
   await vi.waitFor(() => expect(ids()).toEqual([700, 699]));
   expect(box.mail?.starred).toBe(true);
+});
+
+it("leaves everything alone while a feature shows a list of its own", async () => {
+  await box.load();
+  await vi.waitFor(() => expect(box.mail?.id).toBe(700));
+  lists.length = 0;
+  place.folder = "scheduled";
+  // The mail that was open is out of sight. A key must not archive or answer it.
+  expect(box.aimed).toBeNull();
+  box.step(1);
+  await box.reload();
+  expect([lists, box.selected]).toEqual([[], 700]);
+});
+
+it("archives received mail and leaves a draft and a sent mail where they are", () => {
+  const move = vi.spyOn(shared, "move").mockResolvedValue();
+  for (const folder of ["drafts", "sent", "inbox", "archive"] as const) archiveOrReturn(mail(1, { folder }));
+  expect(move.mock.calls.map(([moved, to]) => ["folder" in moved && moved.folder, to])).toEqual([
+    ["inbox", "archive"],
+    ["archive", "inbox"],
+  ]);
 });

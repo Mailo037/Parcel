@@ -57,15 +57,15 @@ const aimed = () => title.querySelector('.wheel [data-on="true"]')?.textContent.
 
 it("turns through the folders with the finger, and opens the one in the middle", () => {
   turn(-16 - 72, 100, false);
-  expect(aimed()).toBe("Drafts");
+  expect(aimed()).toBe("Scheduled");
   expect(place.folder).toBe("inbox");
   send("pointerup", -88, 200);
-  expect(place.folder).toBe("drafts");
+  expect(place.folder).toBe("scheduled");
   expect([place.way, place.axis]).toEqual([1, "y"]);
   vi.advanceTimersByTime(600);
   flushSync();
   expect(title.querySelector(".wheel")).toBeNull();
-  expect(name()).toBe("Drafts");
+  expect(name()).toBe("Scheduled");
 
   turn(16 + 72, 100);
   expect(place.folder).toBe("inbox");
@@ -76,7 +76,7 @@ it("goes one folder on with a quick swipe, however short or long it is", () => {
   turn(-26, 10);
   expect(place.folder).toBe("starred");
   turn(-200, 10);
-  expect(place.folder).toBe("drafts");
+  expect(place.folder).toBe("scheduled");
   turn(400, 10);
   expect(place.folder).toBe("starred");
 });
@@ -111,9 +111,9 @@ it("comes to a finger that rests, and opens what is in the middle", () => {
   time += 400;
   vi.advanceTimersByTime(20);
   flushSync();
-  expect(aimed()).toBe("Sent");
+  expect(aimed()).toBe("Drafts");
   send("pointerup", -124, 10);
-  expect(place.folder).toBe("sent");
+  expect(place.folder).toBe("drafts");
 });
 
 it("only takes it back when the finger goes quickly to where it came from", () => {

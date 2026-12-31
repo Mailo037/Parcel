@@ -25,7 +25,7 @@ function when(days: number, clock: string): number {
   return days === 0 ? Math.min(date, now.getTime() - (24 * 60 - hour * 60 - minute) * 1000) : date;
 }
 
-const mails: Mail[] = SAMPLES.map(toMail);
+export const mails: Mail[] = SAMPLES.map(toMail);
 
 function toMail(sample: SampleMail, index: number): Mail {
   const own = samples.find((account) => account.id === sample.account)!;
@@ -83,7 +83,7 @@ const has = (mail: Mail, view: View) =>
 const live = (mail: Mail) => accounts.some((account) => account.id === mail.account);
 const row = ({ cc: _cc, bcc: _bcc, reply_to: _reply, body: _body, files: _files, ...rest }: Mail): MailRow => rest;
 
-function changed(ids: number[]): void {
+export function changed(ids: number[]): void {
   for (const account of accounts)
     account.unread = mails.filter((mail) => mail.account === account.id && mail.folder === "inbox" && mail.unread).length;
   for (const account of new Set(mails.filter((mail) => ids.includes(mail.id)).map((mail) => mail.account)))

@@ -1,12 +1,14 @@
 // Runs the real website against a real mail server (Dovecot) and uses it in a browser, from the first visit to reading,
-// starring, archiving and new mail. Usage: npm run e2e -- [folder for pictures]
+// starring, archiving, new mail, writing and sending later. Usage: npm run e2e -- [folder for pictures]
 // Needs Linux with dovecot-imapd, the built interface and server (npm run build, cargo build -p parcel-server), and
 // Playwright: npm install --global playwright && npx playwright install chromium
 const { execSync, spawn } = require("node:child_process");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const { createRequire } = require("node:module");
 const os = require("node:os");
 const path = require("node:path");
+const tls = require("node:tls");
 
 const global = createRequire(`${execSync("npm root --global").toString().trim()}/`);
 const { chromium, devices } = global("playwright");
@@ -31,6 +33,165 @@ function equal(found, wanted, what) {
     throw new Error(`${what}: found ${JSON.stringify(found)}, wanted ${JSON.stringify(wanted)}`);
   }
   console.log(`ok  ${what}`);
+}
+
+/** Takes mail as a provider does and hands it to whoever has a mailbox here. */
+async function postOffice(mail) {
+  const port = await freePort();
+  const arrived = [];
+  const secure = { key: fs.readFileSync(`${work}/key.pem`), cert: fs.readFileSync(`${work}/cert.pem`) };
+  const server = tls.createServer(secure, (socket) => {
+    const say = (line) => socket.write(`${line}\r\n`);
+    let [rest, to, reading] = ["", [], false];
+    const answer = (line) => {
+      const verb = line.slice(0, 4).toUpperCase();
+      if (verb === "EHLO") say("250-post.x.example\r\n250-8BITMIME\r\n250 AUTH PLAIN");
+      else if (verb === "AUTH") {
+        const [, password] = Buffer.from(line.split(" ")[2] ?? "", "base64")
+          .toString()
+          .split("\0")
+          .slice(1);
+        say(password === PASSWORD ? "235 Welcome" : "535 5.7.8 Wrong password");
+      } else if (verb === "RCPT") {
+        to.push(/<(.*?)>/.exec(line)[1]);
+        say("250 OK");
+      } else if (verb === "DATA") {
+        reading = true;
+        say("354 Go on");
+      } else if (verb === "QUIT") socket.end("221 Bye\r\n");
+      else say("250 OK");
+    };
+    socket.setEncoding("utf8");
+    say("220 post.x.example");
+    socket.on("error", () => {});
+    socket.on("data", (data) => {
+      rest += data;
+      for (;;) {
+        const end = rest.indexOf(reading ? "\r\n.\r\n" : "\r\n");
+        if (end < 0) return;
+        const piece = rest.slice(0, end);
+        rest = rest.slice(end + (reading ? 5 : 2));
+        if (!reading) {
+          answer(piece);
+          continue;
+        }
+        const raw = `${piece.replace(/^\.\./gm, ".")}\r\n`;
+        arrived.push({ to, raw });
+        for (const address of to) if (/@[xy]\.example$/.test(address)) mail.deliver(address, raw);
+        [to, reading] = [[], false];
+        say("250 2.0.0 Taken");
+      }
+    });
+  });
+  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+  end.push(() => server.close());
+  return { port, arrived };
+}
+
+/** Writes, sends, answers and plans. Returns what has to be true after the next start of the server. */
+async function writing(page, mail, post, picture) {
+  const row = (words) => page.locator(".row").filter({ hasText: words });
+  const letter = page.getByRole("dialog", { name: "Write a mail" });
+  const folder = (name) =>
+    page
+      .locator(".side")
+      .getByRole("button", { name: new RegExp(`^${name}`) })
+      .click();
+  const press = (name) => letter.getByRole("button", { name, exact: true }).click();
+  const field = (name) => letter.getByLabel(name, { exact: true });
+  const people = async (name, text) => {
+    await field(name).fill(text);
+    await field(name).press("Enter");
+  };
+  const start = async (to, subject) => {
+    await page.locator(".side").getByRole("button", { name: "Write" }).click();
+    await people("To", to);
+    await field("Subject").fill(subject);
+  };
+  const [ana, ben] = ["ana@x.example", "ben@y.example"];
+
+  // From the second mailbox, with somebody whom nobody else may see.
+  await start(`Ana <${ana}>`, "Grüße 🚣 aus dem Bootshaus");
+  await letter.getByRole("button", { name: "Change sender" }).click();
+  await page.getByRole("menuitemradio", { name: ben }).click();
+  await press("Cc, Bcc");
+  await people("Bcc", "secret@z.example");
+  await field("Message").fill("Hello Ana,\n\n.the key hangs at the door.\n\nBen");
+  const drawing = crypto.randomBytes(2_000_000);
+  await letter.locator('input[type="file"]').setInputFiles({ name: "Zeichnung.pdf", mimeType: "application/pdf", buffer: drawing });
+  await press("Send");
+  await page.getByText(/^Sent from/).waitFor();
+  equal(post.arrived.length, 0, "a sent mail waits, so that it can be taken back");
+  await until("the mail leaves", () => post.arrived.length === 1);
+  const [first] = post.arrived;
+  equal(first.to, [ana, "secret@z.example"], "it goes to everybody");
+  equal([/secret/.test(first.raw), /^From:.*ben@y\.example/m.test(first.raw)], [false, true], "and shows nobody the hidden one");
+  equal(first.raw.replace(/\r\n/g, "").includes(drawing.toString("base64")), true, "the file arrives as it was");
+  await until("the own copy on the server", () => mail.files(ben, "Sent").length === 1);
+  await row("Grüße 🚣").waitFor({ timeout: 15_000 });
+  console.log("ok  the own copy lies on the server, and the mail in the other mailbox");
+
+  // A draft keeps everything, also on the server, and there is only ever one of it.
+  await start("jonas@z.example", "Half a thought");
+  await press("Cc, Bcc");
+  await people("Bcc", "secret@z.example");
+  await page.keyboard.press("Escape");
+  await until("the draft on the server", () => mail.files(ana, "Drafts").length + mail.files(ben, "Drafts").length === 1);
+  await folder("Drafts");
+  await row("Half a thought").click();
+  await letter.getByRole("button", { name: "Change secret@z.example" }).waitFor();
+  await field("Subject").fill("A whole thought");
+  await pause(500);
+  await picture("8-draft");
+  await page.keyboard.press("Escape");
+  await row("A whole thought").waitFor();
+  const drafts = () => [ana, ben].map((address) => mail.files(address, "Drafts").length).reduce((a, b) => a + b);
+  await until("one draft on the server", async () => (await pause(1500), drafts() === 1));
+  console.log("ok  a changed draft replaces the old one on the server");
+  await row("A whole thought").click();
+  await field("Message").fill("Now it is.");
+  await press("Send");
+  await until("the draft leaves", () => post.arrived.length === 2);
+  equal(/Subject: A whole thought/.test(post.arrived[1].raw), true, "a draft leaves with its last changes");
+  await until("no draft on the server", () => drafts() === 0);
+  console.log("ok  and takes its draft with it");
+
+  // An answer belongs to the mail that it answers.
+  await folder("Inbox");
+  await row("The kiln is hot").click();
+  await page.locator(".read").getByRole("button", { name: "Reply", exact: true }).click();
+  await field("Message").fill("I am on my way.");
+  await press("Send");
+  await until("the answer leaves", () => post.arrived.length === 3);
+  equal(
+    [post.arrived[2].to, /^In-Reply-To: </m.test(post.arrived[2].raw), /Come and see/.test(post.arrived[2].raw)],
+    [["hello@kiln.example"], true, true],
+    "an answer goes back to the sender and names the mail",
+  );
+  await until("the mail is answered on the server", () => mail.files(ben).some((flags) => flags.includes("R")));
+  console.log("ok  the answered mail says so on the server");
+
+  // Planned for tomorrow. The rest comes after the next start.
+  await start("jonas@z.example", "See you on Monday");
+  await press("Send later");
+  await page
+    .getByRole("dialog", { name: "Send later" })
+    .getByRole("button", { name: /^Tomorrow morning/ })
+    .click();
+  await press("Schedule");
+  await page.getByText(/^Leaves tomorrow/).waitFor();
+  await folder("Scheduled");
+  await row("See you on Monday").waitFor();
+  await picture("9-scheduled");
+  await folder("Inbox");
+  return async () => {
+    await folder("Scheduled");
+    await row("See you on Monday").click();
+    await page.locator(".read").getByRole("button", { name: "Send now" }).click();
+    await until("the planned mail leaves", () => post.arrived.length === 4);
+    equal(post.arrived[3].to, ["jonas@z.example"], "a planned mail is still there after a restart and leaves when asked to");
+    await folder("Inbox");
+  };
 }
 
 async function website() {
@@ -87,6 +248,7 @@ async function run() {
   );
   mail.deliver("ben@y.example", plain("Kiln Works <hello@kiln.example>", "Your tiles are ready", "Pick them up any day until 17:00.", 10));
 
+  const post = await postOffice(mail);
   const site = await website();
   let { url, code } = await site.start();
   const browser = await chromium.launch();
@@ -94,9 +256,17 @@ async function run() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
   const problems = [];
   page.on("pageerror", (error) => problems.push(error.message));
-  // The browser writes down every refused call. Two are meant to be refused: the unknown certificate of each mailbox.
-  const refused = /status of 422/;
-  page.on("console", (message) => message.type() === "error" && !refused.test(message.text()) && problems.push(message.text()));
+  // The browser writes down every refused call, but not which one it was. Some are meant to be refused: the unknown
+  // certificate of each mailbox, and the question about an open draft that was changed or sent and so has gone.
+  const meant = ["422 accounts.add", "404 mail.get"];
+  page.on("response", (response) => {
+    if (![404, 422].includes(response.status())) return;
+    const call = `${response.status()} ${response.request().postDataJSON()?.method ?? response.url()}`;
+    if (!meant.includes(call)) problems.push(call);
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error" && !/status of (404|422)/.test(message.text())) problems.push(message.text());
+  });
   const outside = [];
   page.on("request", (request) => /^(https?|wss?):/.test(request.url()) && !request.url().startsWith(url) && outside.push(request.url()));
   const picture = (name, target = page) => target.screenshot({ path: path.join(pictures, `${name}.png`) });
@@ -134,7 +304,7 @@ async function run() {
     await write(sheet.getByLabel("Password", { exact: true }), PASSWORD);
     await sheet.getByRole("button", { name: "Server settings" }).click();
     await settle();
-    for (const [index, port] of [mail.port, 465].entries()) {
+    for (const [index, port] of [mail.port, post.port].entries()) {
       await write(sheet.getByLabel("Server", { exact: true }).nth(index), "127.0.0.1");
       await write(sheet.getByLabel("Port", { exact: true }).nth(index), String(port));
       await sheet
@@ -213,6 +383,8 @@ async function run() {
   await row("Your sign-in code").locator(".hit").click();
   await page.locator(".codeblock").waitFor();
 
+  const after = await writing(page, mail, post, picture);
+
   // Another start of the server keeps the login, the mailboxes and the mail.
   const open = fs.statSync(`${work}/data/parcel.db`).size;
   await site.stop();
@@ -221,6 +393,7 @@ async function run() {
   mail.deliver("ana@x.example", plain("Tomás Oliveira <tomas@lake.example>", "Photos from the lake", "Here they are.", 0));
   await row("Photos from the lake").waitFor({ timeout: 40_000 });
   console.log("ok  an open page finds its way back after a restart");
+  await after();
   equal(open > 0, true, "there is a database");
   for (const file of fs.readdirSync(`${work}/data`)) {
     const bytes = fs.readFileSync(`${work}/data/${file}`);
@@ -268,7 +441,7 @@ async function run() {
     await settings.getByRole("heading", { name }).waitFor();
     await measure();
   }
-  await picture("9-settings");
+  await picture("10-settings");
   await settings.getByRole("button", { name: /ben@y\.example/ }).click();
   await measure();
   equal(sizes.size, 1, "the window of the settings has one size");
@@ -295,13 +468,44 @@ async function run() {
   await small.getByRole("button", { name: "Log in" }).click();
   await small.locator(".prow").first().waitFor();
   equal(await small.locator(".app").evaluate((app) => ((app.scrollTop = 99), app.scrollTop)), 0, "nothing moves the whole screen away");
-  await picture("8-phone", small);
+  await picture("11-phone", small);
+
+  // Swiping up puts away what stands above the sheet, one step after the other.
+  const touch = await phone.newCDPSession(small);
+  const swipe = async (by) => {
+    const send = (type, y) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] });
+    await send("touchStart", 600);
+    for (let step = 1; step <= 10; step += 1) await pause(16).then(() => send("touchMove", 600 - (by * step) / 10));
+    await send("touchEnd");
+  };
+  /** How far the sheet of this page still is from the title. */
+  const below = (page) => small.locator(`${page} .snaps`).evaluate((box) => box.querySelector(".sheetbox").offsetTop - box.scrollTop);
+  await swipe(90);
+  await until("the mailboxes to go away", async () => (await below(".plist")) === 0);
+  mail.deliver("ana@x.example", plain("Ferry Line <info@ferry.example>", "The last boat", "It leaves at nine.", 0));
+  await small.locator(".prow").filter({ hasText: "The last boat" }).waitFor({ timeout: 20_000 });
+  await pause(300);
+  equal(await below(".plist"), 0, "new mail comes into sight while the mailboxes are away");
+  await small.locator(".dock button").first().click();
+  await until("the mailboxes to come back", async () => (await below(".plist")) > 40);
+  await small.getByRole("button", { name: "Write" }).click();
+  await pause(500);
+  const [all, fields] = [await below(".pcomp"), await small.locator(".pcomp .cflds").evaluate((el) => el.offsetHeight)];
+  await swipe(70);
+  await until("the senders to go away", async () => (await below(".pcomp")) === fields);
+  await swipe(130);
+  await until("the fields to go away", async () => (await below(".pcomp")) === 0);
+  await small.locator('.ctitle[data-from="true"]').getByText("ana@x.example").waitFor();
+  equal(all > fields, true, "swiping up leaves only the title and the sender above a new mail");
+  await small.goBack();
+  await pause(500);
+
   await small.locator(".prow").filter({ hasText: "Neue Bücher" }).click();
   await small.frameLocator(".mailframe").locator("h1, h2").first().waitFor();
   await pause(400);
-  await picture("9-phone-mail", small);
+  await picture("12-phone-mail", small);
   await small.goBack();
-  await small.locator('.pread[data-open="false"]').waitFor({ state: "attached" });
+  await small.locator('.pread:not(.outbox)[data-open="false"]').waitFor({ state: "attached" });
   equal(await small.locator(".prow").first().isVisible(), true, "the back button of the phone leads from the mail to the list");
 
   // Removing a mailbox takes its mail out of Parcel and leaves it on the server.

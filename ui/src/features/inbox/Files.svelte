@@ -4,6 +4,7 @@
   import { holds } from "$lib/state/menu.svelte";
   import { notices } from "$lib/state/notices.svelte";
   import Icon from "$lib/ui/Icon.svelte";
+  import { features } from "$features";
 
   let { mail }: { mail: Mail } = $props();
 
@@ -28,6 +29,7 @@
         ...(mail.files.length > 1
           ? [{ text: t("files.save_all", { n: mail.files.length }), icon: "archive" as const, act: () => save(mail.files) }]
           : []),
+        ...features.flatMap((feature) => feature.fileMenu?.(mail, file) ?? []),
       ],
     ])}
   >

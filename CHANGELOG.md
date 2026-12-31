@@ -19,3 +19,6 @@
 - Parcel for Windows, with an installer and notifications. The key to your passwords lies in the Windows Credential Manager.
 - Parcel as a website on your own server: with a password, on every device in the browser. [docs/SERVER.md](docs/SERVER.md) shows how to set it up.
 - The Android app: passwords protected by the Android Keystore, new mail and planned mail while Parcel is closed, notifications for each mailbox, the back button, and room for the bars and the keyboard.
+- Writing mail: choose the sender, people from earlier mail, Cc and Bcc, files, answers and forwards, and drafts that save themselves.
+- On the phone, swiping up puts away what stands above a list or a new mail, step by step, until only the title is left.
+- Sending later: suggestions and a calendar, the folder "Scheduled", "Undo" for every mail, new tries after a lost connection, and a reminder when nobody replies.

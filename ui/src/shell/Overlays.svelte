@@ -105,10 +105,15 @@
   </footer>
 </Sheet>
 
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions (only keeps the message, there is nothing to press) -->
 <div
   class="toast"
   role="status"
   data-open={notices.toastOpen}
+  onpointerenter={() => notices.hold()}
+  onpointerleave={() => notices.go()}
+  onfocusin={() => notices.hold()}
+  onfocusout={() => notices.go()}
   {@attach pullsAway({
     axis: "x",
     sides: [-1, 1],
@@ -117,7 +122,12 @@
   })}
 >
   <span>{notices.toast.text}</span>
-  <button data-show={notices.toast.undo !== null} tabindex={notices.toastOpen ? 0 : -1} onclick={() => notices.undo()}>
+  <button
+    data-show={notices.toast.undo !== null}
+    tabindex={notices.toastOpen ? 0 : -1}
+    aria-keyshortcuts="Control+Z"
+    onclick={() => notices.undo()}
+  >
     {t("common.undo")}
   </button>
 </div>

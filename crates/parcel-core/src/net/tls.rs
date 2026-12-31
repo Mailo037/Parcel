@@ -210,6 +210,8 @@ fn web() -> reqwest::ClientBuilder {
         .tls_backend_preconfigured(config(public_verifier()))
         .redirect(reqwest::redirect::Policy::none())
         .timeout(CONNECT_LIMIT)
+        // Its own limit, so that `is_connect` tells a server out of reach from an answer that got lost.
+        .connect_timeout(CONNECT_LIMIT)
 }
 
 /// Finds addresses as the system does and leaves out the ones that are not public. The connection goes

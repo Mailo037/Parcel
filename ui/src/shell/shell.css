@@ -222,7 +222,9 @@
 }
 /* The head and the sheet of two pages look the same, so only what stands on them moves. */
 .plist > .phd > *,
-.plist > .sheetbox > .scroll {
+.plist > .snaps > .above > *,
+.plist > .sheetbox > .scroll,
+.prows {
   transition:
     --ft var(--fast),
     --fb var(--fast),
@@ -231,10 +233,12 @@
     opacity var(--fast) var(--ease);
 }
 /* The list hangs on the finger that pulls it down. */
-.plist > .sheetbox > .fresh[data-moving="true"] ~ .scroll {
+.fresh[data-moving="true"] ~ .prows {
   transition: none;
 }
 .plist[data-shown="false"] > .phd > *,
+.plist[data-shown="false"] > .snaps > .above > *,
+.plist[data-shown="false"] > .snaps > .sheetbox > .prows,
 .plist[data-shown="false"] > .sheetbox > .scroll {
   translate: calc(var(--side) * var(--dir) * 72px) 0;
   opacity: 0;
@@ -266,6 +270,9 @@
   flex-direction: row;
   align-items: center;
   padding: var(--sb) var(--s2) var(--s2);
+}
+.phd:has(+ .snaps) {
+  padding-bottom: var(--s2);
 }
 .pbar {
   display: flex;
@@ -386,7 +393,7 @@
   position: relative;
   display: flex;
   gap: var(--s1);
-  margin: var(--s2) calc(var(--s2) * -1) 0;
+  padding: 0 var(--s2) var(--s3);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -442,6 +449,23 @@
   padding-bottom: calc(82px + var(--dock));
   -webkit-mask-image: linear-gradient(transparent, #000 var(--ft), #000 calc(100% - var(--fb) * 4), transparent calc(100% - var(--fb) * 2));
   mask-image: linear-gradient(transparent, #000 var(--ft), #000 calc(100% - var(--fb) * 4), transparent calc(100% - var(--fb) * 2));
+}
+.plist > .snaps > .above {
+  color: var(--on-head);
+}
+/* The list runs underneath the tab bar and fades out before the edge. */
+.plist > .snaps > .sheetbox::after {
+  --fb: inherit;
+  content: "";
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  height: calc(98px + var(--dock));
+  margin-top: calc(-98px - var(--dock));
+  background: var(--panel);
+  -webkit-mask: linear-gradient(transparent, #000 50%) bottom / 100% calc(var(--fb) * 4) no-repeat;
+  mask: linear-gradient(transparent, #000 50%) bottom / 100% calc(var(--fb) * 4) no-repeat;
+  pointer-events: none;
 }
 .ph .scroll {
   scrollbar-width: none;
@@ -658,8 +682,11 @@
   width: 44px;
   height: 44px;
 }
-[data-layout="phone"][data-density="compact"] .strip {
-  margin-top: var(--s1);
+[data-layout="phone"][data-density="compact"] .phd:has(+ .snaps) {
+  padding-bottom: var(--s1);
+}
+[data-layout="phone"][data-density="compact"] .plist .strip {
+  padding-bottom: var(--s2);
 }
 [data-layout="phone"][data-density="compact"] .strip button {
   position: relative;

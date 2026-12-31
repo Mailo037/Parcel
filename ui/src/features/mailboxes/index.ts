@@ -7,6 +7,7 @@ import type { MenuGroups } from "$lib/state/menu.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
 import { settings } from "$lib/state/settings.svelte";
+import { features } from "$features";
 import { removeAccount } from "./api";
 import { connect } from "./connect.svelte";
 import ConnectSheet from "./ConnectSheet.svelte";
@@ -63,6 +64,7 @@ export const accountMenu = (account: Account): MenuGroups => [
         place.go("inbox");
       },
     },
+    ...features.flatMap((feature) => feature.accountMenu?.(account) ?? []),
     { text: t("mailboxes.edit"), icon: "pen", act: () => editMailbox(account.id) },
     ...(account.state.kind === "sign_in_needed"
       ? [{ text: t("mailboxes.sign_in_again"), icon: "refresh" as const, act: () => signIn(account) }]

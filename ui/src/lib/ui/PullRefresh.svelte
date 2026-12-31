@@ -4,8 +4,8 @@
   import Spinner from "./Spinner.svelte";
 
   /**
-   * Stands right before a list with the class `scroll`. The list is pulled down at its start, and `act` looks for
-   * something new. `far` tells the list how many pixels lower it has to hang now.
+   * Stands right before a list. The list is pulled down at its start, and `act` looks for something new. `far` tells
+   * the list how many pixels lower it has to hang now.
    */
   let { busy, act, far = $bindable(0) }: { busy: boolean; act: () => unknown; far?: number } = $props();
 
@@ -25,9 +25,11 @@
 
   $effect(() => {
     const box = el.parentElement!;
+    /** The sheet of a phone page scrolls together with what stands above it. */
+    const page = box.closest(".snaps") ?? box;
     return drags({
       axis: "y",
-      may: (way, first) => way > 0 && !busy && first.pointerType !== "mouse" && atEdge(first, box),
+      may: (way, first) => way > 0 && !busy && first.pointerType !== "mouse" && atEdge(first, page),
       move(to) {
         const before = armed;
         moving = true;

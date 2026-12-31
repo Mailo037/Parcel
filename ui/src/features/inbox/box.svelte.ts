@@ -4,6 +4,7 @@ import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
 import { screen } from "$lib/state/screen.svelte";
+import { features, folder } from "$features";
 import { eraseMail, getMail, listMail, markMail, moveMail, refreshMail } from "./api";
 
 /** Time a row needs to fold away. The same as in inbox.css. */
@@ -62,6 +63,11 @@ export class Box {
     return place.folder as View;
   }
 
+  /** A folder of another feature brings its own list. Nothing of this one is on screen then. */
+  get #hidden(): boolean {
+    return folder(place.folder).List !== undefined;
+  }
+
   start(): void {
     host().listen((event) => {
       if (event.kind !== "mail_changed" && event.kind !== "accounts_changed") return;
@@ -72,6 +78,16 @@ export class Box {
         void this.reload();
       }, 150);
     });
+  }
+
+  /** Another feature shows its own list now. The mail from before must not come up again under the name of the next folder. */
+  leave(): void {
+    this.#turn += 1;
+    this.#at = "";
+    this.ready = false;
+    this.rows = [];
+    this.next = undefined;
+    this.pickNone();
   }
 
   /** Loads the list for the place where the person is. Older answers that come late are dropped. */
@@ -155,6 +171,7 @@ export class Box {
 
   /** With as many rows as before, so that the list does not jump. */
   async #renew(): Promise<void> {
+    if (this.#hidden) return;
     const turn = ++this.#turn;
     try {
       const page = await this.#fetch(turn, Math.max(PAGE, this.rows.length));
@@ -240,6 +257,13 @@ export class Box {
     }
   }
 
+  /** The person clicked a mail. False when a feature does something else with it than show it. */
+  async open(row: MailRow): Promise<boolean> {
+    if (features.some((feature) => feature.openMail?.(row))) return false;
+    await this.show(row);
+    return true;
+  }
+
   /** Opens a mail. `read` marks it as read, which only happens when a person opened it. */
   async show(row: MailRow, read = true): Promise<void> {
     const turn = ++this.#openTurn;
@@ -287,10 +311,12 @@ export class Box {
 
   /** What a shortcut means: the row with the keyboard on it, or else the open mail. */
   get aimed(): MailRow | null {
+    if (this.#hidden) return null;
     return this.#keyed ?? this.mail;
   }
 
   step(by: 1 | -1): void {
+    if (this.#hidden) return;
     const from = this.aimed?.id ?? this.selected;
     const row = this.rows[this.rows.findIndex(({ id }) => id === from) + by];
     if (!row) return;

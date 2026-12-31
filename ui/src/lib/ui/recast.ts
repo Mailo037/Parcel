@@ -30,11 +30,13 @@ export function settle(): void {
  * and without this other mails would be on the screen afterwards. Returns what puts them back.
  */
 function holdLists(root: Element): Move[] {
-  return [...root.querySelectorAll<HTMLElement>(".scroll")].flatMap((list) => {
+  return [...root.querySelectorAll<HTMLElement>(".scroll, .snaps")].flatMap((list) => {
     if (list.scrollTop === 0) return [];
     const edge = list.getBoundingClientRect().top;
     const from = (row: HTMLElement) => row.getBoundingClientRect().top - list.getBoundingClientRect().top;
-    const first = [...list.querySelectorAll<HTMLElement>("[data-mail]")].find((row) => row.getBoundingClientRect().bottom > edge);
+    const first = [...list.querySelectorAll<HTMLElement>("[data-mail], [data-key]")].find(
+      (row) => row.getBoundingClientRect().bottom > edge,
+    );
     if (!first) return [];
     const place = from(first);
     return [() => (list.scrollTop += from(first) - place)];
@@ -187,12 +189,18 @@ function openMail(app: Element): Compare {
 
 /** On the phone the sheet with the mail, the tab bar and the sheet of folders glide as a whole. */
 function sheets(root: Element): Compare {
-  const parts = [...root.querySelectorAll('.plist[data-shown="true"] > .sheetbox, .dock, .pfold')];
-  const before = parts.map((part) => part.getBoundingClientRect());
+  const parts = [...root.querySelectorAll('.plist[data-shown="true"] .sheetbox, .dock, .pfold')];
+  /** The upper edge that shows. A sheet that is scrolled begins far above it. */
+  const place = (part: Element) => {
+    const { left, top, width } = part.getBoundingClientRect();
+    const page = part.closest(".snaps");
+    return { mid: left + width / 2, top: page ? Math.max(top, page.getBoundingClientRect().top) : top, width };
+  };
+  const before = parts.map(place);
   return () =>
     parts.flatMap((part, index) => {
-      const [old, now] = [before[index]!, part.getBoundingClientRect()];
-      const [x, y] = [old.left + old.width / 2 - now.left - now.width / 2, old.top - now.top];
+      const [old, now] = [before[index]!, place(part)];
+      const [x, y] = [old.mid - now.mid, old.top - now.top];
       if (now.width === 0 || (Math.abs(x) < 1 && Math.abs(y) < 1)) return [];
       return [() => play(part, { transform: `translate(${x}px, ${y}px)` })];
     });

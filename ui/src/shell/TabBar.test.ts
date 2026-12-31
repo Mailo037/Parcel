@@ -16,6 +16,7 @@ let dock: HTMLElement;
 let tabs: HTMLElement[];
 let gone: () => unknown;
 let time = 0;
+const onagain = vi.fn();
 
 beforeEach(() => {
   // Every tab is 100 wide, from the left.
@@ -25,7 +26,7 @@ beforeEach(() => {
   });
   place.page = "mail";
   place.go("inbox");
-  const app = mount(TabBar, { target: document.body });
+  const app = mount(TabBar, { target: document.body, props: { onagain } });
   gone = () => unmount(app);
   flushSync();
   dock = document.querySelector(".dock")!;
@@ -33,6 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   menu.close();
+  onagain.mockClear();
   gone();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -131,4 +133,12 @@ it("leaves nothing behind when it goes away under the finger", async () => {
   gone();
   await vi.advanceTimersByTimeAsync(300);
   gone = () => {};
+});
+
+it("leads to the start of the list with a tap on the tab that is open already", () => {
+  tabs[0]!.click();
+  expect(onagain).toHaveBeenCalledOnce();
+  tabs[1]!.click();
+  expect(onagain).toHaveBeenCalledOnce();
+  expect(place.folder).not.toBe("inbox");
 });

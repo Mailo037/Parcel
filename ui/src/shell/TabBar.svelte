@@ -8,8 +8,15 @@
   import Icon from "$lib/ui/Icon.svelte";
   import { type Going, puts } from "$lib/ui/marks.svelte";
 
-  /** `covered` while an open mail lies over the bar. `away` while another bar has its place. */
-  let { covered = false, away = false }: { covered?: boolean; away?: boolean } = $props();
+  interface Props {
+    /** An open mail lies over the bar. */
+    covered?: boolean;
+    /** Another bar has its place. */
+    away?: boolean;
+    /** Somebody tapped the tab of the list that is on screen already. */
+    onagain: () => void;
+  }
+  let { covered = false, away = false, onagain }: Props = $props();
 
   const tabs = [
     ...folders.filter((folder) => folder.tab).map((folder) => ({ ...folder, page: "mail", go: () => place.go(folder.id) })),
@@ -131,7 +138,7 @@
       <button
         data-on={lit(tab, index)}
         aria-current={active(tab) ? "page" : undefined}
-        onclick={tab.go}
+        onclick={() => (active(tab) && tab.page === "mail" ? onagain() : tab.go())}
         {@attach tab.menu && holds(() => tab.menu!(place.account))}
       >
         <span class="tic"><Icon name={tab.icon} /></span><span>{t(tab.name)}</span>

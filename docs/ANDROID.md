@@ -21,7 +21,7 @@ The interface and the mail engine are the same as everywhere. This page is about
 Android stops the app soon after the person leaves it. There is no server of Parcel that could wake it, so it looks by itself:
 
 - `CatchUp.kt` runs about every 15 minutes, the shortest time Android allows. It starts the engine without a window and calls `Engine::catch_up`, which fetches new mail and sends what is due.
-- For planned mail an alarm wakes Parcel in between, at `Engine::wake_at`. It rings on the minute when the person allows "Alarms and reminders". Otherwise Android may let it wait for up to an hour. The settings of Parcel show a button for it.
+- For planned mail an alarm wakes Parcel in between, at `Engine::wake_at`. It rings on the minute when the person allows "Alarms and reminders". Otherwise Android may let it wait for up to an hour. The settings of Parcel show a button for it, and so does the question when a mail should go out.
 - Before Android 12, planned mail waits for the next time the phone wakes up when it has been lying still for long.
 - A phone that is used rarely, or a maker that saves battery harder, can make both later.
 

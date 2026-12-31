@@ -11,17 +11,18 @@ import { hasOwnColours, paperFor } from "./mailDoc";
 
 const safely = (work: Promise<unknown>) => void work.catch((error: unknown) => notices.fail(error));
 
-/** Out of the inbox goes to the archive, everything else goes back to the inbox. */
-export function archiveOrReturn(mail: MailRow): Promise<void> {
-  const work = mail.folder === "inbox" ? box.move(mail, "archive", t("mail.archived")) : box.move(mail, "inbox", t("mail.moved_to_inbox"));
-  return work.catch((error: unknown) => notices.fail(error));
-}
-
 /** Mail that the person wrote stays where it is. Only received mail can be archived or be spam. */
 export const received = (mail: MailRow) => mail.folder !== "drafts" && mail.folder !== "sent";
 
 /** Own mail from the bin would end up in the inbox. That is only in the menu, where nobody does it by accident. */
 export const movable = (mail: MailRow) => received(mail) && (!mail.outgoing || mail.folder === "inbox");
+
+/** Out of the inbox goes to the archive, everything else that was received goes back to the inbox. */
+export function archiveOrReturn(mail: MailRow): Promise<void> {
+  if (!received(mail)) return Promise.resolve();
+  const work = mail.folder === "inbox" ? box.move(mail, "archive", t("mail.archived")) : box.move(mail, "inbox", t("mail.moved_to_inbox"));
+  return work.catch((error: unknown) => notices.fail(error));
+}
 
 /** In the dark theme a designed mail stays on light paper, and every mail can be turned around. */
 function turnAround(mail: MailRow | Mail): MenuItem[] {

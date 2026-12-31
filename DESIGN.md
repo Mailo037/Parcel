@@ -128,7 +128,6 @@ Spacious is the default. The app remembers the choice per device.
 - Icons without a name keep it for screen readers. On the desktop it also shows as a tooltip.
 - Switch: on the phone at the bottom of the folder sheet behind the title, on the desktop with an icon in the head of the list.
 - In Compact on the phone, the main targets stay at 44 px or more. The search filters, form fields and calendar days go down to 38 to 40 px. Check these on a real device.
-
 - Switching the view and folding the sidebar move everything from its old place to the new one. Icons and mails never fade or hide on the way, because that flickers, and nothing loads again. `ui/src/lib/ui/recast.ts` does that.
 
 ## Menus
@@ -143,6 +142,35 @@ Spacious is the default. The app remembers the choice per device.
 - On the phone a list of the pages with what is chosen right now. Each page slides in, and back leads out the same way.
 - What changes the look shows itself: small flat drawings of the app in the colours of the theme they stand for.
 - Every line lies on a flat block of its own. Parts of a page have a title and 24 px between them.
+
+## Phone pages
+
+- Swiping up puts away what stands on the head, step by step, and every step snaps. Only the title row stays. After that the sheet scrolls. Swiping down brings everything back in the same order.
+- In a list the row of mailboxes goes away. In a new mail first the mailboxes go, then From, To and Subject. The address of the sender then stands below the title.
+- Typing needs room: with the keyboard open, or with a text longer than the screen, the text moves up to the title by itself.
+- Another folder or mailbox begins at the top. A tap on the tab that is open already leads there too.
+- `SnapSheet` does this. Every page with more than a title on its head uses it.
+
+## Writing
+
+- The window has the paper colour and the stamp of the sender. On the desktop it is a sheet over the app, on the phone a page.
+- The sender is the shown mailbox, or the one that got the mail when answering. It is always visible and never changes by itself.
+- People turn into tags. A wrong address turns red and keeps the mail from leaving, Parcel never guesses. The message names it, and the keyboard goes there.
+- There is no "Save". Drafts save themselves, closing says "Saved in drafts", and an empty mail leaves nothing behind.
+- The window closes at once after "Send". When something goes wrong afterwards, the mail comes back with everything in it.
+- A mail has one window only. Whoever opens it again while it is still being put away gets the same window back.
+- In a window lower than 620 px the whole mail scrolls below its buttons, which stay in sight.
+- Keys: `C` writes, `R` replies, `A` replies to all, `F` forwards, `Ctrl Enter` sends, Escape closes and keeps the draft. Outside of a text, `Ctrl Z` presses the "Undo" of the message at the bottom.
+
+## Send later
+
+- Suggestions come first: in one hour, this afternoon, this evening, tomorrow morning, Monday morning. Only the ones that make sense now are shown.
+- The button always says what happens: "Choose tomorrow, 8:00" while writing, because "Schedule" beside it sends the mail on its way, and "Schedule for tomorrow, 8:00" for a mail that is planned already.
+- A chosen time that passes while the mail is still open is forgotten with a message. The mail never leaves right away by itself.
+- A typed time with a word that Parcel does not know counts as wrong. In German "halb 8" is 7:30, so Parcel must not read an 8 there.
+- The folder "Scheduled" has groups by day. Above them stand "Needs you", for mail that could not leave, and "No reply yet".
+- An open mail shows the first three people of each line. "Show all 14 people" unfolds the rest.
+- A mail that cannot leave says why in one sentence, with what to do. Red only when it does not leave without the person.
 
 ## Search
 

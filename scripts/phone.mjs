@@ -195,7 +195,7 @@ const covered = () =>
     const safe = (side) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-" + side)) || 0;
     return [...document.querySelectorAll("button, input, textarea")].filter((el) => {
       const box = el.getBoundingClientRect();
-      if (!box.width || el.closest(".scroll, [inert], [aria-hidden='true']") || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
+      if (!box.width || el.closest(".scroll, .snaps, [inert], [aria-hidden='true']") || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
       return box.top < safe("top") - 1 || box.left < safe("left") - 1 || box.right > innerWidth - safe("right") + 1 ||
         box.bottom > innerHeight - safe("bottom") + 1;
     }).map((el) => (el.className + " " + (el.ariaLabel ?? el.textContent)).trim());

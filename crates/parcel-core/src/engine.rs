@@ -1,9 +1,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use futures_util::future::join_all;
 use parcel_model::{ApiError, ApiResult, Call, Event};
 use serde_json::Value;
 use tokio::sync::broadcast;
+use tokio::time::timeout;
 
 use crate::features::{self, Feature};
 use crate::{Db, SecretStore};
@@ -128,7 +130,11 @@ impl Engine {
             .iter()
             .find(|feature| feature.name() == name)
             .ok_or_else(|| ApiError::not_found(format!("no such feature: {name}")))?;
-        let result = feature.call(method, call.params).await;
+        // In a task of its own, so that it runs to its end even if nobody waits for the answer any more,
+        // for example because the browser was closed right after "Send".
+        let (feature, method, params) = (feature.clone(), method.to_owned(), call.params);
+        let work = tokio::spawn(async move { feature.call(&method, params).await });
+        let result = work.await.unwrap_or_else(|error| Err(ApiError::internal(error)));
         if let Err(error) = &result {
             tracing::warn!(method = %call.method, %error, "call failed");
         }
@@ -150,13 +156,10 @@ impl Engine {
     }
 
     /// Does what waited while Parcel was closed: looks for new mail, sends what is due.
-    /// Every feature gets its turn, also when another one fails. The first error is returned.
+    /// The features work side by side, so that a planned mail does not wait for a slow mailbox.
+    /// The first error is returned, but only after everybody is done.
     pub async fn catch_up(&self) -> ApiResult<()> {
-        let mut result = Ok(());
-        for feature in self.features.iter() {
-            result = result.and(feature.catch_up().await);
-        }
-        result
+        join_all(self.features.iter().map(|feature| feature.catch_up())).await.into_iter().collect()
     }
 
     /// When the engine next has to run even if Parcel is closed, in milliseconds since 1970.
@@ -171,8 +174,11 @@ impl Engine {
 
     /// Stops the background work and closes connections. Call it before the process ends.
     pub async fn stop(&self) {
-        for feature in self.features.iter() {
-            feature.stop().await;
+        // The other way round, because later features use the earlier ones until the end.
+        for feature in self.features.iter().rev() {
+            if timeout(feature.farewell(), feature.stop()).await.is_err() {
+                tracing::warn!(feature = feature.name(), "it takes too long to end, the rest has to wait for the next start");
+            }
         }
     }
 }
