@@ -7,6 +7,7 @@
 - A change whose answer got lost on a bad connection stays the way you left it, also when you took it back meanwhile.
 - With a mailbox that cannot move mail itself, no mail can get lost any more when the connection breaks in the middle of a move.
 - In Gmail, a mail to yourself shows only once in the inbox, and it stays in the sent mail when you archive it.
+- The Android app is made for ARM processors only, which nearly every phone and tablet has. This makes the download smaller and releases faster.
 
 ## 0.1.1 - 2026-12-31
 

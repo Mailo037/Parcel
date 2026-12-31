@@ -63,6 +63,7 @@ jobs:
       WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
       WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
 
+  # Only for ARM, which nearly every phone has. Emulators on x86 take the test version of android.yml.
   # Every artifact whose name starts with "release-" is published. The app on the phone finds the APK by its name
   # ending in "universal.apk" and installs it over itself, so it always needs the same key.
   android:
@@ -80,9 +81,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android, x86_64-linux-android
+          targets: aarch64-linux-android
+      # Builds only what changed since the last release. Caches of pull requests never reach main.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-apk
+          cache-on-failure: true
       - run: npm ci
       - name: Get the key ready
         env:
@@ -103,7 +110,7 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > native/gen/android/keystore.properties
       - name: Build the APK
-        run: npm run tauri android build -- --apk --target aarch64 x86_64
+        run: npm run tauri android build -- --apk --target aarch64
         env:
           # Newer than the default one, for phones with memory pages of 16 KB.
           NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
