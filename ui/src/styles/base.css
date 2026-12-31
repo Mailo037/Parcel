@@ -848,7 +848,6 @@ button.file:hover {
 .swipe {
   position: relative;
   overflow: hidden;
-  clip-path: inset(0);
   border-radius: var(--radius);
   touch-action: pan-y;
 }
@@ -868,10 +867,16 @@ button.file:hover {
   margin-block-end: calc(var(--row) * -1);
   /* A little more than all of it, because the spring swings back a last time. */
   clip-path: inset(0 0 101%);
-  transition:
-    margin-block-end var(--spring),
-    clip-path var(--spring);
+  transition: margin-block-end var(--spring);
   transition-duration: 320ms;
+  animation: closes var(--spring);
+  animation-duration: 320ms;
+}
+/* The start is only said here. A row that is always cut is nothing the list could hold on to when a new mail comes in above. */
+@keyframes closes {
+  from {
+    clip-path: inset(0);
+  }
 }
 .swipe[data-away="true"] > .slip,
 .swipe[data-away="true"] > .slip > * {
@@ -1317,6 +1322,7 @@ mark {
     translate: none !important;
   }
   [data-leaving="true"] {
+    animation: none !important;
     transform: none !important;
     transition-property: opacity !important;
   }

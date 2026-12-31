@@ -29,13 +29,16 @@ afterEach(() => {
 const edge = (mark: HTMLElement) => ["--ml", "--mr", "--mt", "--mb"].map((name) => mark.style.getPropertyValue(name));
 
 /** What the browser was asked to play, and how much time has gone by since. */
+let corners: string[][] = [];
 let films: { frames: string[]; takes: number; play: { currentTime: number; cancel: ReturnType<typeof vi.fn>; onfinish?: () => void } }[] =
   [];
 beforeEach(() => {
   films = [];
+  corners = [];
   Element.prototype.animate = vi.fn((frames: Keyframe[], takes: number) => {
     const play = { currentTime: 0, cancel: vi.fn() };
-    films.push({ frames: frames.map((frame) => String(frame.transform)), takes, play });
+    if (frames[0]!.transform) films.push({ frames: frames.map((frame) => String(frame.transform)), takes, play });
+    else corners.push(frames.map((frame) => String(frame.borderRadius)));
     return play as unknown as Animation;
   }) as unknown as typeof Element.prototype.animate;
 });
@@ -61,6 +64,23 @@ it("stretches on its way, and takes a calmer spring for a longer one", () => {
   puts(mark, { left: 100, right: 180, top: 300, bottom: 340 });
   puts(mark, { left: 0, right: 80, top: -600, bottom: -560 });
   expect(films.map(({ takes }) => takes)).toEqual([lasts("bounce") + 50, lasts("spring") + 50, lasts("glide") + 50]);
+});
+
+it("keeps its corners round while it is stretched", () => {
+  const mark = document.createElement("span");
+  mark.style.borderTopLeftRadius = "12px";
+  document.body.append(mark);
+  puts(mark, { left: 0, right: 80, top: 0, bottom: 40 });
+  puts(mark, { left: 100, right: 180, top: 0, bottom: 40 });
+  const [wides, rounds] = [films[0]!.frames, corners[0]!];
+  expect(rounds).toHaveLength(wides.length);
+  wides.forEach((frame, index) => {
+    const wide = Number(/scale\(([\d.]+)/.exec(frame)![1]);
+    const [across, down] = rounds[index]!.split("/").map(parseFloat);
+    expect(across! * wide).toBeCloseTo(12);
+    expect(down).toBeCloseTo(12);
+  });
+  mark.remove();
 });
 
 it("goes on from where it is when somebody is quicker", () => {
@@ -111,11 +131,26 @@ it("glides to what is on, and is there at once when only the layout changes", ()
   // It never swings over the ends of the row.
   const way = seen(films[0]!, 50, 50);
   expect(Math.max(...way.map(([, right]) => right))).toBeCloseTo(100);
+
+  // Somebody goes through all of them quickly.
+  const later = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 100);
+  buttons[1]!.dataset.on = "false";
+  buttons[0]!.dataset.on = "true";
+  on = 0;
+  flushSync();
+  expect([edge(mark!)[0], films.length]).toEqual(["0px", 1]);
+  later.mockReturnValue(performance.now() + 1000);
+  buttons[0]!.dataset.on = "false";
+  buttons[1]!.dataset.on = "true";
+  on = 1;
+  flushSync();
+  expect([edge(mark!)[0], films.length]).toEqual(["50px", 2]);
+
   start = 10;
   resized();
   // Nothing has changed.
   resized();
-  expect([edge(mark!)[0], films.length]).toEqual(["60px", 1]);
+  expect([edge(mark!)[0], films.length]).toEqual(["60px", 2]);
 
   // The box is hidden. When it comes back, the mark is simply there.
   wide = 0;
@@ -126,5 +161,5 @@ it("glides to what is on, and is there at once when only the layout changes", ()
   buttons[0]!.dataset.on = "true";
   on = 0;
   flushSync();
-  expect([edge(mark!)[0], films.length]).toEqual(["10px", 1]);
+  expect([edge(mark!)[0], films.length]).toEqual(["10px", 2]);
 });

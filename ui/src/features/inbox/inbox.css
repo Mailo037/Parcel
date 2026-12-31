@@ -43,6 +43,10 @@
   background: var(--raise);
   border-radius: calc(var(--radius) - 8px);
 }
+/* A row that folds away or unfolds at the end of a day pulls on its own day, or nobody would notice that its size changed. */
+.rows > section {
+  display: flow-root;
+}
 .rows h2 {
   padding: var(--s3) var(--s4) var(--s1);
   font-size: var(--t-sm);

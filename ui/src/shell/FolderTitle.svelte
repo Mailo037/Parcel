@@ -41,8 +41,14 @@
   /** Where the finger took hold of it. */
   let from = $state.raw(0);
   let since = 0;
+  /** Which way the finger went at first. */
+  let side = 0;
   let rests: ReturnType<typeof setTimeout> | undefined;
-  $effect(() => () => clearTimeout(rests));
+  let follows = 0;
+  $effect(() => () => {
+    clearTimeout(rests);
+    cancelAnimationFrame(follows);
+  });
   // Somebody went elsewhere before the wheel came to rest.
   $effect(() => {
     if (wheel && !wheel.held && around(wheel.to)?.id !== place.folder) wheel = null;
@@ -57,23 +63,30 @@
     const aimed = from + Math.sign(inside - from) * (gone < 1 ? Number(gone >= ENOUGH) : Math.round(gone));
     if (wheel?.held && wheel.to !== aimed) navigator.vibrate?.(8);
     wheel = { at: inside + give(to - inside, OVER), to: aimed, held: true };
+    // A finger that rests gives no more steps, but the wheel still has to come to where it is.
+    cancelAnimationFrame(follows);
+    if (most < Math.min(names.length - 1, Math.abs(to - from))) follows = requestAnimationFrame(() => turn(way));
   }
 
   const turns = drags({
     axis: "y",
-    may() {
+    may(way) {
       clearTimeout(rests);
       names = shownFolders(place.account);
       from = names.findIndex(({ id }) => id === place.folder);
+      // A wheel that still turns goes on with the same lines, also after it went around.
+      if (wheel) from += names.length * Math.round((wheel.to - from) / names.length);
+      side = Math.sign(way);
       since = performance.now();
       return names.length > 1;
     },
     move: turn,
-    end(way, speed, lost) {
-      if (!lost) turn(way);
+    end(_way, speed, lost) {
+      cancelAnimationFrame(follows);
+      // What is in the middle now is what opens.
       let to = lost ? from : (wheel?.to ?? from);
-      // A flick goes one folder on, also when the finger did not come that far.
-      if (to === from && Math.abs(speed) > FLICK) to = from - Math.sign(speed);
+      // A flick goes one folder on, also when the finger did not come that far. Quickly back again only takes it back.
+      if (to === from && speed * side > FLICK) to = from - side;
       wheel = { at: to, to, held: false };
       rests = setTimeout(() => (wheel = null), lasts("spring"));
       if (to !== from) place.go(around(to)!.id, "y", to > from ? 1 : -1);
@@ -81,7 +94,7 @@
   });
 </script>
 
-{#snippet name(text: string)}{text}<Icon name="down" />{/snippet}
+{#snippet name(text: string)}<span class="cut">{text}</span><Icon name="down" />{/snippet}
 
 <button
   class="ptitle"
@@ -98,8 +111,7 @@
     {#if wheel}
       <span class="wheel" aria-hidden="true">
         <span style:transform="translateY({(from - names.length - wheel.at) * STEP}px)">
-          {#each { length: names.length * 2 + 1 }, line (line)}
-            {const index = $derived(from - names.length + line)}
+          {#each Array.from({ length: names.length * 2 + 1 }, (_, line) => from - names.length + line) as index (index)}
             <span data-on={index === wheel.to}>{@render name(t(around(index)!.name))}</span>
           {/each}
         </span>

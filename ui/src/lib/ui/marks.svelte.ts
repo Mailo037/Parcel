@@ -21,9 +21,11 @@ const BEHIND = 50;
 const CATCH = 120;
 /** Between two pictures on the screen the mark goes straight on. */
 const FRAME = 16;
+/** Whoever chooses the next thing sooner than this goes through all of them, and a mark that swings would fall behind. */
+const QUICK = 150;
 
 /** Marks that are on their way, and where they are after so many milliseconds. */
-const running = new WeakMap<HTMLElement, { play: Animation; at: (time: number) => Edges }>();
+const running = new WeakMap<HTMLElement, { play: Animation; corners: Animation; at: (time: number) => Edges }>();
 const goals = new WeakMap<HTMLElement, Edges>();
 
 /** `swings` goes on a spring, `follows` comes quickly to a finger, and `jumps` is there at once. */
@@ -38,6 +40,7 @@ export function puts(mark: HTMLElement, to: Edges, how: Going = "swings", walls:
   const run = running.get(mark);
   const from = run ? run.at(Number(run.play.currentTime ?? 0)) : goals.get(mark);
   run?.play.cancel();
+  run?.corners.cancel();
   running.delete(mark);
   goals.set(mark, to);
   mark.style.setProperty("--ml", `${to.left}px`);
@@ -64,15 +67,23 @@ export function puts(mark: HTMLElement, to: Edges, how: Going = "swings", walls:
   const [width, height] = [to.right - to.left || 1, to.bottom - to.top || 1];
   const all = takes + later;
   const steps = Math.ceil(all / FRAME);
+  const film = Array.from({ length: steps + 1 }, (_, step) => {
+    const now = at((step / steps) * all);
+    return { now, wide: (now.right - now.left || 1) / width, high: (now.bottom - now.top || 1) / height };
+  });
   const play = mark.animate(
-    Array.from({ length: steps + 1 }, (_, step) => {
-      const now = at((step / steps) * all);
-      const [wide, high] = [(now.right - now.left || 1) / width, (now.bottom - now.top || 1) / height];
-      return { transform: `translate(${now.left - to.left}px, ${now.top - to.top}px) scale(${wide}, ${high})` };
-    }),
+    film.map(({ now, wide, high }) => ({
+      transform: `translate(${now.left - to.left}px, ${now.top - to.top}px) scale(${wide}, ${high})`,
+    })),
     all,
   );
-  running.set(mark, { play, at });
+  // The corners stay round while it is stretched. Together with the rest they would make it wait for a busy app.
+  const round = parseFloat(getComputedStyle(mark).borderTopLeftRadius) || 0;
+  const corners = mark.animate(
+    film.map(({ wide, high }) => ({ borderRadius: `${round / wide}px / ${round / high}px` })),
+    all,
+  );
+  running.set(mark, { play, corners, at });
   play.onfinish = () => running.delete(mark);
 }
 
@@ -113,12 +124,16 @@ export const marked =
   (box) => {
     const mark = box.firstElementChild as HTMLElement;
     let last: Edges | undefined;
+    let chosen = -Infinity;
     const look = (glides: boolean) => {
       const on = box.querySelector<HTMLElement>(selector);
       const now = on?.offsetWidth ? edges(on, box) : undefined;
       if (now && last && (Object.keys(now) as (keyof Edges)[]).every((edge) => now[edge] === last![edge])) return;
       // From nowhere there is no way to show.
-      if (now) puts(mark, now, glides && last ? "swings" : "jumps", ends([...box.children].slice(1) as HTMLElement[], box));
+      const goes = glides && last !== undefined;
+      const quick = performance.now() - chosen < QUICK;
+      if (goes) chosen = performance.now();
+      if (now) puts(mark, now, goes && !quick ? "swings" : "jumps", ends([...box.children].slice(1) as HTMLElement[], box));
       mark.dataset.show = String(now !== undefined);
       last = now;
     };

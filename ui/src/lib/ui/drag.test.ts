@@ -87,6 +87,17 @@ it("knows a flick from a finger that rested", () => {
   expect(end.mock.lastCall).toEqual([0, 0, true]);
 });
 
+it("does not take a tap that slipped quickly for a flick", () => {
+  const el = add("<div></div>");
+  const { end } = dragged(el, "y");
+  pull(el, 0, 9, {}, 3);
+  letGo(el, 0, 9, 3);
+  expect(end.mock.lastCall?.[1]).toBe(0);
+  pull(el, 0, 14, {}, 3);
+  letGo(el, 0, 14, 3);
+  expect(end.mock.lastCall?.[1]).toBeGreaterThan(0.4);
+});
+
 it("goes all the way when a busy phone leaves out the last steps", () => {
   const el = add("<div></div>");
   const { move, end } = dragged(el, "x");

@@ -115,8 +115,8 @@ export function drags({ axis, may, move, end }: Drag): Attachment<HTMLElement> {
       // A busy phone keeps the last steps to itself. Where the finger let go says how far it really came.
       if (moving && event[main] !== steps.at(-1)?.at) step(event);
       const [old, last] = [steps[0], steps.at(-1)];
-      // A finger that rested at the end does not flick, however fast it was before.
-      const rested = !old || !last || last.time <= old.time || event.timeStamp - last.time > MOMENT;
+      // A finger that rested at the end does not flick, however fast it was before. Neither does a tap that slipped.
+      const rested = !dragged || !old || !last || last.time <= old.time || event.timeStamp - last.time > MOMENT;
       stop(event[main] - start, rested ? 0 : (last.at - old.at) / (last.time - old.time));
     };
     const cancel = (event: PointerEvent) => {
