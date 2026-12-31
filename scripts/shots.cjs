@@ -72,6 +72,7 @@ const shots = [
   ["desktop-light", desktop, "en", "light", "spacious"],
   ["desktop-dark", desktop, "en", "dark", "spacious"],
   ["desktop-compact", desktop, "en", "light", "compact"],
+  ["desktop-compact-dark", desktop, "de", "dark", "compact"],
   ["desktop-german", desktop, "de", "light", "spacious"],
   ["desktop-arabic", desktop, "ar", "light", "spacious"],
   ["desktop-narrow", narrow, "en", "light", "spacious"],
