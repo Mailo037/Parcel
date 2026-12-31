@@ -379,6 +379,10 @@ a.btn {
 .spin {
   animation: spin 900ms linear infinite;
 }
+/* A note that folded away still holds its last words. Nothing has to turn there. */
+[inert] .spin {
+  animation-play-state: paused;
+}
 @keyframes spin {
   to {
     transform: rotate(1turn);
@@ -1316,7 +1320,6 @@ mark {
     transform: none !important;
     transition-property: opacity !important;
   }
-  .side,
   .tic {
     transition-property: none !important;
   }

@@ -97,6 +97,13 @@ export function ends(things: HTMLElement[], box: HTMLElement): Edges {
   };
 }
 
+/** One for each box that shows. */
+const looks = new Set<(glides: boolean) => void>();
+/** Every mark is at once where its thing is now. For somebody who changed the layout and measures it right away. */
+export function relook(): void {
+  for (const look of looks) look(false);
+}
+
 /**
  * For a box with several things of which one is on. Its first child is the mark, a `<span class="spot">`, and it glides
  * to what `selector` finds whenever `on` changes. When only the layout changes, the mark is there at once.
@@ -115,6 +122,7 @@ export const marked =
       mark.dataset.show = String(now !== undefined);
       last = now;
     };
+    looks.add(look);
     const size = new ResizeObserver(() => look(false));
     const seen = new WeakSet<Element>();
     const watch = () => {
@@ -136,6 +144,7 @@ export const marked =
       void tick().then(() => look(false));
     });
     return () => {
+      looks.delete(look);
       size.disconnect();
       more.disconnect();
     };

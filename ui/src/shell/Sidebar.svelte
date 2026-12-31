@@ -45,7 +45,7 @@
       {/each}
     </div>
 
-    <h2 class="lab">{t("mailboxes.title")}</h2>
+    <h2><span class="lab">{t("mailboxes.title")}</span></h2>
     <div class="navset" {@attach marked(() => place.account)}>
       <span class="spot" aria-hidden="true"></span>
       <button

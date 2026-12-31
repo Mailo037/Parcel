@@ -54,7 +54,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 ## How things move
 
-- There are three springs, and `tokens.css` has them as `--glide`, `--spring` and `--bounce`, each with its time and its curve. Nothing makes up its own.
+- There are three springs, and `tokens.css` has them as `--glide`, `--spring` and `--bounce`, each with its time and its curve. Nothing makes up its own. Only a change of the view has a calmer curve of 240 ms, because the whole window moves then (`lib/ui/recast.ts`).
 
   | Spring   | Time   | Over its goal | For                                                                     |
   | -------- | ------ | ------------- | ----------------------------------------------------------------------- |
@@ -68,7 +68,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - A list closes its gap with a swing when a mail leaves, and up to three new mails unfold in it. When more come at once, they are simply there.
 - What swings over its goal needs something behind its edge: sheets go on below the edge of the screen.
 - A row leaves without holding anybody up: the next one is chosen at once, also when several go one after the other.
-- When the view or the theme changes, everything takes its new place at once and then the parts glide there as a whole (`lib/ui/recast.ts`). Growing bit by bit would stutter.
+- When the view or the theme changes, everything has its new look at once and glides from its old place to the new one. Text breaks its lines only once, and nothing fades (`lib/ui/recast.ts`).
 - Closing takes 160 to 280 ms and never swings. Hover and focus take 160 ms.
 - When only the size of the window changes, nothing moves. With reduced motion things fade and stay where they are. Only what lies under a finger moves.
 
@@ -129,7 +129,7 @@ Spacious is the default. The app remembers the choice per device.
 - Switch: on the phone at the bottom of the folder sheet behind the title, on the desktop with an icon in the head of the list.
 - In Compact on the phone, the main targets stay at 44 px or more. The search filters, form fields and calendar days go down to 38 to 40 px. Check these on a real device.
 
-- Switching the view moves the panels once and never loads anything again. `ui/src/lib/ui/recast.ts` does that.
+- Switching the view and folding the sidebar move everything from its old place to the new one. Icons and mails never fade or hide on the way, because that flickers, and nothing loads again. `ui/src/lib/ui/recast.ts` does that.
 
 ## Menus
 

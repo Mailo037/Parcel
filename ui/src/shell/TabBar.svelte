@@ -24,7 +24,7 @@
   const lit = (tab: (typeof tabs)[number], index: number) => (aimed === null ? active(tab) : aimed === index);
 
   /** The bar measures its tabs, so that the mark can glide from one to the next at the width of its label. */
-  function slide() {
+  function slide(how: Going = "swings") {
     if (aimed !== null) return;
     const on = dock.querySelectorAll("button")[tabs.findIndex(active)];
     if (!on?.offsetWidth) {
@@ -32,7 +32,7 @@
       return;
     }
     // From nowhere there is no way to show.
-    put(on.offsetLeft, on.offsetWidth, dock.hasAttribute("data-lit") ? "swings" : "jumps");
+    put(on.offsetLeft, on.offsetWidth, dock.hasAttribute("data-lit") ? how : "jumps");
     dock.setAttribute("data-lit", "");
   }
 
@@ -105,7 +105,7 @@
   });
 
   $effect(() => {
-    const size = new ResizeObserver(slide);
+    const size = new ResizeObserver(() => slide("jumps"));
     dock.querySelectorAll("button").forEach((button) => size.observe(button));
     return () => size.disconnect();
   });

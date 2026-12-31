@@ -12,6 +12,7 @@
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import { marked } from "$lib/ui/marks.svelte";
+  import { settle } from "$lib/ui/recast";
   import { fadeEdges } from "$lib/ui/scroll";
   import Spinner from "$lib/ui/Spinner.svelte";
   import Stamp from "$lib/ui/Stamp.svelte";
@@ -42,6 +43,7 @@
     if (box.pointed === null) return;
     // The list of another place can still be on its way out.
     const hit = lists.querySelector<HTMLElement>(`.rows:not([inert]) [data-mail="${box.pointed}"] .hit`);
+    settle();
     hit?.focus({ preventScroll: true });
     hit?.parentElement?.scrollIntoView({ block: "nearest" });
     box.pointed = null;
