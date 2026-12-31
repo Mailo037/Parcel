@@ -83,10 +83,10 @@ class MainActivity : TauriActivity() {
     if (isFinishing || isDestroyed) return
     ready = true
     AlertDialog.Builder(this)
-      .setTitle(word(this, "lockedTitle", "Parcel can't reach your passwords"))
+      .setTitle(word(this, "lockedTitle", "Parcel cannot reach your passwords"))
       .setMessage(word(this, "lockedText", "The secure storage of this phone does not answer."))
       .setPositiveButton(word(this, "tryAgain", "Try again")) { _, _ -> unlock() }
-      .setNegativeButton(word(this, "startOver", "Start over")) { _, _ -> unlock(startOver = true) }
+      .setNegativeButton(word(this, "startOver", "Forget the passwords")) { _, _ -> unlock(startOver = true) }
       .setCancelable(false)
       .show()
   }
