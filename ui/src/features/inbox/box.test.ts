@@ -17,6 +17,7 @@ let broken: boolean;
 let wait: Promise<void> | undefined;
 let lists: ListMail[];
 let moves: MoveMail[];
+let asked: (string | undefined)[];
 let listeners: ((event: Event) => void)[];
 let box: InstanceType<typeof Box>;
 
@@ -71,11 +72,15 @@ const answers: Record<string, (params: never) => unknown> = {
     return null;
   },
   "mail.counts": () => [],
+  "mail.refresh": (params: { account?: string }) => {
+    asked.push(params.account);
+    return null;
+  },
 };
 
 beforeEach(async () => {
   mails = Array.from({ length: 700 }, (_, index) => mail(index + 1));
-  [gone, broken, wait, lists, moves, listeners] = [new Set(), false, undefined, [], [], []];
+  [gone, broken, wait, lists, moves, asked, listeners] = [new Set(), false, undefined, [], [], [], []];
   use({
     platform: "web",
     call: async (method, params) => {
@@ -112,6 +117,29 @@ it("keeps a long list as long as it was", async () => {
   expect(box.rows).toHaveLength(540);
   await box.more();
   expect(ids()).toEqual(Array.from({ length: 600 }, (_, index) => 701 - index));
+});
+
+it("asks for new mail once at a time, and says when that did not work", async () => {
+  vi.useFakeTimers();
+  const first = box.refresh();
+  void box.refresh();
+  expect(box.refreshing).toBe(true);
+  await vi.advanceTimersByTimeAsync(300);
+  // Long enough to be seen.
+  expect(box.refreshing).toBe(true);
+  await vi.advanceTimersByTimeAsync(700);
+  await first;
+  expect(box.refreshing).toBe(false);
+  expect(asked).toEqual([undefined]);
+
+  await Promise.all([box.refresh("studio"), vi.advanceTimersByTimeAsync(1000)]);
+  expect(asked).toEqual([undefined, "studio"]);
+
+  broken = true;
+  notices.toastOpen = false;
+  await box.refresh();
+  expect(box.refreshing).toBe(false);
+  expect(notices.toastOpen).toBe(true);
 });
 
 it("never shows the mail of one folder under the name of another", async () => {

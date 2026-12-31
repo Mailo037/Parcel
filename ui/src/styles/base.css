@@ -697,6 +697,10 @@ button.file:hover {
   transform: translate(-50%, 0);
   transition-delay: 0s;
 }
+.toast,
+.codecard {
+  touch-action: none;
+}
 .toast button {
   min-height: 36px;
   padding: 0 var(--s3);
@@ -826,6 +830,83 @@ button.file:hover {
 .under[data-on="true"][data-tone="calm"] {
   background: var(--mark);
   color: var(--accent-ink);
+}
+/* The bar at the edge of a sheet. It says that the sheet can be pulled away. */
+.grip {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+.grip::before {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--ink4);
+  transition:
+    background var(--fast) var(--ease),
+    width var(--fast) var(--ease);
+}
+[data-pulled] > .grip {
+  cursor: grabbing;
+}
+[data-pulled] > .grip::before {
+  width: 48px;
+  background: var(--accent);
+}
+/* A sheet that scrolls as a whole keeps its bar at the edge. */
+.pop > .grip,
+.pfold > .grip {
+  position: sticky;
+  background: inherit;
+}
+.pop > .grip {
+  top: calc(var(--s4) * -1);
+  margin-top: calc(var(--s4) * -1);
+}
+.pfold > .grip {
+  inset: auto 0 calc(var(--s2) * -1);
+  margin-bottom: calc(var(--s2) * -1);
+}
+/* The sign above a list that is pulled down to look for something new. */
+.fresh {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: var(--ink2);
+  opacity: min(1, var(--far));
+  transform: translateY(calc(12px * (min(1, var(--far)) - 1)));
+  transition:
+    color var(--fast) var(--ease),
+    opacity var(--slow) var(--ease),
+    transform var(--slow) var(--ease);
+}
+.fresh[data-on="true"] {
+  color: var(--accent);
+}
+.fresh > .ic:not(.spin) {
+  transform: rotate(calc(var(--far) * 270deg));
+  transition: transform var(--slow) var(--ease);
+}
+.fresh ~ .scroll {
+  transition:
+    --ft var(--fast),
+    --fb var(--fast),
+    opacity var(--fast) var(--ease),
+    filter var(--fast) var(--ease),
+    transform var(--slow) var(--ease);
+}
+.fresh[data-moving="true"],
+.fresh[data-moving="true"] > .ic,
+.fresh[data-moving="true"] ~ .scroll {
+  transition: none;
 }
 .pib {
   flex: none;

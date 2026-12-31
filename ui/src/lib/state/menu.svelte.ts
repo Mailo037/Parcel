@@ -1,4 +1,5 @@
 import type { Attachment } from "svelte/attachments";
+import { dragging } from "$lib/ui/drag";
 import type { IconName } from "$lib/ui/icons";
 
 export interface MenuItem {
@@ -93,6 +94,7 @@ export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachme
       y = event.clientY;
       clearTimeout(timer);
       timer = setTimeout(() => {
+        if (dragging()) return;
         held = true;
         navigator.vibrate?.(12);
         show(x, y);

@@ -5,6 +5,7 @@
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import { prefs, setPrefs } from "$lib/state/prefs.svelte";
+  import Grip from "$lib/ui/Grip.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Segments from "$lib/ui/Segments.svelte";
 
@@ -54,4 +55,5 @@
     ]}
     onchange={(density) => setPrefs({ density })}
   />
+  <Grip up {onclose} />
 </div>

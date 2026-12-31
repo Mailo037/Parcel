@@ -6,11 +6,14 @@
   import { notices } from "$lib/state/notices.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import { tip } from "$lib/state/tip.svelte";
+  import { pullsAway } from "$lib/ui/away";
   import Button from "$lib/ui/Button.svelte";
+  import Grip from "$lib/ui/Grip.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Sheet from "$lib/ui/Sheet.svelte";
 
   let el: HTMLElement;
+  let toast: HTMLElement;
   const GAP = 8;
   let left = $state(0);
   let top = $state(0);
@@ -59,6 +62,7 @@
   onpointerdown={aim}
   onkeydown={arrows}
 >
+  {#if screen.phone}<Grip onclose={() => menu.close()} />{/if}
   {#if menu.head}
     <p class="about">
       <b dir="auto">{menu.head[0]}</b>{#if menu.head[1]}<span dir="ltr">{menu.head[1]}</span>{/if}
@@ -102,7 +106,19 @@
   </footer>
 </Sheet>
 
-<div class="toast" role="status" data-open={notices.toastOpen}>
+<div
+  class="toast"
+  role="status"
+  data-open={notices.toastOpen}
+  bind:this={toast}
+  {@attach pullsAway({
+    axis: "x",
+    sides: [-1, 1],
+    at: (way) => `translate(calc(-50% + ${way}), 0)`,
+    fades: () => toast,
+    close: () => notices.close(),
+  })}
+>
   <span>{notices.toast.text}</span>
   <button data-show={notices.toast.undo !== null} tabindex={notices.toastOpen ? 0 : -1} onclick={() => notices.undo()}>
     {t("common.undo")}

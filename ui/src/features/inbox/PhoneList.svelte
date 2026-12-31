@@ -8,6 +8,7 @@
   import { prefs } from "$lib/state/prefs.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Initials from "$lib/ui/Initials.svelte";
+  import PullRefresh from "$lib/ui/PullRefresh.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
   import Swipe from "$lib/ui/Swipe.svelte";
   import { box } from "./box.svelte";
@@ -21,6 +22,7 @@
   const groups = $derived(grouped(box.rows));
 </script>
 
+<PullRefresh busy={box.refreshing} act={() => box.refresh()} />
 <div class="scroll prows" data-out={!box.ready} {@attach fadeEdges}>
   <MailboxNote />
   {#each groups as group (group.label)}

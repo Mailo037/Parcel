@@ -11,8 +11,6 @@
     act: () => unknown;
   }
 
-  /** Before this, a finger may still want to scroll. */
-  const START = 10;
   /** So far a row has to come, as a part of its width, and never further than this. */
   const PART = 0.3;
   const FARTHEST = 128;
@@ -25,6 +23,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { menu } from "$lib/state/menu.svelte";
+  import { drags, give } from "./drag";
   import Icon from "./Icon.svelte";
 
   interface Props {
@@ -33,7 +32,7 @@
     right?: SwipeAction;
     children: Snippet;
   }
-  /** A row that can be pulled aside with a finger. What appears behind it says what will happen, and gets its colour once it will. */
+  /** A row that can be pulled aside with a finger or the mouse. What appears behind it says what will happen, and gets its colour once it will. */
   let { left, right, children }: Props = $props();
 
   let el: HTMLElement;
@@ -41,9 +40,6 @@
   let moving = $state(false);
   let busy = $state(false);
   let far = $state(FARTHEST);
-  let finger: number | undefined;
-  let from = { x: 0, y: 0 };
-  let pulled = false;
   /** Most rows are never pulled. They do without the part behind them. */
   let used = $state(false);
 
@@ -52,39 +48,27 @@
   const action = $derived(side === "left" ? left : right);
   const armed = $derived(busy || (moving && action !== undefined && Math.abs(x) >= far));
 
-  function down(event: PointerEvent) {
-    pulled = false;
-    if (busy || !event.isPrimary || event.pointerType === "mouse" || (!left && !right)) return;
-    finger = event.pointerId;
-    from = { x: event.clientX, y: event.clientY };
-    far = Math.min(FARTHEST, el.offsetWidth * PART);
-  }
+  const drag = drags({
+    axis: "x",
+    // A long press has opened the menu, or there is nothing to pull at.
+    may: () => !busy && !menu.open && (left !== undefined || right !== undefined),
+    move(way) {
+      const before = armed;
+      if (!moving) far = Math.min(FARTHEST, el.offsetWidth * PART);
+      moving = used = true;
+      if (way !== 0) side = way < 0 ? "left" : "right";
+      x = action ? way : give(way, DEAD);
+      if (armed && !before) navigator.vibrate?.(8);
+    },
+    end(_way, _speed, lost) {
+      const now = armed && !lost ? action : undefined;
+      moving = false;
+      if (now) void go(now);
+      else x = 0;
+    },
+  });
 
-  function move(event: PointerEvent) {
-    if (event.pointerId !== finger) return;
-    const way = event.clientX - from.x;
-    if (!moving) {
-      const down = Math.abs(event.clientY - from.y);
-      // A long press has opened the menu, or the finger wants to scroll. A quick one is far away with its first step.
-      if (menu.open || (down > START && down >= Math.abs(way))) finger = undefined;
-      if (finger === undefined || Math.abs(way) < START || Math.abs(way) <= down) return;
-      moving = pulled = used = true;
-    }
-    const before = armed;
-    if (way !== 0) side = way < 0 ? "left" : "right";
-    x = action ? way - Math.sign(way) * START : Math.sign(way) * DEAD * (1 - DEAD / (DEAD + Math.abs(way)));
-    if (armed && !before) navigator.vibrate?.(8);
-  }
-
-  async function up(event: PointerEvent) {
-    if (event.pointerId !== finger) return;
-    finger = undefined;
-    const now = event.type === "pointerup" && armed ? action : undefined;
-    moving = false;
-    if (!now) {
-      x = 0;
-      return;
-    }
+  async function go(now: SwipeAction) {
     if (!now.leaves) {
       x = 0;
       now.act();
@@ -101,29 +85,9 @@
       x = 0;
     }
   }
-
-  /** The finger that lets go of a row does not open it. A click without a pointer comes from a keyboard. */
-  function click(event: MouseEvent) {
-    if (!pulled || event.detail === 0) return;
-    pulled = false;
-    event.preventDefault();
-    event.stopPropagation();
-  }
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-<div
-  class="swipe"
-  bind:this={el}
-  data-moving={moving}
-  data-away={x !== 0}
-  data-gone={busy}
-  onpointerdown={down}
-  onpointermove={move}
-  onpointerup={up}
-  onpointercancel={up}
-  onclickcapture={click}
->
+<div class="swipe" bind:this={el} data-moving={moving} data-away={x !== 0} data-gone={busy} {@attach drag}>
   {#if used && action}
     <div class="under" data-side={side} data-tone={action.tone} data-on={armed} aria-hidden="true">
       <Icon name={action.icon} /><span dir="auto">{action.text}</span>
