@@ -12,8 +12,6 @@ export interface Look {
   dark: boolean;
   /** The person asked for the pictures from the web. */
   pictures: boolean;
-  /** Text size in pixels, for mail that does not set its own. */
-  size: number;
 }
 
 // The frame has its own document and cannot see the tokens. The same values as --ink and --accent.
@@ -94,7 +92,7 @@ export const withPictures = (html: string): string =>
  * The document of the frame. `html` was cleaned by the engine and goes in as it is.
  * The policy stands first, because it only counts for what comes after it.
  */
-export function buildDoc(html: string, { paper, dark, pictures, size }: Look): string {
+export function buildDoc(html: string, { paper, dark, pictures }: Look): string {
   const policy = [
     "default-src 'none'",
     `img-src data:${pictures ? " https:" : ""}`,
@@ -109,7 +107,8 @@ export function buildDoc(html: string, { paper, dark, pictures, size }: Look): s
     // Heights that depend on the frame would let it grow forever.
     "html,body{height:auto!important;min-height:0!important;max-height:none!important}",
     "html{overflow-x:auto;overflow-y:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}",
-    `body{margin:0;display:flow-root;overflow-wrap:anywhere;font:${size}px/1.6 "Segoe UI",system-ui,sans-serif;color:${INK[tone]}}`,
+    // HtmlFrame sets the size, for mail that does not set its own. It changes with the view, and the mail does not load again for that.
+    `body{margin:0;display:flow-root;overflow-wrap:anywhere;font:var(--size,16px)/1.6 "Segoe UI",system-ui,sans-serif;color:${INK[tone]}}`,
     `:root{color-scheme:${tone}}a{color:${LINK[tone]}}`,
     // Nothing is drawn before HtmlFrame went through the mail. Otherwise the browser would begin with texts that are not cut yet.
     "html:not([data-seen])>body{display:none}",

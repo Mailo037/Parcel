@@ -60,8 +60,8 @@ export function mailMenu(mail: MailRow | Mail): MenuGroups {
               : []),
           ]
         : []),
+      ...turnAround(mail),
     ],
-    turnAround(mail),
     [{ text: t("common.delete"), icon: "bin", danger: true, act: () => box.remove(mail) }],
   ];
 }

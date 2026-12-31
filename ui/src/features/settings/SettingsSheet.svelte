@@ -1,81 +1,88 @@
 <script lang="ts">
+  import { settingsPages } from "$features";
+  import type { SettingsPage } from "$lib/feature";
   import { t } from "$lib/i18n";
-  import { layers } from "$lib/state/layers.svelte";
   import { screen } from "$lib/state/screen.svelte";
+  import { settings, type InnerPage } from "$lib/state/settings.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
-  import { greet } from "$lib/ui/motion/live";
   import { fadeEdges } from "$lib/ui/scroll";
   import Sheet from "$lib/ui/Sheet.svelte";
-  import LanguageSheet from "./LanguageSheet.svelte";
-  import SettingsBody from "./SettingsBody.svelte";
-  import { settingsSheet } from "./sheet.svelte";
+  import PhonePage from "./PhonePage.svelte";
 
-  const PARTS = [
-    { id: "general", name: "settings.general" },
-    { id: "mailboxes", name: "settings.mailboxes" },
-  ] as const;
+  const pages = $derived(settingsPages.filter((page) => !page.hidden?.()));
+  const page = $derived(pages.find(({ id }) => id === settings.page));
 
-  let box: HTMLElement | undefined = $state();
-  let page: HTMLElement | undefined = $state();
-  /** More than one screenful. Then the parts are listed on the side. */
-  let tall = $state(false);
-  let current = $state<string>(PARTS[0].id);
-
-  const close = () => (settingsSheet.open = false);
-  const part = (id: string) => box?.querySelector<HTMLElement>(`[data-part="${id}"]`);
-
-  $effect(() => {
-    if (!box) return;
-    const size = new ResizeObserver(() => (tall = box!.scrollHeight > box!.clientHeight + 1));
-    size.observe(box);
-    for (const child of box.children) size.observe(child);
-    return () => size.disconnect();
-  });
-  $effect(() => {
-    if (!settingsSheet.open || !screen.phone || !page) return;
-    greet(page);
-    return layers.push(close, page);
-  });
-
-  /** Marks the part that is on top. At the very end it is the last one, however short it is. */
-  function follow() {
-    if (!box) return;
-    const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
-    current = (end ? PARTS.at(-1) : PARTS.findLast(({ id }) => part(id)!.offsetTop <= box!.scrollTop + 48))?.id ?? PARTS[0].id;
+  /** What slides out on the phone keeps its content until it is out of sight. */
+  function kept<T>(read: () => T | null | undefined): () => T | undefined {
+    let last: T | undefined;
+    const value = $derived((last = read() ?? last));
+    return () => value;
   }
+  const lastPage = kept<SettingsPage>(() => page);
+  const lastInner = kept<InnerPage>(() => settings.inner);
 
-  function show(id: string) {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box?.scrollTo({ top: part(id)!.offsetTop, behavior: calm ? "auto" : "smooth" });
-  }
+  let title: HTMLElement | undefined = $state();
+  /** The button with the keyboard can be gone together with its page. Then the title takes over. */
+  $effect(() => {
+    void settings.inner;
+    if (settings.open && !screen.phone && document.activeElement === document.body) title?.focus();
+  });
 </script>
 
+{#snippet body(shown: SettingsPage | InnerPage)}
+  {#key settings.visit}
+    <div class={["setbody", "own" in shown && shown.own ? "own" : "scroll"]} {@attach "own" in shown && shown.own ? undefined : fadeEdges}>
+      <shown.Body />
+    </div>
+  {/key}
+{/snippet}
+
 {#if screen.phone}
-  <section class="pg pset" bind:this={page} aria-label={t("settings.title")} data-open={settingsSheet.open} inert={!settingsSheet.open}>
-    <header class="phd slim">
-      <IconButton look="pib" icon="back" label={t("common.back")} onclick={close} />
-      <h1>{t("settings.title")}</h1>
-    </header>
-    <main class="sheetbox"><div class="scroll setbody" {@attach fadeEdges}><SettingsBody /></div></main>
-  </section>
+  <PhonePage open={settings.open && settings.entry === 0} covered={settings.page !== null} name={t("settings.title")}>
+    <div class="scroll setbody setlist" {@attach fadeEdges}>
+      {#each pages as entry (entry.id)}
+        <button class="boxrow" onclick={() => settings.show(entry.id)}>
+          <span class="pst"><Icon name={entry.icon} /></span>
+          <span>
+            <b>{t(entry.name)}</b>{#if entry.value?.()}<em>{entry.value()}</em>{/if}
+          </span>
+          <Icon name="right" />
+        </button>
+      {/each}
+    </div>
+  </PhonePage>
+  <PhonePage
+    open={settings.open && settings.entry <= 1 && settings.page !== null}
+    covered={settings.inner !== null}
+    name={lastPage() ? t(lastPage()!.name) : ""}
+  >
+    {#if lastPage()}{@render body(lastPage()!)}{/if}
+  </PhonePage>
+  <PhonePage open={settings.open && settings.inner !== null} name={lastInner() ? t(lastInner()!.name) : ""}>
+    {#if lastInner()}{@render body(lastInner()!)}{/if}
+  </PhonePage>
 {:else}
-  <Sheet open={settingsSheet.open} label={t("settings.title")} look={tall ? "settings tall" : "settings"} onclose={close}>
-    <header>
-      <h2 tabindex="-1" data-autofocus>{t("settings.title")}</h2>
-      <IconButton icon="x" label={t("common.close")} onclick={close} />
-    </header>
-    <div class="setcols">
-      {#if tall}
-        <nav aria-label={t("settings.title")}>
-          {#each PARTS as { id, name } (id)}
-            <button class="mi" data-on={current === id} aria-current={current === id || undefined} onclick={() => show(id)}>
-              <span>{t(name)}</span>
-            </button>
-          {/each}
-        </nav>
-      {/if}
-      <div class="scroll setbody" bind:this={box} onscroll={follow} {@attach fadeEdges}><SettingsBody /></div>
+  {const current = $derived(page ?? pages[0]!)}
+  <Sheet open={settings.open} label={t("settings.title")} look="settings" onclose={() => settings.close()}>
+    <nav class="scroll" aria-label={t("settings.title")} {@attach fadeEdges}>
+      <h2>{t("settings.title")}</h2>
+      {#each pages as entry (entry.id)}
+        {const on = $derived(entry.id === current.id)}
+        <button class="mi" data-on={on} aria-current={on ? "page" : undefined} onclick={() => settings.show(entry.id)}>
+          <Icon name={entry.icon} /><span>{t(entry.name)}</span>
+        </button>
+      {/each}
+    </nav>
+    <div class="setpage">
+      <header>
+        {#if settings.inner}
+          <IconButton icon="back" label={t("common.back")} onclick={() => settings.show(settings.page)} />
+        {/if}
+        <h2 bind:this={title} tabindex="-1" data-autofocus>{t((settings.inner ?? current).name)}</h2>
+        <IconButton icon="x" label={t("common.close")} onclick={() => settings.close()} />
+      </header>
+      {#key settings.inner ?? current}{@render body(settings.inner ?? current)}{/key}
     </div>
   </Sheet>
 {/if}
-<LanguageSheet />
