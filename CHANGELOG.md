@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 - 2026-12-31
 
 - Files that came with a mail open inside Parcel too: a tap on a picture or a text file shows it, with zoom and a button to save it, and pictures show a small preview in their tile. Other files are saved as before. The menu of a file offers to show it.
 - On the website, attached pictures now show in the viewer and as previews. Its security rules had kept them out in 0.2.1.
