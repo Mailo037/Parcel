@@ -46,7 +46,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - What can be moved follows the finger without any delay. Something happens only when the finger lets go: after a flick, or about a third of the way. Otherwise it goes back.
 - Menus, sheets and the folders have a bar at their edge and are pulled back to it: menus and sheets down, the folders up. Whole pages, such as an open mail, go back with their arrow. The dark ground gets lighter on the way. The finger may take hold anywhere, as long as nothing scrolls there. A question has no bar, because it wants an answer.
 - The mark in the tab bar can be dragged from tab to tab. The tab below it lights up and the phone ticks. It opens when the finger lets go.
-- The name of the folder on the phone is a wheel. Up brings the next folder, down the one before, in the order of the folder list. A quick swipe is always one folder, and whoever stays on it goes on through all of them. The names beside it show a little, the line below already says what is in the folder, and it opens when the finger lets go.
+- The name of the folder on the phone is a wheel. Up brings the next folder, down the one before, in the order of the folder list, and after the last one comes the first again. A quick swipe is always one folder, and whoever stays on it goes on through all of them. The names beside it show a little, the line below already says what is in the folder, and it opens when the finger lets go.
 - Pulling a list down at its start looks for new mail. On the desktop a button in the head of the list does that.
 - A message at the bottom and the card with a code can be pushed away to either side.
 - A side where nothing is gives way a little, less and less.

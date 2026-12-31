@@ -67,7 +67,7 @@ it("turns through the folders with the finger, and opens the one in the middle",
   expect(title.querySelector(".wheel")).toBeNull();
   expect(name()).toBe("Drafts");
 
-  turn(300, 100);
+  turn(16 + 72, 100);
   expect(place.folder).toBe("inbox");
   expect(place.way).toBe(-1);
 });
@@ -81,10 +81,22 @@ it("goes one folder on with a quick swipe, however short or long it is", () => {
   expect(place.folder).toBe("starred");
 });
 
-it("stays where it is after a little way, over the end, or when the finger is taken away", () => {
-  turn(-18, 100);
+it("goes around: the last folder comes before the first", () => {
+  turn(60, 10);
+  expect(place.folder).toBe("bin");
+  expect(place.way).toBe(-1);
+  turn(-60, 10);
   expect(place.folder).toBe("inbox");
-  turn(200, 100);
+  expect(place.way).toBe(1);
+  // Once around and no further, however far the finger goes.
+  turn(2000, 200, false);
+  expect(aimed()).toBe("Starred");
+  send("pointerup", 2000, 200);
+  expect(place.folder).toBe("starred");
+});
+
+it("stays where it is after a little way, or when the finger is taken away", () => {
+  turn(-18, 100);
   expect(place.folder).toBe("inbox");
   turn(-88, 100, false);
   send("pointercancel", -88, 10);

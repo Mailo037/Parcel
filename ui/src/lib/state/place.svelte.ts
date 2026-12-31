@@ -51,11 +51,15 @@ class Place {
     if (from !== to) this.way = Math.sign(order.indexOf(to) - order.indexOf(from)) as -1 | 0 | 1;
   }
 
-  /** `axis` is the one along which the finger or the eye came: folders stand beside each other in the tab bar, below each other in lists. */
-  go(folder: string, axis: "x" | "y" = "x"): void {
+  /**
+   * `axis` is the one along which the finger or the eye came: folders stand beside each other in the tab bar, below each
+   * other in lists. `way` is only needed where the order does not say it, such as from the last folder on to the first.
+   */
+  go(folder: string, axis: "x" | "y" = "x", way?: 1 | -1): void {
     this.axis = axis;
     this.folder = folder;
     this.page = "mail";
+    if (way) this.way = way;
   }
 
   only(account: string | null): void {
