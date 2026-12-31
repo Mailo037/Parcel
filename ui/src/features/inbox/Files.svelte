@@ -21,7 +21,19 @@
       // What Parcel can show itself can be looked at from the message as well.
       else if (sightOf(one.mime, one.name) && !viewer.open)
         notices.offer(t("files.saved", { name: one.name }), t("files.view"), () => view(one));
+      else if (opens(one)) notices.offer(t("files.saved", { name: one.name }), t("files.open"), () => void openOutside(one));
       else notices.say(t("files.saved", { name: one.name }));
+    } catch (error) {
+      notices.fail(error);
+    }
+  }
+
+  /** A PDF opens in the app of the system for it. Nothing else does: a program from a stranger must not be one tap away. */
+  const opens = (file: MailFile): boolean => Boolean(host().openFile) && (file.mime === "application/pdf" || /\.pdf$/i.test(file.name));
+
+  async function openOutside(file: MailFile) {
+    try {
+      await host().openFile?.(mail.id, file);
     } catch (error) {
       notices.fail(error);
     }
@@ -52,6 +64,7 @@
     {@attach holds(() => [
       [
         ...(sight ? [{ text: t("files.view"), icon: "show" as const, act: () => open(file) }] : []),
+        ...(opens(file) ? [{ text: t("files.open"), icon: "show" as const, act: () => void openOutside(file) }] : []),
         { text: t("common.save"), icon: "download", act: () => save([file]) },
         ...(mail.files.length > 1
           ? [{ text: t("files.save_all", { n: mail.files.length }), icon: "archive" as const, act: () => save(mail.files) }]

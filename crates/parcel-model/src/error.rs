@@ -43,6 +43,8 @@ pub enum ErrorCode {
     AlreadyConnected,
     /// This works only on another platform, for example Bridge on a phone.
     Unsupported,
+    /// No app on this device opens this kind of file.
+    NoApp,
     /// The mail has no recipient.
     RecipientMissing,
     /// An address of the mail cannot be read.

@@ -393,6 +393,22 @@ pub async fn save(app: &AppHandle, file: FileContent) -> ApiResult<()> {
     result
 }
 
+/// Opens a PDF in the app of Android for it. The file lies in the cache, where the FileProvider of Parcel lends it
+/// to that app for reading. Each one gets a folder of its own, so that two files of the same name both open.
+pub async fn open(app: &AppHandle, folder: &Path, name: &str, bytes: &[u8]) -> ApiResult<()> {
+    static NUMBER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let folder = folder.join(NUMBER.fetch_add(1, std::sync::atomic::Ordering::Relaxed).to_string());
+    tokio::fs::create_dir_all(&folder).await.map_err(ApiError::storage)?;
+    let path = folder.join(name);
+    tokio::fs::write(&path, bytes).await.map_err(ApiError::storage)?;
+    let phone = app.state::<Phone>().inner().clone();
+    let answer = phone.0.run_mobile_plugin_async::<Value>("open", json!({ "path": path })).await;
+    answer.map(drop).map_err(|error| {
+        let code = if error.to_string().contains("no_app") { ErrorCode::NoApp } else { ErrorCode::Storage };
+        ApiError::with(code, error)
+    })
+}
+
 /// Hands a new version of Parcel to the installer of Android, which asks the person. Answers false when Android
 /// first showed the page where Parcel may be allowed to install apps.
 pub async fn install(app: &AppHandle, file: &Path) -> ApiResult<bool> {

@@ -16,7 +16,7 @@ mod window;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use parcel_core::model::{ApiError, ApiResult, Call};
+use parcel_core::model::{ApiError, ApiResult, Call, ErrorCode};
 use parcel_core::{Config, Engine, FileContent, Platform};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::broadcast::error::RecvError;
@@ -43,6 +43,30 @@ async fn save_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<()> {
 #[tauri::command]
 async fn read_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<tauri::ipc::Response> {
     Ok(tauri::ipc::Response::new(engine(&app)?.file(mail, part).await?.bytes))
+}
+
+/// Opens a PDF of a mail in the app of the system for it. Only PDFs: a file from a stranger that the system
+/// runs, such as a program or a script, must never be one tap away.
+#[tauri::command]
+async fn open_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<()> {
+    let file = engine(&app)?.file(mail, part).await?;
+    if !file.bytes.starts_with(b"%PDF-") {
+        return Err(ApiError::with(ErrorCode::Unsupported, "only PDFs open in another app"));
+    }
+    // The ending decides which app opens it, so it is always the one of a PDF.
+    let name = files::clean(&file.name);
+    let name = if name.to_lowercase().ends_with(".pdf") { name } else { format!("{name}.pdf") };
+    let folder = app.path().app_cache_dir().map_err(ApiError::storage)?.join("opened");
+    #[cfg(target_os = "android")]
+    return android::open(&app, &folder, &name, &file.bytes).await;
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        let bytes = file.bytes;
+        let saved = tauri::async_runtime::spawn_blocking(move || files::save(&folder, &name, &bytes)).await;
+        let path = saved.map_err(ApiError::internal)?.map_err(ApiError::storage)?;
+        app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|error| ApiError::with(ErrorCode::NoApp, error))
+    }
 }
 
 /// Saves what the interface holds in the downloads folder, such as a file of a mail that is still being written.
@@ -155,6 +179,7 @@ pub fn run() {
             call,
             save_file,
             read_file,
+            open_file,
             save_data,
             update::install_update,
             window::drawn

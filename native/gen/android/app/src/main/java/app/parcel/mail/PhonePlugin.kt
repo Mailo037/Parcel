@@ -3,6 +3,7 @@ package app.parcel.mail
 import android.Manifest
 import android.app.Activity
 import android.app.UiModeManager
+import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,6 +17,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import app.tauri.annotation.Command
@@ -272,6 +274,28 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
       } catch (error: Exception) {
         invoke.reject(error.message ?: error.javaClass.simpleName)
       }
+    }
+  }
+
+  /**
+   * Opens a PDF from the cache in the app that Android has for PDFs. That app may only read this one file.
+   * Without such an app the answer is "no_app", which the engine turns into its own error.
+   */
+  @Command
+  fun open(invoke: Invoke) {
+    val file = File(invoke.getArgs().getString("path"))
+    try {
+      val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
+      val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "application/pdf")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+      activity.startActivity(intent)
+      invoke.resolve()
+    } catch (error: ActivityNotFoundException) {
+      invoke.reject("no_app")
+    } catch (error: Exception) {
+      invoke.reject(error.message ?: error.javaClass.simpleName)
     }
   }
 

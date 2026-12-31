@@ -46,6 +46,7 @@ export async function demoBridge(): Promise<Bridge> {
     },
     saveFile: () => wait(200),
     saveData: () => wait(200),
+    openFile: platform === "windows" || platform === "android" ? () => wait(200) : undefined,
     // The demo keeps no content, so every picture is the same landscape.
     readFile: (_, file) =>
       wait(150).then(() =>
