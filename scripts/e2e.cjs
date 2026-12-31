@@ -238,7 +238,7 @@ async function run() {
   const settings = page.getByRole("dialog", { name: "Settings" });
   const sizes = new Set();
   const measure = async () => {
-    await pause(300);
+    await settle();
     const { width, height } = await settings.boundingBox();
     sizes.add(`${width} x ${height}`);
   };
