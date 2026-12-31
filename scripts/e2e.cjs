@@ -18,6 +18,9 @@ const pictures = process.argv[2] ?? path.join(root, "shots", "e2e");
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "parcel-e2e-"));
 const end = [];
 
+/** The open mail. The one before it is still there for a moment, on its way out. */
+const MAIL = ".letter:not([inert])";
+
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(what, test, seconds = 20) {
   for (const limit = Date.now() + seconds * 1000; Date.now() < limit; await pause(100)) if (await test()) return;
@@ -114,6 +117,12 @@ async function run() {
     await page.keyboard.type(text);
     if ((await field.inputValue()) !== text) throw new Error(`typed ${text}, but the field has ${await field.inputValue()}`);
   };
+  /** The robot is quicker than any person. It waits here until everything that moves has arrived. */
+  const settle = () =>
+    page.evaluate(() => {
+      const ends = document.getAnimations().filter((one) => Number.isFinite(one.effect?.getComputedTiming().endTime));
+      return Promise.allSettled(ends.map((one) => one.finished)).then(() => {});
+    });
   // Two mailboxes on a server that Parcel cannot find by itself.
   const connect = async (address, first) => {
     if (first) await page.locator(".stage, main").getByRole("button", { name: "Add mailbox" }).first().click();
@@ -123,6 +132,7 @@ async function run() {
     await write(sheet.getByLabel("Address", { exact: true }), address);
     await write(sheet.getByLabel("Password", { exact: true }), PASSWORD);
     await sheet.getByRole("button", { name: "Server settings" }).click();
+    await settle();
     for (const [index, port] of [mail.port, 465].entries()) {
       await write(sheet.getByLabel("Server", { exact: true }).nth(index), "127.0.0.1");
       await write(sheet.getByLabel("Port", { exact: true }).nth(index), String(port));
@@ -172,8 +182,8 @@ async function run() {
 
   // HTML mail stays in its box and asks nobody.
   await row("Neue Bücher").click();
-  await page.frameLocator(".mailframe").locator("h1, h2").first().waitFor();
-  await page.getByText("Pictures from the web are not loaded").waitFor();
+  await page.locator(MAIL).frameLocator(".mailframe").locator("h1, h2").first().waitFor();
+  await page.locator(MAIL).getByText("Pictures from the web are not loaded").waitFor();
   await picture("5-newsletter");
   equal(outside, [], "nothing was loaded from other servers");
 

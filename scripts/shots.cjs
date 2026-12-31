@@ -20,7 +20,7 @@ const wait = (ms) => (page) => page.waitForTimeout(ms);
 const row = (n) => (page) => page.locator(".row, .prow").nth(n).click();
 /** Opens the mail with these words in its subject. */
 const mail = (words) => (page) => page.locator(".row, .prow").filter({ hasText: words }).first().click();
-const inFrame = (what) => (page) => page.frameLocator(".mailframe").locator(what).first().click();
+const inFrame = (what) => (page) => page.frameLocator(".mailframe:not([inert] .mailframe)").locator(what).first().click();
 const bottom = (what) => (page) => page.locator(what).evaluate((box) => (box.scrollTop = box.scrollHeight));
 
 const add = (page) => page.locator(".navs .nav").last().click();
