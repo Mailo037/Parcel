@@ -37,12 +37,9 @@
   opacity: 0;
   transition-delay: 160ms;
 }
-/* The list is longer than its box, so there is no edge. */
 .rows > .spot {
-  left: var(--ml); /* allowed: a script measures from the left */
-  top: var(--mt);
-  width: calc(var(--mr) - var(--ml));
-  height: calc(var(--mb) - var(--mt));
+  /* A new mail makes room above it, and the list must hold on to a row then, not to the mark. */
+  overflow-anchor: none;
   background: var(--raise);
   border-radius: calc(var(--radius) - 8px);
 }
@@ -316,10 +313,14 @@
   height: var(--row);
   padding: 11px var(--s2);
   border-radius: var(--radius);
-  content-visibility: auto;
   user-select: none;
   -webkit-touch-callout: none;
   transition: background var(--fast) var(--ease);
+}
+/* The browser leaves out rows that are out of sight. It would remember their old height, so they have one of their own. */
+.prows .swipe {
+  height: var(--row);
+  content-visibility: auto;
 }
 .prow:active {
   background: var(--raise);

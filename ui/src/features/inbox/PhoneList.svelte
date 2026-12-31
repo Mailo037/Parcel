@@ -23,6 +23,9 @@
   const groups = $derived(grouped(box.rows));
   /** The folders stand beside each other in the tab bar, so their lists do too, but not when the title is turned. */
   let far = $state(0);
+  $effect(() => {
+    if (box.ready) place.unseen = false;
+  });
   const way = () => (box.turn.way === 0 ? { y: 0.5 } : { [place.axis]: box.turn.way });
 </script>
 

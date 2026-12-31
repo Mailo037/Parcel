@@ -6,7 +6,7 @@
   import { place } from "$lib/state/place.svelte";
   import { drags, FLICK, give } from "$lib/ui/drag";
   import Icon from "$lib/ui/Icon.svelte";
-  import { puts } from "$lib/ui/marks.svelte";
+  import { type Going, puts } from "$lib/ui/marks.svelte";
 
   /** `covered` while an open mail lies over the bar. `away` while another bar has its place. */
   let { covered = false, away = false }: { covered?: boolean; away?: boolean } = $props();
@@ -31,14 +31,17 @@
       dock.removeAttribute("data-lit");
       return;
     }
-    put(on.offsetLeft, on.offsetWidth);
-    if (!dock.hasAttribute("data-lit")) {
-      void dock.offsetWidth;
-      dock.setAttribute("data-lit", "");
-    }
+    // From nowhere there is no way to show.
+    put(on.offsetLeft, on.offsetWidth, dock.hasAttribute("data-lit") ? "swings" : "jumps");
+    dock.setAttribute("data-lit", "");
   }
 
-  const put = (x: number, width: number) => puts(mark, { left: x, right: x + width, top: 0, bottom: 0 });
+  /** The mark is as high as the bar, only its left and right edge move. */
+  function put(x: number, width: number, how: Going) {
+    const all = [...dock.querySelectorAll("button")].map((tab) => [tab.offsetLeft, tab.offsetLeft + tab.offsetWidth] as const);
+    const walls = { left: Math.min(...all.map(([left]) => left)), right: Math.max(...all.map(([, right]) => right)), top: 0, bottom: 0 };
+    puts(mark, { left: x, right: x + width, top: 0, bottom: 0 }, how, walls);
+  }
 
   /** At the ends the mark gives way by this much, and gets narrower. */
   const SQUEEZE = 20;
@@ -61,7 +64,7 @@
     const part = (at - a.mid) / (b.mid - a.mid);
     const width = a.width + (b.width - a.width) * part;
     const over = give(to - at, SQUEEZE);
-    put(at - width / 2 + Math.max(0, over), width - Math.abs(over));
+    put(at - width / 2 + Math.max(0, over), width - Math.abs(over), dock.dataset.drag === "catch" ? "follows" : "jumps");
     const now = (part < 0.5 ? a : b).index;
     if (aimed !== null && aimed !== now) navigator.vibrate?.(8);
     aimed = now;

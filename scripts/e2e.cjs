@@ -129,6 +129,7 @@ async function run() {
     else await page.locator(".navs").getByRole("button", { name: "Add mailbox" }).click();
     const sheet = page.locator(".conn[data-open=true]");
     await sheet.getByRole("button", { name: "Other mailbox" }).click();
+    await settle();
     await write(sheet.getByLabel("Address", { exact: true }), address);
     await write(sheet.getByLabel("Password", { exact: true }), PASSWORD);
     await sheet.getByRole("button", { name: "Server settings" }).click();

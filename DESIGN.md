@@ -63,8 +63,8 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
   | `bounce` | 580 ms | about 16 %    | small things: marks, menus, switches, messages. It is there after 0.2 s |
 
 - The direction says where something lies. Starred stands to the right of the inbox in the tab bar and below it in the folders, so its mail comes from there, and the inbox comes back from the other side. A mail further down comes from below.
-- The old goes first, in 110 ms and out of the way, so that nobody has to read two things at once. The new comes in one row after the other, 18 ms apart, for the first 12 rows. The list can be used from the first moment.
-- The mark on the current folder, tab, mailbox or choice is one thing that moves. Its front edge is faster than its back edge, so it stretches on the way. It is squeezed at the wall of its box and never leaves it.
+- The old goes first, in 110 ms and out of the way, so that nobody has to read two things at once. The new comes in one row after the other, 10 ms apart, for the first 12 rows, so that the sheet is never empty. The list can be used from the first moment.
+- The mark on the current folder, tab, mailbox or choice is one thing that moves. Its front edge is faster than its back edge, so it stretches on the way. It is squeezed at the ends of its row and never leaves it. It goes on smoothly while a slow phone builds the new list, because only its picture moves (`puts` in `marks.svelte`).
 - A list closes its gap with a swing when a mail leaves, and up to three new mails unfold in it. When more come at once, they are simply there.
 - What swings over its goal needs something behind its edge: sheets go on below the edge of the screen.
 - A row leaves without holding anybody up: the next one is chosen at once, also when several go one after the other.

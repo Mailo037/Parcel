@@ -232,6 +232,44 @@ it("keeps up when more changes than a slow line can answer", async () => {
   expect(lists.length).toBeLessThan(8);
 });
 
+it("shows the last place even when mail changes while somebody goes from one to the next", async () => {
+  /** The next answer waits until its gate is open. */
+  const gate = () => {
+    let open!: () => void;
+    wait = new Promise((done) => (open = done));
+    return open;
+  };
+  const archive = gate();
+  place.go("archive");
+  const first = box.load();
+  const again = box.reload();
+  const inbox = gate();
+  place.go("inbox");
+  const second = box.load();
+  archive();
+  await first;
+  wait = undefined;
+  inbox();
+  await Promise.all([second, again]);
+  expect(box.ready).toBe(true);
+  expect(ids()[0]).toBe(700);
+
+  // The same while older mail is on its way.
+  const older = gate();
+  const more = box.more();
+  await Promise.resolve();
+  const later = box.reload();
+  const last = gate();
+  place.go("archive");
+  const third = box.load();
+  older();
+  await more;
+  wait = undefined;
+  last();
+  await Promise.all([third, later]);
+  expect(box.ready).toBe(true);
+});
+
 it("says what went wrong only once", async () => {
   const say = vi.spyOn(notices, "fail");
   broken = true;

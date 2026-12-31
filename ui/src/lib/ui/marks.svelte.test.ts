@@ -1,6 +1,13 @@
 import { flushSync } from "svelte";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { lasts } from "./elastic";
 import { marked, puts } from "./marks.svelte";
+
+vi.hoisted(() => {
+  window.matchMedia ??= (() => ({ matches: false, addEventListener: () => {} })) as unknown as typeof window.matchMedia;
+  // The browser of the tests plays nothing.
+  Element.prototype.animate ??= (() => {}) as unknown as typeof Element.prototype.animate;
+});
 
 let resized: () => void;
 let end: (() => void)[] = [];
@@ -21,16 +28,55 @@ afterEach(() => {
 
 const edge = (mark: HTMLElement) => ["--ml", "--mr", "--mt", "--mb"].map((name) => mark.style.getPropertyValue(name));
 
-it("knows which edge goes ahead, and takes a calmer spring for a longer way", () => {
+/** What the browser was asked to play, and how much time has gone by since. */
+let films: { frames: string[]; takes: number; play: { currentTime: number; cancel: ReturnType<typeof vi.fn>; onfinish?: () => void } }[] =
+  [];
+beforeEach(() => {
+  films = [];
+  Element.prototype.animate = vi.fn((frames: Keyframe[], takes: number) => {
+    const play = { currentTime: 0, cancel: vi.fn() };
+    films.push({ frames: frames.map((frame) => String(frame.transform)), takes, play });
+    return play as unknown as Animation;
+  }) as unknown as typeof Element.prototype.animate;
+});
+/** Left and right edge in every picture of a film, for a mark that is `width` wide at its goal `left`. */
+const seen = ({ frames }: (typeof films)[number], left: number, width: number) =>
+  frames.map((frame) => {
+    const [x, , wide] = frame.match(/-?[\d.]+(e-?\d+)?/g)!.map(Number) as [number, number, number];
+    return [left + x, left + x + wide * width] as const;
+  });
+
+it("stretches on its way, and takes a calmer spring for a longer one", () => {
+  const mark = document.createElement("span");
+  puts(mark, { left: 0, right: 80, top: 0, bottom: 40 });
+  // From nowhere there is no way to show.
+  expect(films).toHaveLength(0);
+  puts(mark, { left: 100, right: 180, top: 0, bottom: 40 });
+  expect(edge(mark)).toEqual(["100px", "180px", "0px", "40px"]);
+  const way = seen(films[0]!, 100, 80);
+  expect(way[0]).toEqual([0, 80]);
+  expect(way.at(-1)![0]).toBeCloseTo(100, 0);
+  expect(way.at(-1)![1]).toBeCloseTo(180, 0);
+  expect(Math.max(...way.map(([left, right]) => right - left))).toBeGreaterThan(100);
+  puts(mark, { left: 100, right: 180, top: 300, bottom: 340 });
+  puts(mark, { left: 0, right: 80, top: -600, bottom: -560 });
+  expect(films.map(({ takes }) => takes)).toEqual([lasts("bounce") + 50, lasts("spring") + 50, lasts("glide") + 50]);
+});
+
+it("goes on from where it is when somebody is quicker", () => {
   const mark = document.createElement("span");
   puts(mark, { left: 0, right: 80, top: 0, bottom: 40 });
   puts(mark, { left: 100, right: 180, top: 0, bottom: 40 });
-  expect([mark.dataset.goes, mark.style.getPropertyValue("--by")]).toEqual(["on", "var(--bounce)"]);
-  expect(edge(mark)).toEqual(["100px", "180px", "0px", "40px"]);
-  puts(mark, { left: 100, right: 180, top: 300, bottom: 340 });
-  expect([mark.dataset.goes, mark.style.getPropertyValue("--by")]).toEqual(["on", "var(--spring)"]);
-  puts(mark, { left: 0, right: 80, top: -600, bottom: -560 });
-  expect([mark.dataset.goes, mark.style.getPropertyValue("--by")]).toEqual(["back", "var(--glide)"]);
+  films[0]!.play.currentTime = films[0]!.takes / 6;
+  puts(mark, { left: 0, right: 80, top: 0, bottom: 40 });
+  expect(films[0]!.play.cancel).toHaveBeenCalled();
+  const [left, right] = seen(films[1]!, 0, 80)[0]!;
+  expect(left).toBeGreaterThan(5);
+  expect(left).toBeLessThan(95);
+  expect(right).toBeGreaterThan(left + 80);
+  puts(mark, { left: 50, right: 90, top: 0, bottom: 40 }, "jumps");
+  expect(films[1]!.play.cancel).toHaveBeenCalled();
+  expect(films).toHaveLength(2);
 });
 
 it("glides to what is on, and is there at once when only the layout changes", () => {
@@ -46,12 +92,6 @@ it("glides to what is on, and is there at once when only the layout changes", ()
   vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (this: HTMLElement) {
     return start + buttons.indexOf(this) * wide;
   });
-  const steps: string[] = [];
-  const ends: Record<string, string | null> = {};
-  vi.spyOn(mark!.style, "setProperty").mockImplementation(function (this: CSSStyleDeclaration, name, value) {
-    if (name === "--ml") steps.push(`${mark!.dataset.still === "true" ? "at once" : "glides"} ${value}`);
-    if (name === "--from" || name === "--end") ends[name] = value;
-  });
 
   let on = $state(0);
   end.push(
@@ -60,20 +100,22 @@ it("glides to what is on, and is there at once when only the layout changes", ()
     }),
   );
   flushSync();
-  expect(steps).toEqual(["at once 0px"]);
+  expect([edge(mark!)[0], films.length]).toEqual(["0px", 0]);
   expect(mark!.dataset.show).toBe("true");
-  // It never swings over the ends of the row.
-  expect(ends).toEqual({ "--from": "0px", "--end": "100px" });
 
   buttons[0]!.dataset.on = "false";
   buttons[1]!.dataset.on = "true";
   on = 1;
   flushSync();
+  expect([edge(mark!)[0], films.length]).toEqual(["50px", 1]);
+  // It never swings over the ends of the row.
+  const way = seen(films[0]!, 50, 50);
+  expect(Math.max(...way.map(([, right]) => right))).toBeCloseTo(100);
   start = 10;
   resized();
   // Nothing has changed.
   resized();
-  expect(steps).toEqual(["at once 0px", "glides 50px", "at once 60px"]);
+  expect([edge(mark!)[0], films.length]).toEqual(["60px", 1]);
 
   // The box is hidden. When it comes back, the mark is simply there.
   wide = 0;
@@ -84,5 +126,5 @@ it("glides to what is on, and is there at once when only the layout changes", ()
   buttons[0]!.dataset.on = "true";
   on = 0;
   flushSync();
-  expect(steps.at(-1)).toBe("at once 10px");
+  expect([edge(mark!)[0], films.length]).toEqual(["10px", 1]);
 });

@@ -417,14 +417,15 @@ async function realMail() {
   await tap('.plist[data-shown="true"] .pprovs button:last-child');
   await expect("the sheet for a mailbox opens", (now) => now.layers === 1);
   const sheet = `document.querySelector(".conn[data-open='true']")`;
+  // The step before may still be on its way out.
+  const parts = (what) => `[...${sheet}.querySelectorAll(${JSON.stringify(`${what}:not([inert] *)`)})]`;
   const type = (label, value, at = 0) =>
     page(`(() => {
-      const field = [...${sheet}.querySelectorAll("label")].filter((el) => el.textContent.trim() === ${JSON.stringify(label)})[${at}].control;
+      const field = ${parts("label")}.filter((el) => el.textContent.trim() === ${JSON.stringify(label)})[${at}].control;
       field.value = ${JSON.stringify(value)};
       field.dispatchEvent(new Event("input", { bubbles: true }));
     })()`);
-  const click = (name) =>
-    page(`[...${sheet}.querySelectorAll("button")].find((el) => el.textContent.trim() === ${JSON.stringify(name)}).click()`);
+  const click = (name) => page(`${parts("button")}.find((el) => el.textContent.trim() === ${JSON.stringify(name)}).click()`);
   const says = async (words) => {
     const text = () => page(`${sheet}?.textContent ?? ""`);
     const good = await until(async () => (await text()).includes(words), 40);

@@ -106,41 +106,20 @@
 /* The mark behind the one that is on. It lies in the first place of its box, `marks.svelte.ts` moves it. */
 .spot {
   position: absolute;
-  /* At the edge of its box it is squeezed and does not go through. */
-  left: max(var(--wall, 0px), var(--ml)); /* allowed: a script measures from the left */
-  top: max(var(--wall, 0px), var(--mt));
-  width: calc(min(100% - var(--wall, 0px), var(--mr)) - max(var(--wall, 0px), var(--ml)));
-  height: calc(min(100% - var(--wall, 0px), var(--mb)) - max(var(--wall, 0px), var(--mt)));
+  left: var(--ml, 0px); /* allowed: a script measures from the left */
+  top: var(--mt, 0px);
+  width: calc(var(--mr, 0px) - var(--ml, 0px));
+  height: calc(var(--mb, 0px) - var(--mt, 0px));
+  transform-origin: 0 0;
   border-radius: var(--radius);
   pointer-events: none;
   opacity: 0;
+  transition:
+    opacity var(--slow) var(--ease),
+    background var(--slow) var(--ease);
 }
 .spot[data-show="true"] {
   opacity: 1;
-}
-/* The edge in front goes first, the one behind it follows. So the mark gets long on its way and short again. */
-.spot[data-goes="on"],
-.dock[data-lit] .pon[data-goes="on"] {
-  transition:
-    --ml var(--by) 50ms,
-    --mr var(--by),
-    --mt var(--by) 50ms,
-    --mb var(--by),
-    opacity var(--slow) var(--ease),
-    background var(--slow) var(--ease);
-}
-.spot[data-goes="back"],
-.dock[data-lit] .pon[data-goes="back"] {
-  transition:
-    --ml var(--by),
-    --mr var(--by) 50ms,
-    --mt var(--by),
-    --mb var(--by) 50ms,
-    opacity var(--slow) var(--ease),
-    background var(--slow) var(--ease);
-}
-.spot[data-still="true"] {
-  transition: none;
 }
 /* Something that is exchanged as a whole. The old one is on its way out while the new one comes. */
 .turn {
@@ -883,7 +862,8 @@ button.file:hover {
 /* The rows below move up over it, a little too far and back. What is left to see of it ends where they start. */
 .swipe[data-leaving="true"] {
   margin-block-end: calc(var(--row) * -1);
-  clip-path: inset(0 0 100%);
+  /* A little more than all of it, because the spring swings back a last time. */
+  clip-path: inset(0 0 101%);
   transition:
     margin-block-end var(--spring),
     clip-path var(--spring);
@@ -1017,18 +997,8 @@ button.file:hover {
   transform: rotate(calc(var(--far) * 270deg));
   transition: transform var(--slow) var(--ease);
 }
-.fresh ~ .scroll {
-  transition:
-    --ft var(--fast),
-    --fb var(--fast),
-    opacity var(--fast) var(--ease),
-    filter var(--fast) var(--ease),
-    transform var(--spring),
-    translate var(--spring);
-}
 .fresh[data-moving="true"],
-.fresh[data-moving="true"] > .ic,
-.fresh[data-moving="true"] ~ .scroll {
+.fresh[data-moving="true"] > .ic {
   transition: none;
 }
 .pib {
@@ -1205,7 +1175,6 @@ mark {
   border-radius: calc(var(--radius-lg) - var(--s2));
 }
 .seg .spot {
-  --wall: var(--s1);
   background: var(--field);
   border-radius: calc(var(--radius-lg) - 12px);
 }
@@ -1342,10 +1311,6 @@ mark {
   .plist > .phd > *,
   .plist > .sheetbox > .scroll {
     translate: none !important;
-  }
-  .spot,
-  .pon {
-    transition-property: opacity, background !important;
   }
   [data-leaving="true"] {
     transform: none !important;

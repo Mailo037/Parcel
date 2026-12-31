@@ -202,8 +202,15 @@
 .plist > .phd > *,
 .plist > .sheetbox > .scroll {
   transition:
+    --ft var(--fast),
+    --fb var(--fast),
+    transform var(--spring),
     translate var(--spring),
     opacity var(--fast) var(--ease);
+}
+/* The list hangs on the finger that pulls it down. */
+.plist > .sheetbox > .fresh[data-moving="true"] ~ .scroll {
+  transition: none;
 }
 .plist[data-shown="false"] > .phd > *,
 .plist[data-shown="false"] > .sheetbox > .scroll {
@@ -356,9 +363,6 @@
   display: none;
 }
 .strip .spot {
-  /* The row can be longer than its box, so its own ends are the walls. */
-  left: max(var(--from), var(--ml)); /* allowed: a script measures from the left */
-  width: calc(min(var(--end), var(--mr)) - max(var(--from), var(--ml)));
   background: var(--head2);
 }
 .strip button {
@@ -485,10 +489,11 @@
 .pon {
   --wall: 6px;
   position: absolute;
-  left: max(var(--wall), var(--ml)); /* allowed: a script measures from the left */
+  left: var(--ml); /* allowed: a script measures from the left */
   top: var(--wall);
   bottom: var(--wall);
-  width: calc(min(100% - var(--wall), var(--mr)) - max(var(--wall), var(--ml)));
+  width: calc(var(--mr) - var(--ml));
+  transform-origin: 0 0;
   border-radius: calc(var(--radius-bar) - 6px);
   background: var(--nav-on);
   opacity: 0;
@@ -496,15 +501,6 @@
 }
 .dock[data-lit] .pon {
   opacity: 1;
-}
-/* The mark hangs on the finger. */
-.dock[data-lit][data-drag] .pon[data-goes] {
-  transition: none;
-}
-.dock[data-lit][data-drag="catch"] .pon[data-goes] {
-  transition:
-    --ml var(--fast) var(--ease),
-    --mr var(--fast) var(--ease);
 }
 .dock button .tic {
   transition: transform var(--bounce);

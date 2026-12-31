@@ -9,27 +9,6 @@
   inherits: false;
   initial-value: 0px;
 }
-/* The edges of a mark that glides from one place to the next. Each edge moves by itself. */
-@property --ml {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --mr {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --mt {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --mb {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
 .app {
   --radius: 16px;
   --radius-sm: 8px;

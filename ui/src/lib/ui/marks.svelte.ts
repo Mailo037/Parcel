@@ -1,6 +1,7 @@
 import { tick, untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { direction } from "$lib/i18n";
+import { drawn, ease, lasts, still } from "./elastic";
 
 /** The four edges of a mark, inside of the box that it belongs to. */
 export interface Edges {
@@ -9,21 +10,70 @@ export interface Edges {
   top: number;
   bottom: number;
 }
+const OPEN: Edges = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
 
 /** On a long way a light spring would swing too far over the goal. */
 const HOP = 130;
 const LONG = 420;
+/** The edge behind starts so much later, in milliseconds. */
+const BEHIND = 50;
+/** A mark that comes to a finger. */
+const CATCH = 120;
+/** Between two pictures on the screen the mark goes straight on. */
+const FRAME = 16;
 
-/** Puts a mark somewhere. The edge that goes ahead is faster than the one behind it, so the mark stretches on its way. */
-export function puts(mark: HTMLElement, to: Edges): void {
-  const old = (name: string) => parseFloat(mark.style.getPropertyValue(name)) || 0;
-  const way = to.left - old("--ml") + to.top - old("--mt");
-  mark.dataset.goes = way < 0 ? "back" : "on";
-  mark.style.setProperty("--by", `var(--${Math.abs(way) < HOP ? "bounce" : Math.abs(way) < LONG ? "spring" : "glide"})`);
+/** Marks that are on their way, and where they are after so many milliseconds. */
+const running = new WeakMap<HTMLElement, { play: Animation; at: (time: number) => Edges }>();
+const goals = new WeakMap<HTMLElement, Edges>();
+
+/** `swings` goes on a spring, `follows` comes quickly to a finger, and `jumps` is there at once. */
+export type Going = "swings" | "follows" | "jumps";
+
+/**
+ * Puts a mark somewhere. The edge that goes ahead starts first, so the mark stretches on its way. At the `walls` it is
+ * squeezed and does not go through. It is laid out at its goal at once, and only its picture travels: that goes on
+ * smoothly while the app is busy with the new list, also on a slow phone.
+ */
+export function puts(mark: HTMLElement, to: Edges, how: Going = "swings", walls: Edges = OPEN): void {
+  const run = running.get(mark);
+  const from = run ? run.at(Number(run.play.currentTime ?? 0)) : goals.get(mark);
+  run?.play.cancel();
+  running.delete(mark);
+  goals.set(mark, to);
   mark.style.setProperty("--ml", `${to.left}px`);
   mark.style.setProperty("--mr", `${to.right}px`);
   mark.style.setProperty("--mt", `${to.top}px`);
   mark.style.setProperty("--mb", `${to.bottom}px`);
+  if (!from || how === "jumps" || !drawn || still()) return;
+
+  const way = to.left - from.left + to.top - from.top;
+  const far = Math.abs(way);
+  const spring = far < HOP ? "bounce" : far < LONG ? "spring" : "glide";
+  const swings = how === "swings";
+  const moves = swings ? ease(spring) : (part: number) => 1 - (1 - part) ** 3;
+  const takes = swings ? lasts(spring) : CATCH;
+  const later = swings ? BEHIND : 0;
+  const edge = (name: keyof Edges, time: number, ahead: boolean) =>
+    from[name] + (to[name] - from[name]) * moves(Math.min(1, Math.max(0, time - (ahead ? 0 : later)) / takes));
+  const at = (time: number): Edges => ({
+    left: Math.max(walls.left, edge("left", time, way < 0)),
+    right: Math.min(walls.right, edge("right", time, way >= 0)),
+    top: Math.max(walls.top, edge("top", time, way < 0)),
+    bottom: Math.min(walls.bottom, edge("bottom", time, way >= 0)),
+  });
+  const [width, height] = [to.right - to.left || 1, to.bottom - to.top || 1];
+  const all = takes + later;
+  const steps = Math.ceil(all / FRAME);
+  const play = mark.animate(
+    Array.from({ length: steps + 1 }, (_, step) => {
+      const now = at((step / steps) * all);
+      const [wide, high] = [(now.right - now.left || 1) / width, (now.bottom - now.top || 1) / height];
+      return { transform: `translate(${now.left - to.left}px, ${now.top - to.top}px) scale(${wide}, ${high})` };
+    }),
+    all,
+  );
+  running.set(mark, { play, at });
+  play.onfinish = () => running.delete(mark);
 }
 
 function edges(el: HTMLElement, box: HTMLElement): Edges {
@@ -33,6 +83,18 @@ function edges(el: HTMLElement, box: HTMLElement): Edges {
     top += at.offsetTop;
   }
   return { left, right: left + el.offsetWidth, top, bottom: top + el.offsetHeight };
+}
+
+/** Where a row of things starts and ends. It can be longer than its box. */
+export function ends(things: HTMLElement[], box: HTMLElement): Edges {
+  const [first, last] = [edges(things[0]!, box), edges(things.at(-1)!, box)];
+  return {
+    // Some languages begin on the right.
+    left: Math.min(first.left, last.left),
+    right: Math.max(first.right, last.right),
+    top: first.top,
+    bottom: last.bottom,
+  };
 }
 
 /**
@@ -48,17 +110,8 @@ export const marked =
       const on = box.querySelector<HTMLElement>(selector);
       const now = on?.offsetWidth ? edges(on, box) : undefined;
       if (now && last && (Object.keys(now) as (keyof Edges)[]).every((edge) => now[edge] === last![edge])) return;
-      if (now) {
-        // Where the row of things starts and ends. It can be longer than its box.
-        const ends = [box.children[1], box.lastElementChild].map((child) => edges(child as HTMLElement, box));
-        mark.style.setProperty("--from", `${Math.min(...ends.map((end) => end.left))}px`);
-        mark.style.setProperty("--end", `${Math.max(...ends.map((end) => end.right))}px`);
-        // From nowhere there is no way to show.
-        mark.dataset.still = String(!glides || !last);
-        puts(mark, now);
-        void mark.offsetWidth;
-        mark.dataset.still = "false";
-      }
+      // From nowhere there is no way to show.
+      if (now) puts(mark, now, glides && last ? "swings" : "jumps", ends([...box.children].slice(1) as HTMLElement[], box));
       mark.dataset.show = String(now !== undefined);
       last = now;
     };

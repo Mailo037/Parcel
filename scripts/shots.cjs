@@ -15,7 +15,8 @@ const small = { width: 330, height: 640 };
 
 // Steps find things by class, so that they work in every language.
 const click = (what) => (page) => page.locator(what).first().click();
-const fill = (label, text) => (page) => page.locator(".conn[data-open=true]").getByLabel(label, { exact: true }).fill(text);
+const fill = (label, text) => (page) =>
+  page.locator(".conn[data-open=true] .step:not([inert])").getByLabel(label, { exact: true }).fill(text);
 const wait = (ms) => (page) => page.waitForTimeout(ms);
 const row = (n) => (page) => page.locator(".row, .prow").nth(n).click();
 /** Opens the mail with these words in its subject. */
