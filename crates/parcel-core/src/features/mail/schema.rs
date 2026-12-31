@@ -152,6 +152,11 @@ ALTER TABLE mail_rest ADD COLUMN since INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE mail_rest ADD COLUMN due INTEGER NOT NULL DEFAULT 0;
 -- When the newest mail came in, by the clock of the server. Much older mail that turns up later is no news.
 ALTER TABLE mail_folders ADD COLUMN newest INTEGER NOT NULL DEFAULT 0;
+-- Until now a header that the server refused once counted as deleted. Loading them again tells which ones really are.
+UPDATE mail_rest SET state = 0 WHERE state = 2;
+-- What had to wait comes after what did not.
+DROP INDEX mail_queue_order;
+CREATE INDEX mail_queue_order ON mail_queue (account, due, seq);
 ",
     // What has to be typed in somewhere else, see `content::code`. NULL when there is none, and for own mail.
     "ALTER TABLE mails ADD COLUMN code TEXT;",

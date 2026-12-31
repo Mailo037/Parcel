@@ -173,6 +173,13 @@ impl World {
         }
     }
 
+    /// Writes every mail of a folder anew, as after a move to another kind of server.
+    pub fn rewrite(&mut self, folder: &str, change: impl Fn(&[u8]) -> Vec<u8>) {
+        for mail in &mut self.folder(folder).mails {
+            mail.raw = Arc::new(change(&mail.raw));
+        }
+    }
+
     pub fn commands(&self, start: &str) -> usize {
         self.log.iter().filter(|command| command.starts_with(start)).count()
     }
@@ -357,8 +364,19 @@ impl Guest {
                 _ => {}
             }
             self.say(&answer).await?;
-            self.say(format!("{tag} OK done\r\n").as_bytes()).await?;
+            let code = self.code(command);
+            self.say(format!("{tag} OK {code}done\r\n").as_bytes()).await?;
         }
+    }
+
+    /// Where an uploaded mail went. Only some servers tell it.
+    fn code(&self, command: &str) -> String {
+        let mut world = self.world.lock().unwrap();
+        if !command.starts_with("APPEND") || !world.abilities.contains("UIDPLUS") {
+            return String::new();
+        }
+        let folder = world.folder(command.split('"').nth(1).unwrap());
+        format!("[APPENDUID {} {}] ", folder.validity, folder.next_uid - 1)
     }
 
     async fn idle(&mut self, tag: &str) -> Option<()> {

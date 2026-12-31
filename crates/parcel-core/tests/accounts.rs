@@ -130,6 +130,17 @@ async fn icloud_takes_the_short_name_first() {
 }
 
 #[tokio::test]
+async fn yandex_may_mean_the_password_or_the_switch() {
+    let parcel = Parcel::on(Platform::Desktop).await;
+    let imap = Imap::plain(&[("ana@yandex.com", "right")]).await;
+    *imap.refusal.lock().unwrap() = "NO [AUTHENTICATIONFAILED] AUTHENTICATE invalid credentials or IMAP is disabled, sc=x1";
+    let refused = parcel.add("yandex", "ana@yandex.com", "wrong", &imap.servers("")).await;
+    assert_eq!(refused.unwrap_err(), ErrorCode::ImapDisabled);
+    assert_eq!(imap.tries(), ["ana", "ana@yandex.com"]);
+    parcel.add("yandex", "ana@yandex.com", "right", &imap.servers("")).await.unwrap();
+}
+
+#[tokio::test]
 async fn a_self_signed_certificate_needs_an_agreement() {
     let parcel = Parcel::on(Platform::Desktop).await;
     let imap = Imap::self_signed(&[("ana@x.example", "x"), ("ana@x.example", "new")]).await;

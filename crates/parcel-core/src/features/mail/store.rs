@@ -238,12 +238,16 @@ fn claim(
     gmail: Option<i64>,
 ) -> Result<Option<MailId>> {
     let (key, size, date) = (marks.map(|marks| marks.key), marks.map(|marks| marks.size), marks.map(|marks| marks.date));
-    // What was written here and uploaded may look different at the server, because some of them rewrite it.
+    // Another server counts the bytes of the same mail differently, so the date is enough for one that is expected
+    // here. What was written here and uploaded may look different altogether, because some servers rewrite it. But a
+    // draft that certainly was not uploaded yet is not the one that another program saved with the same Message-ID.
     let homeless = tx
         .prepare_cached(
             "SELECT id FROM mails
              WHERE account = ?1 AND uid IS NULL
-               AND (gmail = ?3 OR key = ?2 AND (size = ?6 AND date = ?7 OR lost IS NULL AND (folder IS NULL OR outgoing = 1)))
+               AND (gmail = ?3 OR key = ?2 AND (size = ?6 AND date = ?7 OR lost IS NULL AND (date = ?7 OR outgoing = 1
+                      AND (folder IS NOT NULL OR role = 'sent'
+                           OR EXISTS (SELECT 1 FROM mail_queue WHERE mail = mails.id AND sent = 1)))))
                AND (folder = ?4 OR lost IS NOT NULL OR (folder IS NULL AND (role = ?5 OR role IS NULL)))
              ORDER BY size = ?6 AND date = ?7 DESC, folder IS NULL, lost IS NOT NULL, iif(lost IS NULL, -id, id) LIMIT 1",
         )?
@@ -609,8 +613,18 @@ fn lose(tx: &Transaction<'_>, id: MailId, folder: &Folder, now: i64) -> Result<(
     settle(tx, id)
 }
 
+/// Whether the server refuses headers of this folder for now. Mail that is missed may be among them. After a day
+/// nobody waits any longer, because a mail that the server can never read must not keep ghosts in the lists.
+pub fn waits(tx: &Transaction<'_>, folder: i64, now: i64) -> Result<bool> {
+    tx.prepare_cached("SELECT EXISTS (SELECT 1 FROM mail_rest WHERE folder = ?1 AND state IN (?2, ?3) AND since > ?4)")?
+        .query_row(params![folder, rest::OLD, rest::NEW, now - DAY], |row| row.get(0))
+}
+
 /// Everything in the folder is loaded, so mail that was expected there and did not show up is lost.
 pub fn lose_expected(tx: &Transaction<'_>, folder: &Folder, now: i64) -> Result<bool> {
+    if waits(tx, folder.id, now)? {
+        return Ok(false);
+    }
     let missing: Vec<MailId> = tx
         .prepare_cached("SELECT id FROM mails WHERE folder = ?1 AND uid IS NULL")?
         .query_map([folder.id], |row| row.get(0))?
@@ -622,7 +636,12 @@ pub fn lose_expected(tx: &Transaction<'_>, folder: &Folder, now: i64) -> Result<
 }
 
 /// Deletes mail that was lost before every folder was looked through and did not turn up.
-pub fn sweep(tx: &Transaction<'_>, account: &str, before: i64) -> Result<bool> {
+pub fn sweep(tx: &Transaction<'_>, account: &str, before: i64, now: i64) -> Result<bool> {
+    for folder in folders(tx, account)? {
+        if waits(tx, folder.id, now)? {
+            return Ok(false);
+        }
+    }
     // Most of it does not show anymore. A mail that the person moved just before still does.
     let shown: bool = tx.query_row(
         "SELECT EXISTS (SELECT 1 FROM mails WHERE account = ?1 AND lost IS NOT NULL AND lost < ?2 AND role IS NOT NULL)",
@@ -638,18 +657,21 @@ pub fn set_flags(tx: &Transaction<'_>, folder: &Folder, heads: &[Head], now: i64
     let mut changed = false;
     for head in heads {
         let Some(flags) = head.flags else { continue };
-        let row: Option<(MailId, i64, i64)> = tx
+        let row: Option<(MailId, i64, i64, bool)> = tx
             .prepare_cached(
-                "SELECT id, unread | (starred << 1) | (answered << 2), server FROM mails WHERE folder = ?1 AND uid = ?2",
+                "SELECT id, unread | (starred << 1) | (answered << 2), server, role IS NULL
+                 FROM mails WHERE folder = ?1 AND uid = ?2",
             )?
-            .query_row(params![folder.id, head.uid], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .query_row(params![folder.id, head.uid], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))
             .optional()?;
         match row {
+            // Parcel is about to erase it. The mark alone does not do that.
+            Some((.., true)) if head.deleted => {}
             Some(_) if head.deleted => {
                 changed |= gone(tx, folder, &[head.uid], now)?;
                 set_rest(tx, folder.id, head.uid, rest::DEAD, head.gmail.map(|id| id as i64))?;
             }
-            Some((id, local, before)) if before != flags.bits() => {
+            Some((id, local, before, _)) if before != flags.bits() => {
                 let merged = Flags::from_bits(Flags::merge(local, before, flags.bits()));
                 tx.prepare_cached("UPDATE mails SET unread = ?2, starred = ?3, answered = ?4, server = ?5 WHERE id = ?1")?
                     .execute(params![id, merged.unread, merged.starred, merged.answered, flags.bits()])?;

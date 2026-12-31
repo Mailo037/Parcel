@@ -2,6 +2,7 @@ import { tick } from "svelte";
 
 interface Layer {
   close: () => void;
+  /** What had the focus. It gets it back in the end. */
   before: Element | null;
 }
 
@@ -18,7 +19,10 @@ class Layers {
    * `lowest` is for a page that others open from. When the window turns and it is drawn anew, it stays below them.
    */
   push(close: () => void, el?: HTMLElement, lowest = false): () => void {
-    const layer: Layer = { close, before: document.activeElement };
+    const active = document.activeElement;
+    // Opened from a menu that is folding away. The focus goes back to where the menu came from.
+    const before = active?.closest("[inert]") ? (this.#stack.at(-1)?.before ?? null) : active;
+    const layer: Layer = { close, before };
     const covered = lowest && this.#stack.length > 0;
     if (lowest) this.#stack.unshift(layer);
     else this.#stack.push(layer);

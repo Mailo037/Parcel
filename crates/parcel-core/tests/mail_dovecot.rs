@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use mail_support::{Boxes, PASSWORD, Parcel, a_moment, address, date, letter, mail, number, pace, until};
 use parcel_core::model::{Account, AccountState, Call, ErrorCode, Event, FolderRole, Mail, View};
-use parcel_core::{Config, Db, Engine, MemorySecrets, OauthClients, Platform};
+use parcel_core::{Config, Db, Engine, Feature, MemorySecrets, OauthClients, Platform};
 use serde_json::{Value, json};
 use server::{Client, Door, Dovecot};
 
@@ -613,4 +613,54 @@ async fn from_connecting_to_reading() {
     })
     .await;
     engine.stop().await;
+}
+
+/// The first test app took every header that the server refused once for a deleted mail.
+#[tokio::test]
+async fn mail_that_the_first_app_hid_comes_back() {
+    let Some(dovecot) = Dovecot::start().await else { return };
+    let mut other = Client::open(&dovecot, "ana").await;
+    other.put("INBOX", "", 0..5).await;
+    other.put("INBOX", "\\Deleted", [5]).await;
+    let boxes = Boxes::new(&[("ana", dovecot.port)]);
+    let parcel = Parcel::open(&boxes).await;
+    parcel.settled().await;
+    let folder = parcel.db.run(|tx| {
+        tx.query_row("SELECT validity, next_uid, modseq FROM mail_folders WHERE role = 'inbox'", [], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, Option<i64>>(2)?))
+        })
+    });
+    let (validity, next_uid, modseq) = folder.await.unwrap();
+    let modseq = modseq.expect("Dovecot keeps track");
+    let mut rows = format!(
+        "INSERT INTO mail_boxes VALUES ('ana');
+         INSERT INTO mail_folders (id, account, role, name, everything, validity, next_uid, modseq)
+             VALUES (1, 'ana', 'inbox', 'INBOX', 0, {validity}, {next_uid}, {modseq});
+         INSERT INTO mail_rest (folder, uid, state) VALUES (1, 6, 2);"
+    );
+    for row in parcel.list(View::Inbox).await {
+        let (letter, date) = (number(&row), row.date);
+        let uid = other.uid("INBOX", letter).await;
+        rows += &match letter {
+            2 => format!("INSERT INTO mail_rest (folder, uid, state) VALUES (1, {uid}, 2);"),
+            _ => format!(
+                "INSERT INTO mails (account, role, unread, starred, answered, folder, uid, server, key, refs, date, outgoing,
+                                    from_name, from_address, recipients, subject, snippet, has_files, peeked, size)
+                 VALUES ('ana', 'inbox', 1, 0, 0, 1, {uid}, 1, '{letter}@y.example', '', {date}, 0, '', '', '[]', '', '', 0, 1, 0);"
+            ),
+        };
+    }
+    let db = Db::in_memory().unwrap();
+    db.migrate("mail", &parcel.mail.migrations()[..1]).unwrap();
+    parcel.close().await;
+    db.run(move |tx| tx.execute_batch(&rows)).await.unwrap();
+    let parcel = Parcel::with(&boxes, db, pace()).await;
+    parcel.settled().await;
+    for _ in 0..3 {
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+    }
+    a_moment().await;
+    assert_eq!(parcel.letters(View::Inbox).await, [4, 3, 2, 1, 0]);
+    assert!(parcel.arrived().is_empty());
 }
