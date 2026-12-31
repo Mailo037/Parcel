@@ -263,7 +263,18 @@ async function snoozing(page, mail, picture) {
     ["true", 1],
     "a snoozed mail comes back unread and with its sign",
   );
-  equal((await row("").first().innerText()).includes("Neue Bücher"), true, "and stands on top of the inbox");
+  // Only the list in front counts: one on its way out may still be there. It says what stood on top when it fails.
+  const tops = () =>
+    page
+      .locator(".list .rows:not([inert]) .row")
+      .evaluateAll((rows) => rows.slice(0, 3).map((row) => row.innerText.split("\n").join(" / ")));
+  try {
+    await until("the mail that came back on top of the inbox", async () => (await tops())[0]?.includes("Neue Bücher"), 5);
+  } catch (error) {
+    console.log("    on top:", await tops());
+    throw error;
+  }
+  console.log("ok  and stands on top of the inbox");
   await picture("9c-returned");
   return async () => {
     await folder("Snoozed");
