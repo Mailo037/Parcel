@@ -4,17 +4,13 @@
   import { notices } from "$lib/state/notices.svelte";
   import { prefs } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
+  import { followSize } from "./frameSize";
   import { looks } from "./looks.svelte";
-  import { buildDoc, edgeOf, foldQuotes, hasOwnColours, holdPlaces, paperFor } from "./mailDoc";
+  import { arrangeTexts, buildDoc, edgeOf, foldQuotes, hasOwnColours, holdPlaces, paperFor } from "./mailDoc";
 
   let { id, html }: { id: number; html: string } = $props();
 
-  /** Below this, letters are too small to read. The rest scrolls sideways. */
-  const SMALLEST = 0.5;
-  const TALLEST = 60_000;
-
   let frame: HTMLIFrameElement;
-  let height = $state(0);
   const own = $derived(hasOwnColours(html));
   const look = $derived(paperFor(own, screen.theme === "dark", looks.turned.has(id)));
   const size = $derived(prefs.density === "compact" ? 15 : 16);
@@ -24,10 +20,7 @@
     void srcdoc;
     let stop = false;
     let turn = 0;
-    let observer: ResizeObserver | undefined;
-    // Percentages inside a mail can push the frame, which pushes them again. After a while it has to be enough.
-    let grown = 0;
-    let since = 0;
+    let unfollow = () => {};
 
     const start = () => {
       if (stop) return;
@@ -43,6 +36,7 @@
       root.style.setProperty("--side", getComputedStyle(frame).getPropertyValue("--side"));
       foldQuotes(doc, t("mail.quote_show"));
       if (!looks.pictures.has(id)) holdPlaces(doc);
+      arrangeTexts(doc);
       const edge = look.paper === "open" ? null : edgeOf(doc);
       if (edge !== null) {
         root.dataset.full = "";
@@ -56,32 +50,7 @@
         link.rel = "noopener noreferrer";
       }
 
-      const measure = () => {
-        root.style.zoom = "1";
-        const wanted = root.scrollWidth;
-        const room = root.clientWidth;
-        const scale = wanted > room + 1 ? Math.max(SMALLEST, room / wanted) : 1;
-        root.style.zoom = String(scale);
-        // A scroll bar at the bottom covers a part of the frame.
-        const bar = wanted * scale > room + 1 ? Math.max(0, frame.clientHeight - root.clientHeight) : 0;
-        // scrollHeight never gets smaller again, the body does.
-        const next = Math.min(TALLEST, Math.ceil(doc.body.getBoundingClientRect().height) + bar);
-        if (next === height) return;
-        const now = performance.now();
-        if (now - since > 1000) {
-          since = now;
-          grown = 0;
-        }
-        if (next > height && ++grown > 30) return observer?.disconnect();
-        height = next;
-      };
-      observer = new ResizeObserver(() => {
-        cancelAnimationFrame(turn);
-        turn = requestAnimationFrame(measure);
-      });
-      observer.observe(doc.body);
-      observer.observe(frame);
-      measure();
+      unfollow = followSize(frame, doc);
 
       doc.addEventListener("click", follow);
       doc.addEventListener("auxclick", follow);
@@ -91,7 +60,7 @@
     start();
     return () => {
       stop = true;
-      observer?.disconnect();
+      unfollow();
       cancelAnimationFrame(turn);
     };
   });
@@ -121,6 +90,16 @@
   /** Shortcuts and Escape work on after a click into the mail. */
   function passKey(event: KeyboardEvent) {
     if (!window.dispatchEvent(new KeyboardEvent("keydown", event))) event.preventDefault();
+    else if (event.key === " " && event.target === frame.contentDocument?.body) turnPage(event);
+  }
+
+  /** Arrow keys and PageDown scroll the letter around the frame by themselves. Chromium forgets the space bar. */
+  function turnPage(event: KeyboardEvent) {
+    const letter = frame.closest(".scroll");
+    if (!letter || event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    letter.scrollBy({ top: letter.clientHeight * (event.shiftKey ? -0.875 : 0.875), behavior: calm || event.repeat ? "auto" : "smooth" });
   }
 </script>
 
@@ -133,6 +112,5 @@
   referrerpolicy="no-referrer"
   allow=""
   data-paper={look.paper}
-  style:height="{height}px"
   style:color-scheme={look.dark ? "dark" : "light"}
 ></iframe>

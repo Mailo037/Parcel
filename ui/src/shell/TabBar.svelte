@@ -4,6 +4,9 @@
   import { place } from "$lib/state/place.svelte";
   import Icon from "$lib/ui/Icon.svelte";
 
+  /** `covered` while an open mail lies over the bar. */
+  let { covered = false }: { covered?: boolean } = $props();
+
   const tabs = [
     ...folders.filter((folder) => folder.tab).map((folder) => ({ ...folder, page: "mail", go: () => place.go(folder.id) })),
     ...pages.map((page) => ({ ...page, page: page.id, go: () => (place.page = page.id) })),
@@ -39,7 +42,7 @@
   });
 </script>
 
-<nav class="ptabs" aria-label={t("nav.main")}>
+<nav class="ptabs" aria-label={t("nav.main")} inert={covered}>
   <div class="dock" bind:this={dock}>
     <span class="pon" aria-hidden="true"></span>
     {#each tabs as tab (tab.id)}

@@ -16,7 +16,8 @@ const MARK = /^ ?((?:> ?)+)/;
 const paragraphs = (lines: string[]): string[] =>
   lines
     .join("\n")
-    .replace(/^\n+|\s+$/g, "")
+    .replace(/^\n+/, "")
+    .trimEnd()
     .split(/\n{2,}/)
     .filter((part) => part.trim());
 
@@ -53,6 +54,17 @@ function unquoted(lines: string[]): Quoted[] {
   return result;
 }
 
+/** Longer than what somebody writes without a new paragraph. */
+export const LONG_TEXT = 10_000;
+/** The last line break in reach, or else the last space, or else just the length. */
+const BLOCK = /[^]{1,4000}(?:\n|$)|[^]{1,4000}\s|[^]{1,4000}/gu;
+
+/** Browsers look through a whole paragraph again for every line of it. In blocks of this size that takes no time, in a book it takes minutes. */
+export const cut = (text: string): string[] => text.match(BLOCK) ?? [];
+
+/** More paragraphs or links than this belong to a list for machines. */
+export const MANY = 5_000;
+
 /** Splits a plain mail into what is new and what is quoted with ">" from earlier mails. */
 export function parts(text: string): Part[] {
   const blocks: { quote: boolean; lines: string[] }[] = [];
@@ -80,6 +92,8 @@ export function parts(text: string): Part[] {
   const filled = found
     .map((part) => (part.kind === "text" ? { ...part, paragraphs: paragraphs(part.paragraphs) } : part))
     .filter((part) => part.paragraphs.length > 0);
+
+  if (filled.reduce((sum, part) => sum + part.paragraphs.length, 0) > MANY) return [{ kind: "text", paragraphs: [text.trim()] }];
 
   const alone = !filled.some((part) => part.kind === "text");
   filled.forEach((part, index) => {

@@ -179,6 +179,32 @@ describe("connecting a mailbox", () => {
     expect(connect.busy).toBe(false);
   });
 
+  it("shows servers that somebody in the network could have made up before the password goes there", async () => {
+    const at = (host: string) => ({ host, port: 993, security: "tls" });
+    const servers = { imap: at("imap.x.example"), smtp: at("mail.y.example"), user_name: "me@x.example" };
+    answers["accounts.discover"] = () => ({ provider: "other", sign_in: ["password"], servers, unsure: true });
+    connect.add("other");
+    await vi.waitFor(() => expect(connect.step).toBe("sign_in"));
+    connect.address = "me@x.example";
+    connect.password = "secret";
+    await connect.send();
+    expect(last("accounts.add")).toBeUndefined();
+    expect(connect.serversOpen).toBe(true);
+    expect(connect.note).toContain("mail.y.example");
+    await connect.send();
+    expect(last("accounts.add")).toMatchObject({ servers });
+  });
+
+  it("asks about a strange certificate only at servers of the person's own", async () => {
+    answers["accounts.add"] = fail("certificate_untrusted", "ab");
+    await at("gmx");
+    connect.address = "me@gmx.example";
+    connect.password = "secret";
+    await connect.send();
+    expect(connect.step).toBe("sign_in");
+    expect(connect.wrong.form).toBeTruthy();
+  });
+
   it("opens the servers when nothing was found and sends what the person enters", async () => {
     await at("other");
     connect.address = "me@x.example";

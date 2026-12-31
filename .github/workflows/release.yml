@@ -38,6 +38,9 @@ jobs:
       - if: steps.look.outputs.version
         name: Every language has every text
         run: node scripts/check-locales.mjs --complete
+      - if: steps.look.outputs.version
+        name: The licenses of all libraries are in
+        run: node scripts/licenses.mjs --check
       - uses: actions/upload-artifact@v7
         if: steps.look.outputs.version
         with:
@@ -55,7 +58,10 @@ jobs:
     uses: ./.github/workflows/windows.yml
     with:
       sign: true
-    secrets: inherit
+    secrets:
+      PARCEL_GOOGLE_CLIENT_SECRET: ${{ secrets.PARCEL_GOOGLE_CLIENT_SECRET }}
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
 
   # The Android job goes here. It builds the signed APK, uploads it as an artifact named "release-android"
   # and is added to `needs` below. Every artifact whose name starts with "release-" is published.

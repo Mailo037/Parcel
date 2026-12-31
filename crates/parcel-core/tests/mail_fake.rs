@@ -104,7 +104,7 @@ async fn gmail_shows_every_mail_once() {
     parcel.call("refresh", json!({})).await.unwrap();
     parcel.settled().await;
     let new = parcel.id(View::Inbox, 40).await;
-    assert_eq!(parcel.arrived(), [new], "one mail, one message");
+    assert_eq!(parcel.announced(1).await, [new], "one mail, one message");
     assert_eq!(parcel.letters(View::Archive).await, [5, 3, 0]);
     assert_eq!(rows(&parcel).await, 9);
     let world = fake.world();
@@ -315,6 +315,7 @@ async fn a_refused_change_is_taken_back() {
     assert_eq!(fake.world().letters("INBOX"), [2]);
     assert_eq!(parcel.letters(View::Bin).await, [4, 3, 1, 0], "the others are not held up");
     assert_eq!(boxes.state("ana"), Some(AccountState::Ready));
+    until("the word about both", async || parcel.refused().len() >= 2).await;
     assert_eq!(parcel.refused(), [ids[2], ids[2]], "the person hears about the star and about the move");
 }
 
@@ -434,7 +435,7 @@ async fn a_server_that_cannot_tell_is_asked() {
         row.starred && !row.unread
     })
     .await;
-    assert_eq!(parcel.arrived().len(), 1);
+    assert_eq!(parcel.announced(1).await.len(), 1);
     assert_eq!(fake.world().commands("IDLE"), 0);
 }
 
@@ -542,7 +543,7 @@ async fn an_expired_session_is_nothing_to_tell() {
     a_moment().await;
     assert_eq!(boxes.states("ana"), [AccountState::Syncing, AccountState::Ready]);
     let new = parcel.id(View::Inbox, 3).await;
-    assert_eq!(parcel.arrived(), [new]);
+    assert_eq!(parcel.announced(1).await, [new]);
     assert_eq!(parcel.list(View::Inbox).await.iter().map(number).collect::<Vec<_>>(), [3, 2, 1, 0]);
 }
 

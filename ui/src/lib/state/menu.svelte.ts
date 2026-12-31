@@ -42,7 +42,17 @@ class Menu {
 
 export const menu = new Menu();
 
-/** Gives an element its menu on right click and on long press. */
+/** The press that an element inside of another one took already. */
+let taken: Event | undefined;
+
+/** A finger marks text with a long press, and only the browser's own menu can copy marked text or the address of a link. */
+function isText(event: MouseEvent): boolean {
+  const target = event.target as Element;
+  if (!target.closest("[data-selectable]")) return false;
+  return (event as PointerEvent).pointerType === "touch" || target.closest("a[href]") !== null || Boolean(getSelection()?.toString());
+}
+
+/** Gives an element its menu on right click and on long press. Of two elements inside each other the inner one opens its menu. */
 export function holds(groups: () => MenuGroups): Attachment<HTMLElement> {
   return (el) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -50,6 +60,7 @@ export function holds(groups: () => MenuGroups): Attachment<HTMLElement> {
     let x = 0;
     let y = 0;
     const open = (event: MouseEvent) => {
+      if (isText(event)) return;
       event.preventDefault();
       event.stopPropagation();
       clearTimeout(timer);
@@ -57,7 +68,8 @@ export function holds(groups: () => MenuGroups): Attachment<HTMLElement> {
     };
     const down = (event: PointerEvent) => {
       held = false;
-      if (event.pointerType === "mouse") return;
+      if (event.pointerType === "mouse" || taken === event || isText(event)) return;
+      taken = event;
       x = event.clientX;
       y = event.clientY;
       clearTimeout(timer);

@@ -31,7 +31,14 @@ pub async fn login(
     let forget = [(header::SET_COOKIE, cookies::drop_session(&app.site))];
 
     let (answer, pass) = match method.as_str() {
-        "status" => return Ok(Json(app.login.status(session).await?).into_response()),
+        "status" => {
+            let (status, renewed) = app.login.status(session).await?;
+            let mut response = Json(status).into_response();
+            if let Some(session) = session.filter(|_| renewed) {
+                response.headers_mut().append(header::SET_COOKIE, cookies::keep_session(&app.site, session));
+            }
+            return Ok(response);
+        }
         "setup" => {
             let SetUpLogin { code, password } = read(body, SIZE, TIME).await?;
             app.login.setup(&sender, &code, password).await?

@@ -28,7 +28,7 @@
         class="nav"
         data-on={place.folder === folder.id}
         aria-current={place.folder === folder.id ? "page" : undefined}
-        aria-label={t(folder.name)}
+        aria-label={count > 0 ? `${t(folder.name)}, ${folder.status?.(place.account) ?? number(count)}` : t(folder.name)}
         onclick={() => place.go(folder.id)}
         {@attach label(t(folder.name))}
         {@attach holds(() => [
@@ -56,7 +56,7 @@
         <button
           class="nav"
           data-on={place.account === account.id}
-          aria-label={account.name}
+          aria-label={account.unread > 0 ? `${account.name}, ${t("list.unread", { n: account.unread })}` : account.name}
           onclick={() => place.only(place.account === account.id ? null : account.id)}
           {@attach label(account.name)}
           {@attach holds(() => accountMenu(account))}

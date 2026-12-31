@@ -28,7 +28,8 @@
 </script>
 
 {#if box.next}
-  {#key box.next}<div class="further" {@attach whenSeen}></div>{/key}
+  <!-- Seen anew with every list, so that it also goes on after a lost connection. -->
+  {#key box.rows}<div class="further" {@attach whenSeen}></div>{/key}
 {:else if box.ready && box.rows.length === 0 && mailboxes.loaded}
   {#if first}
     <div class="nofind" role="status">

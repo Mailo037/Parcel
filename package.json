@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "^22.22.2 || ^24.15.0 || >=26"
   },
   "scripts": {
     "dev": "vite",
@@ -15,6 +15,7 @@
     "lint": "prettier --check ui scripts *.json *.ts && node scripts/check-locales.mjs && node scripts/check-styles.mjs",
     "format": "prettier --write ui scripts *.json *.ts",
     "test": "vitest run",
+    "licenses": "node scripts/licenses.mjs",
     "tauri": "tauri",
     "shots": "node scripts/shots.cjs",
     "e2e": "node scripts/e2e.cjs"

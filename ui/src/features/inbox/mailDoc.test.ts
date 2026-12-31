@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDoc, foldQuotes, hasOwnColours, holdPlaces, paperFor, type Look, withPictures } from "./mailDoc";
+import { arrangeTexts, buildDoc, foldQuotes, hasOwnColours, holdPlaces, paperFor, type Look, withPictures } from "./mailDoc";
 
 const look: Look = { paper: "card", dark: false, pictures: false, size: 16 };
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
@@ -120,6 +120,63 @@ describe("earlier mails in HTML", () => {
     const doc = folded('<img alt="" src="data:image/png;base64,AA"><div class="parcel-quote">Old</div>');
     expect(doc.querySelector("details")).not.toBeNull();
   });
+});
+
+describe("the words of a mail", () => {
+  const arranged = (html: string) => {
+    const doc = parse(html);
+    arrangeTexts(doc);
+    return doc;
+  };
+  const address = `https://x.example/${"a".repeat(200)}`;
+
+  it("keeps the words in the cells of a table whole, but may cut a web address", () => {
+    const css = parse(buildDoc("", look)).querySelector("style")!.textContent;
+    expect(css).toMatch(/body\{[^}]*overflow-wrap:anywhere/);
+    expect(css).toContain("td,th{overflow-wrap:break-word}.parcel-long{overflow-wrap:anywhere!important;");
+    const doc = arranged(`<p>${address}</p><table><tr><td>1,520.36</td><td>Outstanding</td><td><p>${address}</p></td></tr></table>`);
+    expect([...doc.querySelectorAll(".parcel-long")]).toEqual([doc.querySelector("td:last-child")]);
+  });
+
+  it("does not take a sentence without spaces for a long word", () => {
+    const chinese = "上午九点到十二点由李明值班，下午一点到六点由王芳值班，晚上请关好门窗。";
+    const thai = "กรุณาส่งเอกสารทั้งหมดภายในวันศุกร์นี้ก่อนเวลาห้าโมงเย็น";
+    const doc = arranged(`<table><tr><td>${chinese}</td><td>${thai}</td></tr></table>`);
+    expect(doc.querySelector(".parcel-long")).toBeNull();
+  });
+
+  it("reads in the direction of the first letter, but not of a part with its own direction", () => {
+    expect(arranged("<p>12:30</p><p>שלום</p><p>Hello</p>").body.dir).toBe("rtl");
+    expect(arranged('<p dir="rtl">שלום</p><p>Hello</p>').body.dir).toBe("ltr");
+    expect(arranged("<p>12:30</p>").body.hasAttribute("dir")).toBe(false);
+  });
+
+  it("draws nothing before that, because `dir=auto` and endless paragraphs take minutes", () => {
+    const html = buildDoc("<p>Hi</p>", look);
+    expect(html).toContain("html:not([data-seen])>body{display:none}");
+    expect(html).not.toContain('dir="auto"');
+  });
+
+  it("cuts only endless texts into blocks, and loses nothing", () => {
+    const text = "word ".repeat(50_000);
+    const doc = arranged(`<style>${"a{color:red}".repeat(3000)}</style><p>${text}</p><p>${"word ".repeat(2000)}</p>`);
+    const [long, normal] = doc.querySelectorAll("p");
+    expect(long!.textContent).toBe(text);
+    expect(long!.children.length).toBeGreaterThan(50);
+    expect(normal!.children).toHaveLength(0);
+    expect(doc.querySelector("style")!.children).toHaveLength(0);
+  });
+
+  it("stays fast on a mail that wants to freeze the window", () => {
+    const start = performance.now();
+    foldQuotes(parse(`<p>x</p>${'<div class="parcel-quote"></div>'.repeat(20_000)}`), "");
+    arranged(`<p>${"a".repeat(1_000_000)}</p><p>${"ab ".repeat(300_000)}</p>`);
+    for (const piece of ["&lt;a ", '<a b="', "<a b ", "<a", " ", "&quot;"]) {
+      hasOwnColours(`<p title="x">${piece.repeat(200_000)}`);
+      withPictures(`<p title="x">${piece.repeat(200_000)}`);
+    }
+    expect(performance.now() - start).toBeLessThan(15_000);
+  }, 60_000);
 });
 
 describe("pictures that are not loaded", () => {

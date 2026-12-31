@@ -1,9 +1,10 @@
 <script lang="ts">
   import { features } from "$features";
-  import { addMailbox, editMailbox, helpMailbox, inTrouble, troubleShort } from "$features/mailboxes";
+  import { accountMenu, addMailbox, editMailbox, helpMailbox, inTrouble, troubleShort } from "$features/mailboxes";
   import { language, languages, t } from "$lib/i18n";
   import { chosenLanguage } from "$lib/i18n/language.svelte";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
+  import { holds } from "$lib/state/menu.svelte";
   import { prefs, setPrefs, type Density } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -55,7 +56,11 @@
 <section class="setpart" data-part="mailboxes">
   <h3>{t("settings.mailboxes")}</h3>
   {#each mailboxes.all as account (account.id)}
-    <button class="boxrow" onclick={() => (inTrouble(account) ? helpMailbox(account) : editMailbox(account.id))}>
+    <button
+      class="boxrow"
+      onclick={() => (inTrouble(account) ? helpMailbox(account) : editMailbox(account.id))}
+      {@attach holds(() => accountMenu(account))}
+    >
       <span class="pst"><Stamp stamp={account.stamp} /></span>
       <span>
         <b><bdi>{account.name}</bdi></b>

@@ -7,13 +7,17 @@
   import Postmark from "$lib/ui/Postmark.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
   import Stamp from "$lib/ui/Stamp.svelte";
+  import Address from "./Address.svelte";
   import { box } from "./box.svelte";
   import Files from "./Files.svelte";
   import MailBody from "./MailBody.svelte";
   import { archiveOrReturn, mailMenu } from "./menu";
+  import MorePeople from "./MorePeople.svelte";
+  import { names, recipients } from "./people";
 
   const mail = $derived(box.mail);
   const mailbox = $derived(mail ? mailboxes.get(mail.account) : undefined);
+  const people = $derived(mail ? recipients(mail) : { first: [], rest: [] });
   const footers = features.flatMap((feature) => feature.MailFooter ?? []);
 </script>
 
@@ -45,16 +49,20 @@
       <IconButton icon="bin" danger label={t("common.delete")} onclick={() => box.remove(mail)} />
     </div>
     {#key mail.id}
-      <div class="scroll letter" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="scroll letter" tabindex="0" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
         <header class="face paper" data-tone={mailbox?.stamp ?? "other"}>
           <div class="who" data-selectable>
-            <strong><bdi>{mail.from.name || mail.from.address}</bdi></strong>
-            {#if mail.from.name}<span>{mail.from.address}</span>{/if}
-            <span class="via" dir="auto">
-              {t("mail.to_line", {
-                people: [...mail.to, ...mail.cc].map((person) => person.name || person.address).join(", ") || t("list.no_recipient"),
-              })}
-            </span>
+            {#if mail.from.name}
+              <strong><bdi>{mail.from.name}</bdi></strong>
+              <span><Address address={mail.from.address} /></span>
+            {:else}
+              <strong><Address address={mail.from.address} /></strong>
+            {/if}
+            <div class="via" dir="auto">
+              {t("mail.to_line", { people: names(people.first) || t("list.no_recipient") })}
+              <MorePeople count={people.rest.length}>{names(people.rest)}</MorePeople>
+            </div>
           </div>
           <div class="post" title={longDate(mail.date)}>
             <Postmark date={mail.date} />

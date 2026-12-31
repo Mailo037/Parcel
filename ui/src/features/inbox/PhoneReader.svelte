@@ -1,22 +1,25 @@
 <script lang="ts">
   import { features } from "$features";
+  import type { Person } from "$lib/api";
   import { t } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds, menu } from "$lib/state/menu.svelte";
-  import { splitAddress } from "$lib/text";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Postmark from "$lib/ui/Postmark.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
   import Stamp from "$lib/ui/Stamp.svelte";
+  import Address from "./Address.svelte";
   import { box } from "./box.svelte";
   import Files from "./Files.svelte";
   import MailBody from "./MailBody.svelte";
   import { archiveOrReturn, mailMenu } from "./menu";
+  import MorePeople from "./MorePeople.svelte";
+  import { recipients } from "./people";
 
   const mail = $derived(box.mail && box.mail.id === box.selected ? box.mail : null);
   const mailbox = $derived(mail ? mailboxes.get(mail.account) : undefined);
-  const recipient = $derived(mail?.to[0] ?? { name: mailbox?.name ?? "", address: mailbox?.address ?? "" });
+  const people = $derived(mail ? recipients(mail) : { first: [], rest: [] });
   const footers = features.flatMap((feature) => feature.MailFooter ?? []);
   let el: HTMLElement;
 
@@ -24,6 +27,17 @@
     if (box.reading) return layers.push(() => (box.reading = false), el);
   });
 </script>
+
+{#snippet who({ name, address }: Person)}
+  <p>
+    {#if name}
+      <b dir="auto">{name}</b>
+      <em><Address {address} /></em>
+    {:else}
+      <b><Address {address} /></b>
+    {/if}
+  </p>
+{/snippet}
 
 <section class="pg pread" bind:this={el} aria-label={t("mail.content")} data-open={box.reading} inert={!box.reading}>
   <header class="phd slim">
@@ -57,19 +71,31 @@
   <main class="sheetbox">
     {#if mail}
       {#key mail.id}
-        <div class="scroll pletter" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="scroll pletter" tabindex="0" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
           <h1 dir="auto">{mail.subject || t("list.no_subject")}</h1>
           <div class="label paper" data-tone={mailbox?.stamp ?? "other"}>
-            {#each [{ label: t("mail.from"), person: mail.from }, { label: t("mail.to"), person: recipient }] as line (line.label)}
-              {const [user, server] = $derived(splitAddress(line.person.address))}
+            <div>
+              <span>{t("mail.from")}</span>
+              {@render who(mail.from)}
+            </div>
+            <div>
+              <span>{t("mail.to")}</span>
               <div>
-                <span>{line.label}</span>
-                <p>
-                  <b dir="auto">{line.person.name || line.person.address}</b>
-                  {#if line.person.name}<em><i>{user}</i><wbr /><i>{server}</i></em>{/if}
-                </p>
+                {#each people.first as person, index (index)}
+                  {@render who(person)}
+                {:else}
+                  {#if mail.outgoing}
+                    <p>{t("list.no_recipient")}</p>
+                  {:else}
+                    {@render who({ name: mailbox?.name ?? "", address: mailbox?.address ?? "" })}
+                  {/if}
+                {/each}
+                <MorePeople count={people.rest.length}>
+                  {#each people.rest as person, index (index)}{@render who(person)}{/each}
+                </MorePeople>
               </div>
-            {/each}
+            </div>
             <div class="post"><span class="pst"><Stamp stamp={mailbox?.stamp ?? "other"} /></span><Postmark date={mail.date} /></div>
           </div>
           {#if mail.files.length > 0}<div class="pfiles"><Files {mail} /></div>{/if}
