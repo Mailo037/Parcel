@@ -23,6 +23,9 @@ const end = [];
 /** The open mail. The one before it is still there for a moment, on its way out. */
 const MAIL = ".letter:not([inert])";
 
+/** Seconds to wait for a sent mail: "Undo" holds it back for 22 s first. */
+const LEAVES = 40;
+
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(what, test, seconds = 20) {
   for (const limit = Date.now() + seconds * 1000; Date.now() < limit; await pause(100)) if (await test()) return;
@@ -122,7 +125,7 @@ async function writing(page, mail, post, picture) {
   await press("Send");
   await page.getByText(/^Sent from/).waitFor();
   equal(post.arrived.length, 0, "a sent mail waits, so that it can be taken back");
-  await until("the mail leaves", () => post.arrived.length === 1, 40);
+  await until("the mail leaves", () => post.arrived.length === 1, LEAVES);
   const [first] = post.arrived;
   equal(first.to, [ana, "secret@z.example"], "it goes to everybody");
   equal([/secret/.test(first.raw), /^From:.*ben@y\.example/m.test(first.raw)], [false, true], "and shows nobody the hidden one");
@@ -151,7 +154,7 @@ async function writing(page, mail, post, picture) {
   await row("A whole thought").click();
   await field("Message").fill("Now it is.");
   await press("Send");
-  await until("the draft leaves", () => post.arrived.length === 2);
+  await until("the draft leaves", () => post.arrived.length === 2, LEAVES);
   equal(/Subject: A whole thought/.test(post.arrived[1].raw), true, "a draft leaves with its last changes");
   await until("no draft on the server", () => drafts() === 0);
   console.log("ok  and takes its draft with it");
@@ -162,7 +165,7 @@ async function writing(page, mail, post, picture) {
   await page.locator(".read").getByRole("button", { name: "Reply", exact: true }).click();
   await field("Message").fill("I am on my way.");
   await press("Send");
-  await until("the answer leaves", () => post.arrived.length === 3);
+  await until("the answer leaves", () => post.arrived.length === 3, LEAVES);
   equal(
     [post.arrived[2].to, /^In-Reply-To: </m.test(post.arrived[2].raw), /Come and see/.test(post.arrived[2].raw)],
     [["hello@kiln.example"], true, true],
@@ -188,7 +191,7 @@ async function writing(page, mail, post, picture) {
     await folder("Scheduled");
     await row("See you on Monday").click();
     await page.locator(".read").getByRole("button", { name: "Send now" }).click();
-    await until("the planned mail leaves", () => post.arrived.length === 4, 40);
+    await until("the planned mail leaves", () => post.arrived.length === 4, LEAVES);
     equal(post.arrived[3].to, ["jonas@z.example"], "a planned mail is still there after a restart and leaves when asked to");
     await folder("Inbox");
   };
