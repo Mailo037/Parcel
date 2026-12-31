@@ -146,7 +146,7 @@ async fn a_refused_password_that_may_also_be_a_switch_is_not_tried_forever() {
     const YANDEX: &str = "NO [AUTHENTICATIONFAILED] AUTHENTICATE invalid credentials or IMAP is disabled, sc=x1";
     let fake = plain("IDLE MOVE UIDPLUS").await;
     let boxes = Boxes::new(&[("ana", fake.port)]);
-    let pace = Pace { steady: Duration::from_millis(100), ..pace() };
+    let pace = Pace { steady: Duration::from_millis(100), round: Duration::from_millis(500), ..pace() };
     let parcel = Parcel::with(&boxes, Db::in_memory().unwrap(), pace).await;
     parcel.settled().await;
     until("the second connection", async || fake.world().commands("IDLE") > 0).await;
@@ -156,7 +156,7 @@ async fn a_refused_password_that_may_also_be_a_switch_is_not_tried_forever() {
     fake.change(|world| world.hangs_up = true);
     until("the refusal", async || boxes.state("ana") == Some(AccountState::SignInNeeded)).await;
     a_moment().await;
-    assert_eq!(fake.world().sign_ins, 2, "one of each connection");
+    assert_eq!(fake.world().sign_ins, 3, "two of the second connection and one of the first");
 }
 
 #[tokio::test]
