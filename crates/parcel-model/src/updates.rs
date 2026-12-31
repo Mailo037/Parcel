@@ -42,6 +42,21 @@ pub struct Release {
     /// Size of the download in bytes. 0 when this device cannot install it.
     #[ts(type = "number")]
     pub size: u64,
+    /// The versions between the one that runs and this one, newest first, so that nobody misses what they brought.
+    #[serde(default)]
+    pub earlier: Vec<ReleaseNotes>,
+}
+
+/// What a version that was skipped brought.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "types.gen.ts")]
+pub struct ReleaseNotes {
+    pub version: String,
+    /// Plain text with Markdown in it, as in [`Release::notes`].
+    pub notes: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub published: Option<String>,
 }
 
 /// What the updater is busy with.

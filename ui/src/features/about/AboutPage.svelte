@@ -82,11 +82,14 @@
     {/if}
   </SettingsPart>
 
-  {#if now.newer?.notes}
-    <SettingsPart name={t("about.whats_new", { version: now.newer.version })}>
-      <p class="aboutnote">{notes(now.newer.notes)}</p>
-    </SettingsPart>
-  {/if}
+  <!-- Every version since the one that runs, so that whoever skipped some misses nothing. -->
+  {#each now.newer ? [now.newer, ...now.newer.earlier] : [] as release (release.version)}
+    {#if release.notes}
+      <SettingsPart name={t("about.whats_new", { version: release.version })}>
+        <p class="aboutnote">{notes(release.notes)}</p>
+      </SettingsPart>
+    {/if}
+  {/each}
 {/if}
 
 <SettingsPart name={t("about.more")}>

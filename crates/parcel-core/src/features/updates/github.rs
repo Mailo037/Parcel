@@ -1,13 +1,17 @@
-//! The newest release on GitHub, asked politely.
+//! The newest release on GitHub, asked politely, with the notes of every version in between.
 //!
 //! Without a login GitHub answers 60 questions an hour for each address, and a home network shares them. So Parcel
 //! sends the tag of the last answer: an unchanged release then costs nothing. It reads how many questions are left,
 //! and it waits as long as GitHub asks when there are none.
 
+use std::cmp::Ordering;
+
 use parcel_model::{ApiError, ErrorCode};
 use reqwest::StatusCode;
 use reqwest::header::{ACCEPT, ETAG, HeaderMap, IF_NONE_MATCH, RETRY_AFTER, USER_AGENT};
 use serde::{Deserialize, Serialize};
+
+use super::is_newer;
 
 /// Fewer questions than this left, and Parcel waits until GitHub has new ones. Others in the same network need some too.
 const FEW_LEFT: u32 = 5;
@@ -15,6 +19,8 @@ const FEW_LEFT: u32 = 5;
 const SHORTEST_WAIT: i64 = 60_000;
 /// Notes longer than this are cut. They come from the changelog and are never that long.
 const LONGEST_NOTES: usize = 6_000;
+/// Versions between the one that runs and the newest whose notes are shown. Who skipped more reads the changelog.
+const MOST_EARLIER: usize = 10;
 
 /// A release as Parcel keeps it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,6 +30,17 @@ pub struct Found {
     pub published: Option<String>,
     /// The file for this device. None when the release has none.
     pub file: Option<File>,
+    /// The versions between the one that runs and this one, newest first.
+    #[serde(default)]
+    pub earlier: Vec<Note>,
+}
+
+/// What a version that was skipped brought.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Note {
+    pub version: String,
+    pub notes: String,
+    pub published: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +85,20 @@ struct Release {
     published_at: Option<String>,
     #[serde(default)]
     assets: Vec<Asset>,
+    #[serde(default)]
+    draft: bool,
+    #[serde(default)]
+    prerelease: bool,
+}
+
+impl Release {
+    fn version(&self) -> String {
+        self.tag_name.trim().trim_start_matches('v').to_owned()
+    }
+
+    fn notes(&self) -> String {
+        cut(self.body.as_deref().unwrap_or_default().trim(), LONGEST_NOTES)
+    }
 }
 
 #[derive(Deserialize)]
@@ -80,7 +111,8 @@ pub struct Asset {
     pub digest: Option<String>,
 }
 
-/// Asks for the newest release. `pick` chooses the file for this device among its files.
+/// Asks for the latest releases, newest first. `version` is the one that runs, `pick` chooses the file for this device
+/// among the files of the newest.
 pub async fn latest(
     client: &reqwest::Client,
     address: &str,
@@ -109,18 +141,35 @@ pub async fn latest(
         }
         status if status.is_success() => {
             let tag = response.headers().get(ETAG).and_then(|value| value.to_str().ok()).map(str::to_owned);
-            let release: Release = response.json().await.map_err(|error| fail(lost(&error)))?;
+            let releases: Vec<Release> = response.json().await.map_err(|error| fail(lost(&error)))?;
+            let mut releases: Vec<Release> =
+                releases.into_iter().filter(|release| !release.draft && !release.prerelease).collect();
+            // GitHub sorts by the time of the tag. The numbers decide.
+            releases.sort_by(|one, other| {
+                match (is_newer(&one.version(), &other.version()), is_newer(&other.version(), &one.version())) {
+                    (true, _) => Ordering::Less,
+                    (_, true) => Ordering::Greater,
+                    _ => Ordering::Equal,
+                }
+            });
+            let mut releases = releases.into_iter();
+            let Some(release) = releases.next() else { return Ok((Answer::Nothing, limit)) };
+            let earlier = releases
+                .filter(|earlier| is_newer(&earlier.version(), version) && is_newer(&release.version(), &earlier.version()))
+                .take(MOST_EARLIER)
+                .map(|earlier| Note {
+                    version: earlier.version(),
+                    notes: earlier.notes(),
+                    published: earlier.published_at.clone(),
+                })
+                .collect();
             let file = pick(&release.assets).map(|asset| File {
                 url: asset.browser_download_url.clone(),
                 size: asset.size,
                 sha256: asset.digest.as_deref().and_then(|digest| digest.strip_prefix("sha256:")).map(str::to_ascii_lowercase),
             });
-            let found = Found {
-                version: release.tag_name.trim().trim_start_matches('v').to_owned(),
-                notes: cut(release.body.unwrap_or_default().trim(), LONGEST_NOTES),
-                published: release.published_at,
-                file,
-            };
+            let found =
+                Found { version: release.version(), notes: release.notes(), published: release.published_at, file, earlier };
             Ok((Answer::New { found, tag }, limit))
         }
         status => Err(fail(ApiError::internal(format!("GitHub answered {status}")))),

@@ -511,7 +511,20 @@ published?: string,
 /**
  * Size of the download in bytes. 0 when this device cannot install it.
  */
-size: number, };
+size: number, 
+/**
+ * The versions between the one that runs and this one, newest first, so that nobody misses what they brought.
+ */
+earlier: Array<ReleaseNotes>, };
+
+/**
+ * What a version that was skipped brought.
+ */
+export type ReleaseNotes = { version: string, 
+/**
+ * Plain text with Markdown in it, as in [`Release::notes`].
+ */
+notes: string, published?: string, };
 
 /**
  * Parameters of `schedule.remind`: remind again at this time. Also undoes `schedule.dismiss`.

@@ -7,6 +7,8 @@ const SIZE = 38_400_000;
 const STEP = 1_600_000;
 const NOTES =
   "### New\n\n- Parcel updates itself in the app\n- A page about Parcel in the settings\n\n### Fixed\n\n- Long subjects break in the list";
+/** A version in between, which this one skipped. */
+const EARLIER = { version: "0.1.1", notes: "- Flags beside every language\n- Undo stays longer after Send" };
 
 /** `update` in the address: a new version is out. */
 const state: Updates = {
@@ -22,7 +24,8 @@ const tell = () => emit({ kind: "feature", name: "updates", data: { kind: "chang
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 function newer(): void {
-  if (out && state.supported) state.newer = { version: "0.2.0", notes: NOTES, published: new Date().toISOString(), size: SIZE };
+  if (out && state.supported)
+    state.newer = { version: "0.2.0", notes: NOTES, published: new Date().toISOString(), size: SIZE, earlier: [EARLIER] };
 }
 
 async function download(): Promise<void> {

@@ -20,7 +20,7 @@ struct Answer {
     body: String,
 }
 
-/// A pretended GitHub: `/latest` answers with [`Answer`], `/file` with [`FILE`]. Keeps the requests.
+/// A pretended GitHub: `/releases` answers with [`Answer`], `/file` with [`FILE`]. Keeps the requests.
 struct Github {
     address: String,
     answer: Shared<Answer>,
@@ -76,20 +76,37 @@ impl Github {
     }
 
     fn questions(&self) -> Vec<String> {
-        self.asked.lock().unwrap().iter().filter(|request| request.starts_with("get /latest")).cloned().collect()
+        self.asked.lock().unwrap().iter().filter(|request| request.starts_with("get /releases")).cloned().collect()
     }
 
     fn release(&self, version: &str, digest: &str) -> Answer {
-        let body = json!({
+        self.releases(&[(version, "- Something new")], digest)
+    }
+
+    /// Releases in the order that GitHub gives them. The first number gets the files.
+    fn releases(&self, versions: &[(&str, &str)], digest: &str) -> Answer {
+        let newest = versions
+            .iter()
+            .map(|(version, _)| *version)
+            .max_by(|one, other| if is_newer(one, other) { std::cmp::Ordering::Greater } else { std::cmp::Ordering::Less });
+        let list: Vec<Value> =
+            versions.iter().map(|(version, notes)| self.one(version, notes, digest, Some(*version) == newest)).collect();
+        Answer { status: 200, headers: vec![("etag", "\"one\"".into())], body: Value::Array(list).to_string() }
+    }
+
+    fn one(&self, version: &str, notes: &str, digest: &str, files: bool) -> Value {
+        if !files {
+            return json!({ "tag_name": format!("v{version}"), "body": notes, "published_at": "2026-12-01T10:00:00Z", "assets": [] });
+        }
+        json!({
             "tag_name": format!("v{version}"),
-            "body": "- Something new",
+            "body": notes,
             "published_at": "2026-12-24T10:00:00Z",
             "assets": [
                 { "name": format!("Parcel_{version}_x64-setup.exe"), "size": 3, "browser_download_url": "http://127.0.0.1:1/wrong" },
                 { "name": "app-universal-release.apk", "size": FILE.len(), "browser_download_url": format!("{}/file", self.address), "digest": digest },
             ],
-        });
-        Answer { status: 200, headers: vec![("etag", "\"one\"".into())], body: body.to_string() }
+        })
     }
 }
 
@@ -101,7 +118,7 @@ async fn updates(github: &Github, platform: Platform, folder: &Path) -> Arc<Upda
     let mut context = Context::for_tests(platform, OauthClients::default());
     context.data_dir = Some(folder.to_owned());
     let source = Source {
-        latest: format!("{}/latest", github.address),
+        releases: format!("{}/releases", github.address),
         version: "1.0.0".into(),
         target: Target::of(platform),
         allowed: |url| url.host_str() == Some("127.0.0.1"),
@@ -147,6 +164,39 @@ async fn a_new_version_is_fetched_and_checked() {
     assert_eq!(std::fs::read(path).unwrap(), FILE);
     let request = &github.questions()[0];
     assert!(request.contains("user-agent: parcel/1.0.0") && request.contains("x-github-api-version"), "{request}");
+}
+
+#[tokio::test]
+async fn every_version_that_was_skipped_tells_what_it_brought() {
+    let folder = tempfile::tempdir().unwrap();
+    let github = Github::start(Answer { status: 404, headers: vec![], body: String::new() }).await;
+    let mut answer = github.releases(
+        &[("1.1.0", "- Fixed"), ("1.3.0", "- Newest"), ("0.9.0", "- Old"), ("1.0.0", "- Runs"), ("1.2.0", "- Between")],
+        &digest(FILE),
+    );
+    // Neither a draft nor a test version counts.
+    let mut list: Vec<Value> = serde_json::from_str(&answer.body).unwrap();
+    list.push(json!({ "tag_name": "v1.4.0", "draft": true, "body": "- Draft" }));
+    list.push(json!({ "tag_name": "v1.5.0", "prerelease": true, "body": "- Test" }));
+    answer.body = Value::Array(list).to_string();
+    github.set(answer);
+    let updates = updates(&github, Platform::Phone, folder.path()).await;
+
+    let newer = call(&updates, "auto", json!({ "on": false })).await;
+    assert!(newer.newer.is_none());
+    let newer = call(&updates, "check", json!({})).await.newer.unwrap();
+    assert_eq!((newer.version.as_str(), newer.notes.as_str(), newer.size), ("1.3.0", "- Newest", FILE.len() as u64));
+    let earlier: Vec<(&str, &str)> = newer.earlier.iter().map(|note| (note.version.as_str(), note.notes.as_str())).collect();
+    assert_eq!(earlier, [("1.2.0", "- Between"), ("1.1.0", "- Fixed")]);
+}
+
+#[tokio::test]
+async fn without_any_release_nothing_is_offered() {
+    let folder = tempfile::tempdir().unwrap();
+    let github = Github::start(Answer { status: 200, headers: vec![], body: "[]".into() }).await;
+    let updates = updates(&github, Platform::Phone, folder.path()).await;
+    let state = call(&updates, "check", json!({})).await;
+    assert_eq!((state.newer, state.phase), (None, UpdatePhase::Idle));
 }
 
 #[tokio::test]

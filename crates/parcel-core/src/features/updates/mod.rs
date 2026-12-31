@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use parcel_model::{ApiError, ApiResult, ErrorCode, Event, Release, SetAutoUpdate, UpdatePhase, Updates as State};
+use parcel_model::{ApiError, ApiResult, ErrorCode, Event, Release, ReleaseNotes, SetAutoUpdate, UpdatePhase, Updates as State};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
@@ -94,8 +94,8 @@ pub fn installer(data_dir: &Path, platform: Platform) -> Option<PathBuf> {
 /// Where new versions come from. Tests put a server of their own here.
 #[derive(Clone)]
 pub struct Source {
-    /// The newest release in the API of GitHub.
-    pub latest: String,
+    /// The latest releases in the API of GitHub, newest first.
+    pub releases: String,
     /// The version that runs.
     pub version: String,
     pub target: Option<Target>,
@@ -106,7 +106,7 @@ pub struct Source {
 impl Source {
     pub fn github(platform: Platform) -> Self {
         Self {
-            latest: "https://api.github.com/repos/Mailo037/Parcel/releases/latest".into(),
+            releases: "https://api.github.com/repos/Mailo037/Parcel/releases?per_page=20".into(),
             version: env!("CARGO_PKG_VERSION").into(),
             target: Target::of(platform),
             allowed: |url| {
@@ -195,6 +195,16 @@ impl Updates {
                 notes: found.notes.clone(),
                 published: found.published.clone(),
                 size: found.file.as_ref().map_or(0, |file| file.size),
+                earlier: found
+                    .earlier
+                    .iter()
+                    .filter(|note| is_newer(&note.version, &self.source.version))
+                    .map(|note| ReleaseNotes {
+                        version: note.version.clone(),
+                        notes: note.notes.clone(),
+                        published: note.published.clone(),
+                    })
+                    .collect(),
             }),
             phase,
             checked_at: saved.checked_at,
@@ -273,7 +283,7 @@ impl Updates {
         let version = self.source.version.clone();
         let asked_with = saved.tag.clone();
         let answer =
-            github::latest(&client, &self.source.latest, &version, asked_with.as_deref(), time, |assets| target.pick(assets))
+            github::latest(&client, &self.source.releases, &version, asked_with.as_deref(), time, |assets| target.pick(assets))
                 .await;
         let result = match answer {
             Ok((answer, limit)) => {
