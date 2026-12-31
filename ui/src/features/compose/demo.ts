@@ -4,10 +4,12 @@ import {
   type ClosedDraft,
   type Draft,
   type DraftFile,
+  type DraftFileContent,
   type FolderRole,
   type Mail,
   type OpenDraft,
   type Person,
+  type RenameFile,
   type SaveDraft,
   type StartDraft,
   type UploadPiece,
@@ -181,6 +183,17 @@ export const demo: Demo = {
     "compose.upload": ({ data }: UploadPiece) => new Promise<void>((done) => setTimeout(done, 60 + data.length / 5000)),
     "compose.detach": ({ file }: { file: number }) => {
       for (const draft of drafts.values()) draft.files = draft.files.filter((entry) => entry.id !== file);
+    },
+    "compose.rename": ({ file, name }: RenameFile) => {
+      for (const draft of drafts.values()) for (const entry of draft.files) if (entry.id === file) entry.name = name;
+    },
+    // The demo keeps no content, so every picture is the same landscape.
+    "compose.read": ({ file }: { file: number }): DraftFileContent => {
+      const found = [...drafts.values()].flatMap((draft) => draft.files).find((entry) => entry.id === file);
+      if (found?.kind !== "image") return { mime: "text/plain", data: btoa("Shelf: 180 x 40 cm, oak, two brackets.\n") };
+      const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="#9cc8e8"/><circle cx="250" cy="50" r="22" fill="#fff6d0"/><path d="M0 200 110 80l70 70 50-40 90 90z" fill="#3c7a5a"/></svg>';
+      return { mime: "image/svg+xml", data: btoa(svg) };
     },
     "compose.people": ({ words }: { words: string }): Person[] =>
       people().filter(({ name, address }) =>

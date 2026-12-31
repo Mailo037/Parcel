@@ -38,4 +38,4 @@ One request to Graph may have about 4 MB. A mail with larger files fails with `t
 
 ## Files
 
-The interface sends files in pieces, because one large call would hold up everything else. They lie in the database until the mail has left or its draft was put into the drafts folder, and may have 25 MB together.
+The interface sends files in pieces, because one large call would hold up everything else. They lie in the database until the mail has left or its draft was put into the drafts folder, and may have 25 MB together. `compose.rename` gives one another name, and `compose.read` gives back what one holds, so that a file of a draft from earlier can be looked at before it leaves.

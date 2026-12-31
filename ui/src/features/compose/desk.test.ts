@@ -4,7 +4,7 @@ import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
 import { desk } from "./desk.svelte";
-import { FILES_LIMIT } from "./uploads.svelte";
+import { FILES_LIMIT, saveCopy } from "./uploads.svelte";
 
 const addMailbox = vi.hoisted(() => vi.fn());
 vi.mock("$features/mailboxes", () => ({ addMailbox }));
@@ -28,6 +28,7 @@ const draft = (more: Partial<Draft> = {}): Draft => ({
   files: [],
   ...more,
 });
+const saved: [string, string][] = [];
 const names = () => calls.map(([method]) => method);
 const settle = () => vi.advanceTimersByTimeAsync(50);
 const hold = (method: string) => {
@@ -61,6 +62,9 @@ beforeEach(() => {
     listen: () => () => {},
     openLink: () => Promise.resolve(),
     saveFile: () => Promise.resolve(),
+    async saveData(name, data) {
+      saved.push([name, await data.text()]);
+    },
   });
 });
 
@@ -500,6 +504,33 @@ describe("files", () => {
       ["image", "done", 750_001],
       ["document", "done", 3],
     ]);
+  });
+
+  it("can be renamed, also while they are announced", async () => {
+    const release = hold("compose.attach");
+    files().add([file("scan.txt", 3)]);
+    await Promise.resolve();
+    const [scan] = files().list;
+    await files().rename(scan!, " C:\\scans\\shelf.txt ");
+    release();
+    await files().settled();
+    expect(scan!.name).toBe("shelf.txt");
+    expect(calls.find(([method]) => method === "compose.rename")?.[1]).toEqual({ file: 70, name: "shelf.txt" });
+    refuse["compose.rename"] = "offline";
+    await files().rename(scan!, "other.txt");
+    expect(scan!.name).toBe("shelf.txt");
+    await files().rename(scan!, "  ");
+    expect(names().filter((method) => method === "compose.rename").length).toBe(2);
+  });
+
+  it("can be looked at when Parcel can show them", async () => {
+    files().add([file("a.png", 3, "image/png"), file("notes.md", 3), file("b.pdf", 3, "application/pdf")]);
+    await files().settled();
+    expect(files().list.map(({ sight }) => sight)).toEqual(["image", "text", null]);
+    expect(await files().list[1]!.text()).toBe("AAA");
+    await saveCopy(files().list[1]!);
+    expect(saved.at(-1)).toEqual(["notes.md", "AAA"]);
+    expect(notices.toast.text).toBe("notes.md saved");
   });
 
   it("must fit into the mail together", async () => {

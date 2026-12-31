@@ -122,6 +122,7 @@ beforeEach(async () => {
     },
     openLink: async () => {},
     saveFile: async () => {},
+    saveData: async () => {},
   });
   mailboxes.all = [{ id: "studio" } as Account];
   place.go("inbox");

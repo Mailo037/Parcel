@@ -102,13 +102,21 @@ export function httpBridge(): Bridge {
     async saveFile(mail, file) {
       // A plain link would end on an error page, or nowhere, when something goes wrong.
       const response = await send(`api/files/${mail}/${file.part}`);
-      const url = URL.createObjectURL(await response.blob().catch(offline));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = cleanName(response) || file.name;
-      link.click();
-      // The browser needs the content until it has begun to save it.
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      download(await response.blob().catch(offline), cleanName(response) || file.name);
+    },
+    saveData(name, data) {
+      download(data, name);
+      return Promise.resolve();
     },
   };
+}
+
+function download(data: Blob, name: string): void {
+  const url = URL.createObjectURL(data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  // The browser needs the content until it has begun to save it.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

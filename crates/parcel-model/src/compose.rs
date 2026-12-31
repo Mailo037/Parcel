@@ -189,6 +189,32 @@ pub struct DetachFile {
     pub file: i64,
 }
 
+/// Parameters of `compose.rename`: a new name for a file of a draft.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "types.gen.ts")]
+pub struct RenameFile {
+    #[ts(type = "number")]
+    pub file: i64,
+    pub name: String,
+}
+
+/// Parameters of `compose.read`.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "types.gen.ts")]
+pub struct ReadFile {
+    #[ts(type = "number")]
+    pub file: i64,
+}
+
+/// Answer of `compose.read`: what a file of a draft holds, to look at it before it leaves.
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "types.gen.ts")]
+pub struct DraftFileContent {
+    pub mime: String,
+    /// Base64.
+    pub data: String,
+}
+
 /// Answer of `compose.close`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "types.gen.ts")]

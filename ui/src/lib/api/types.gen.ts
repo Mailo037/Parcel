@@ -177,6 +177,15 @@ remind_days?: number, };
 export type DraftFile = { id: number, name: string, mime: string, size: number, kind: FileKind, };
 
 /**
+ * Answer of `compose.read`: what a file of a draft holds, to look at it before it leaves.
+ */
+export type DraftFileContent = { mime: string, 
+/**
+ * Base64.
+ */
+data: string, };
+
+/**
  * Parameters of `compose.get` and `compose.close`.
  */
 export type DraftRef = { id: number, };
@@ -492,6 +501,11 @@ help_url?: string,
 imap_off_by_default: boolean, };
 
 /**
+ * Parameters of `compose.read`.
+ */
+export type ReadFile = { file: number, };
+
+/**
  * Parameters of `mail.refresh`: look for new mail now.
  */
 export type RefreshMail = { account?: string, };
@@ -535,6 +549,11 @@ export type RemindAt = { id: number, at: number, };
  * Parameters of `accounts.remove`. The mail stays at the provider.
  */
 export type RemoveAccount = { id: string, };
+
+/**
+ * Parameters of `compose.rename`: a new name for a file of a draft.
+ */
+export type RenameFile = { file: number, name: string, };
 
 /**
  * Parameters of `compose.save`. The interface calls it while the person writes.

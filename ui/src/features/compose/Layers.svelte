@@ -9,6 +9,7 @@
   import Sheet from "$lib/ui/Sheet.svelte";
   import { desk } from "./desk.svelte";
   import DesktopLetter from "./DesktopLetter.svelte";
+  import FileSheets from "./FileSheets.svelte";
   import PhoneLetter from "./PhoneLetter.svelte";
   import SenderMenu from "./SenderMenu.svelte";
 
@@ -126,3 +127,4 @@
   <Sheet open={desk.open} label={t("compose.window")} look="compose" onclose={() => desk.close()}>{@render content()}</Sheet>
   <SenderMenu />
 {/if}
+<FileSheets />

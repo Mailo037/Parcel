@@ -1,6 +1,6 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use parcel_model::{ApiResult, ClosedDraft, Draft, DraftContent, DraftFile, ErrorCode, FolderRole, Person};
+use parcel_model::{ApiResult, ClosedDraft, Draft, DraftContent, DraftFile, DraftFileContent, ErrorCode, FolderRole, Person};
 use serde_json::{Value, json};
 
 use super::testing::{FakeDesk, ask, compose, person};
@@ -129,6 +129,29 @@ async fn a_forwarded_mail_takes_its_files_along() {
     ask::<()>(&*compose, "detach", json!({ "file": forward.files[0].id })).await.unwrap();
     attach(&compose, forward.id, "better plan.pdf", &bytes).await;
     assert!(ask::<ClosedDraft>(&*compose, "close", json!({ "id": forward.id })).await.unwrap().kept);
+}
+
+#[tokio::test]
+async fn a_file_can_be_renamed_and_looked_at() {
+    let (_, desk, compose) = compose().await;
+    let draft: Draft = ask(&*compose, "start", json!({ "subject": "Plan" })).await.unwrap();
+    let file = attach(&compose, draft.id, "scan.pdf", b"%PDF").await;
+    ask::<()>(&*compose, "rename", json!({ "file": file.id, "name": " C:\\x\\plan.pdf " })).await.unwrap();
+    for name in ["", "  ", "folder/"] {
+        let wrong = ask::<()>(&*compose, "rename", json!({ "file": file.id, "name": name })).await.unwrap_err();
+        assert_eq!(wrong.code, ErrorCode::BadRequest);
+    }
+    let again: Draft = ask(&*compose, "get", json!({ "id": draft.id })).await.unwrap();
+    assert_eq!(again.files[0].name, "plan.pdf");
+    let content: DraftFileContent = ask(&*compose, "read", json!({ "file": file.id })).await.unwrap();
+    assert_eq!((content.mime.as_str(), BASE64.decode(content.data).unwrap()), ("application/pdf", b"%PDF".to_vec()));
+
+    let half: DraftFile = ask(&*compose, "attach", json!({ "id": draft.id, "name": "a", "mime": "", "size": 9 })).await.unwrap();
+    assert_eq!(ask::<Value>(&*compose, "read", json!({ "file": half.id })).await.unwrap_err().code, ErrorCode::NotFound);
+    ask::<()>(&*compose, "detach", json!({ "file": half.id })).await.unwrap();
+
+    ask::<ClosedDraft>(&*compose, "close", json!({ "id": draft.id })).await.unwrap();
+    assert!(text(&desk, FolderRole::Drafts)[0].contains("plan.pdf"));
 }
 
 #[tokio::test]

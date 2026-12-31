@@ -19,6 +19,8 @@ export async function nativeBridge(): Promise<Bridge> {
     },
     openLink: (url) => openUrl(url),
     saveFile: (mail, file) => invoke("save_file", { mail, part: file.part }),
+    // A header carries only plain letters, so the name goes as JSON with every other one escaped.
+    saveData: async (name, data) => invoke("save_data", new Uint8Array(await data.arrayBuffer()), { headers: { name: asciiJson(name) } }),
     drawn: (theme) => void invoke("drawn", { dark: theme === "dark" }),
     // Linux and macOS put their own frame around the window.
     window:
@@ -42,3 +44,6 @@ export async function nativeBridge(): Promise<Bridge> {
     phone: platform === "android" ? androidPhone() : undefined,
   };
 }
+
+const asciiJson = (text: string) =>
+  JSON.stringify(text).replace(/[^\x20-\x7e]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);

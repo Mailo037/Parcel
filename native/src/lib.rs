@@ -17,7 +17,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use parcel_core::model::{ApiError, ApiResult, Call};
-use parcel_core::{Config, Engine, Platform};
+use parcel_core::{Config, Engine, FileContent, Platform};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::broadcast::error::RecvError;
 
@@ -36,8 +36,24 @@ async fn call(app: AppHandle, call: Call) -> ApiResult<serde_json::Value> {
 #[tauri::command]
 async fn save_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<()> {
     let file = engine(&app)?.file(mail, part).await?;
+    save(&app, file).await
+}
+
+/// Saves what the interface holds in the downloads folder, such as a file of a mail that is still being written.
+/// The bytes are the body of the request, the name is in the header `name` as a JSON string.
+#[tauri::command]
+async fn save_data(app: AppHandle, request: tauri::ipc::Request<'_>) -> ApiResult<()> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(ApiError::bad_request("the content comes as bytes"));
+    };
+    let name = request.headers().get("name").and_then(|name| name.to_str().ok());
+    let name: String = name.and_then(|name| serde_json::from_str(name).ok()).ok_or_else(|| ApiError::bad_request("no name"))?;
+    save(&app, FileContent { name, mime: String::new(), bytes: bytes.clone() }).await
+}
+
+async fn save(app: &AppHandle, file: FileContent) -> ApiResult<()> {
     #[cfg(target_os = "android")]
-    return android::save(&app, file).await;
+    return android::save(app, file).await;
     #[cfg(desktop)]
     {
         // A Linux system without named folders has none for downloads.
@@ -128,7 +144,7 @@ pub fn run() {
             window::open(app)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![platform, call, save_file, update::install_update, window::drawn])
+        .invoke_handler(tauri::generate_handler![platform, call, save_file, save_data, update::install_update, window::drawn])
         .build(tauri::generate_context!())
         .expect("the window of Parcel could not be created");
 

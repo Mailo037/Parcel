@@ -290,6 +290,17 @@ pub fn add_piece(tx: &Transaction<'_>, file: i64, start: u64, data: &[u8]) -> Re
     Ok(())
 }
 
+pub fn rename_file(tx: &Transaction<'_>, id: i64, name: &str) -> Result<()> {
+    tx.execute("UPDATE compose_files SET name = ?2 WHERE id = ?1", params![id, name])?;
+    Ok(())
+}
+
+/// One file of a draft, as the window shows it, if all of it is here.
+pub fn complete_file(tx: &Transaction<'_>, id: i64) -> Result<Option<StoredFile>> {
+    let Some((draft, _, _)) = file(tx, id)? else { return Ok(None) };
+    Ok(files(tx, draft)?.into_iter().find(|file| file.shown.id == id && file.is_complete()))
+}
+
 pub fn remove_file(tx: &Transaction<'_>, id: i64) -> Result<()> {
     tx.execute("DELETE FROM compose_files WHERE id = ?1", [id])?;
     Ok(())

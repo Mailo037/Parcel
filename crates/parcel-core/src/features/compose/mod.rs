@@ -10,8 +10,8 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use parcel_model::{
     Account, AccountId, Answer, ApiError, ApiResult, AttachFile, ClosedDraft, DetachFile, Draft, DraftContent, DraftFile,
-    DraftId, DraftRef, ErrorCode, FILES_LIMIT, FileInMail, FileKind, FindPeople, FolderRole, MailId, OpenDraft, OriginalMail,
-    Person, SaveDraft, StartDraft, UploadPiece,
+    DraftFileContent, DraftId, DraftRef, ErrorCode, FILES_LIMIT, FileInMail, FileKind, FindPeople, FolderRole, MailId, OpenDraft,
+    OriginalMail, Person, ReadFile, RenameFile, SaveDraft, StartDraft, UploadPiece,
 };
 use serde_json::Value;
 use tokio::task::JoinHandle;
@@ -223,7 +223,7 @@ impl Compose {
     }
 
     async fn attach(&self, file: AttachFile) -> ApiResult<DraftFile> {
-        let name = file.name.rsplit(['/', '\\']).next().unwrap_or_default().to_owned();
+        let name = file_name(&file.name);
         self.change(file.id, move |tx, row| {
             if row.files.iter().map(|file| file.shown.size).sum::<u64>().saturating_add(file.size) > FILES_LIMIT {
                 return Ok(Err(ErrorCode::TooLarge.into()));
@@ -265,6 +265,33 @@ impl Compose {
             Ok(Ok(()))
         })
         .await
+    }
+
+    async fn rename(&self, RenameFile { file, name }: RenameFile) -> ApiResult<()> {
+        let name = file_name(&name);
+        if name.is_empty() {
+            return Err(ApiError::bad_request("a file needs a name"));
+        }
+        self.of_file(file, move |tx, row, _| {
+            store::rename_file(tx, file, &name)?;
+            store::save(tx, row.id, &row.content, edited(row.state), now())?;
+            Ok(Ok(()))
+        })
+        .await
+    }
+
+    /// A file of a draft, to look at it. Only one that arrived whole.
+    async fn read_file(&self, file: i64) -> ApiResult<DraftFileContent> {
+        let content = self
+            .context
+            .db
+            .run(move |tx| match store::complete_file(tx, file)? {
+                Some(stored) => Ok(store::contents(tx, &[stored])?.pop()),
+                None => Ok(None),
+            })
+            .await?;
+        let content = content.ok_or_else(|| ApiError::not_found(format!("no such file: {file}")))?;
+        Ok(DraftFileContent { mime: content.mime, data: BASE64.encode(content.bytes) })
     }
 
     async fn of_file(
@@ -544,6 +571,11 @@ async fn give(access: &Access, letter: Letter<'_>) -> Result<Parting, Refusal> {
     smtp::hand_over(&access.servers, &access.proof, access.trusted_certificate.as_deref(), letter).await
 }
 
+/// The name of a file without the folders that may come along with it.
+fn file_name(name: &str) -> String {
+    name.rsplit(['/', '\\']).next().unwrap_or_default().trim().to_owned()
+}
+
 /// The state after the person changed something.
 fn edited(state: State) -> State {
     if state == State::Kept { State::Open } else { state }
@@ -578,6 +610,8 @@ impl Feature for Compose {
             "attach" => answer(self.attach(read(params)?).await?),
             "upload" => answer(self.upload(read(params)?).await?),
             "detach" => answer(self.detach(read::<DetachFile>(params)?.file).await?),
+            "rename" => answer(self.rename(read(params)?).await?),
+            "read" => answer(self.read_file(read::<ReadFile>(params)?.file).await?),
             "people" => answer(self.people(&read::<FindPeople>(params)?.words).await?),
             _ => Err(unknown_method(self.name(), method)),
         }
