@@ -19,6 +19,8 @@ pub struct Imap {
     pub fingerprint: String,
     users: Arc<Mutex<Vec<(String, String)>>>,
     tries: Arc<Mutex<Vec<String>>>,
+    /// What everybody else gets to hear.
+    pub refusal: Arc<Mutex<&'static str>>,
 }
 
 impl Imap {
@@ -48,6 +50,7 @@ impl Imap {
             fingerprint: Sha256::digest(own.cert.der()).iter().map(|byte| format!("{byte:02x}")).collect(),
             users: Arc::new(Mutex::new(vec![])),
             tries: Arc::default(),
+            refusal: Arc::new(Mutex::new("NO [AUTHENTICATIONFAILED] Invalid credentials")),
         };
         users.iter().for_each(|(user, secret)| server.allow(user, secret));
         let me = server.clone();
@@ -125,7 +128,7 @@ impl Imap {
                     return;
                 }
             };
-            let answer = if good { "OK welcome" } else { "NO [AUTHENTICATIONFAILED] Invalid credentials" };
+            let answer = if good { "OK welcome" } else { *self.refusal.lock().unwrap() };
             let _ = say(format!("{tag} {answer}")).await;
         }
     }
