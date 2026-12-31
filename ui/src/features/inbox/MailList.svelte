@@ -8,12 +8,15 @@
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import { prefs, setPrefs } from "$lib/state/prefs.svelte";
+  import { comes, leaves, unfolds } from "$lib/ui/elastic";
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import { marked } from "$lib/ui/marks.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
   import Spinner from "$lib/ui/Spinner.svelte";
   import Stamp from "$lib/ui/Stamp.svelte";
   import Swap from "$lib/ui/Swap.svelte";
+  import Turn from "$lib/ui/Turn.svelte";
   import { box } from "./box.svelte";
   import ListEnd from "./ListEnd.svelte";
   import { mailMenu } from "./menu";
@@ -30,11 +33,13 @@
         : t("list.in_mailbox", { folder: t(current.name), mailbox: account.name }),
   );
   const groups = $derived(grouped(box.rows));
-  let list: HTMLElement;
+  let list: HTMLElement | undefined = $state();
+  /** The folders stand below each other in the sidebar, so their lists do too. */
+  const way = () => ({ y: box.turn.way || 0.5 });
 
   // A shortcut chose a row. It comes into view and gets the keyboard.
   $effect(() => {
-    if (box.pointed === null) return;
+    if (box.pointed === null || !list) return;
     const hit = list.querySelector<HTMLElement>(`[data-mail="${box.pointed}"] .hit`);
     hit?.focus({ preventScroll: true });
     hit?.parentElement?.scrollIntoView({ block: "nearest" });
@@ -52,7 +57,7 @@
 
 <main class="panel list">
   <div class="head">
-    <h1>{title}</h1>
+    <h1><Turn id={title} way={() => ({ y: place.way })}>{title}</Turn></h1>
     <span class="gap"></span>
     <IconButton label={t("list.refresh")} onclick={() => box.refresh()}>
       {#if box.refreshing}<Spinner />{:else}<Icon name="refresh" />{/if}
@@ -72,40 +77,54 @@
     </IconButton>
   </div>
   <MailboxNote />
-  <div class="scroll rows" bind:this={list} data-out={!box.ready} {@attach fadeEdges}>
-    {#each groups as group (group.label)}
-      <section>
-        <h2>{group.label}</h2>
-        {#each group.rows as row (row.id)}
-          {const mailbox = $derived(mailboxes.get(row.account))}
-          <article
-            class="row"
-            data-on={row.id === box.selected}
-            data-un={row.unread}
-            data-leaving={box.leaving.has(row.id)}
-            data-mail={row.id}
-            {@attach holds(() => mailMenu(row))}
-          >
-            <button class="hit" aria-label={rowLabel(row)} aria-current={row.id === box.selected} onclick={(event) => open(event, row)}
-            ></button>
-            <div class="tx">
-              <div class="l1">
-                <strong dir="auto">{rowName(row)}</strong>
-                <span class="ico" data-show={row.starred}><Icon name="star" /></span>
-                <span class="ico clip tight" data-show={row.has_files}><Icon name="clip" /></span>
-                <time datetime={new Date(row.date).toISOString()}>{rowTime(row)}</time>
-              </div>
-              <div class="l2" dir="auto">{row.subject || t("list.no_subject")}</div>
-              <div class="l3">
-                <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span><span dir="auto">{row.snippet}</span>
-                {#each extras as Extra, index (index)}<Extra mail={row} />{/each}
-              </div>
-            </div>
-            {#if mailbox}<span class="st" title={mailbox.name}><Stamp stamp={mailbox.stamp} /></span>{/if}
-          </article>
+  <div class="turns">
+    {#key box.turn}
+      <div
+        class="scroll rows"
+        bind:this={list}
+        data-out={!box.ready}
+        out:leaves={{ way }}
+        {@attach comes(way, { parts: ".spot, section > *, .empty" })}
+        {@attach marked(() => box.selected, '.row[data-on="true"]')}
+        {@attach fadeEdges}
+      >
+        <span class="spot" aria-hidden="true"></span>
+        {#each groups as group (group.label)}
+          <section>
+            <h2>{group.label}</h2>
+            {#each group.rows as row (row.id)}
+              {const mailbox = $derived(mailboxes.get(row.account))}
+              <article
+                class="row"
+                in:unfolds={{ on: box.arrived.has(row.id) }}
+                data-on={row.id === box.selected}
+                data-un={row.unread}
+                data-leaving={box.leaving.has(row.id)}
+                data-mail={row.id}
+                {@attach holds(() => mailMenu(row))}
+              >
+                <button class="hit" aria-label={rowLabel(row)} aria-current={row.id === box.selected} onclick={(event) => open(event, row)}
+                ></button>
+                <div class="tx">
+                  <div class="l1">
+                    <strong dir="auto">{rowName(row)}</strong>
+                    <span class="ico" data-show={row.starred}><Icon name="star" /></span>
+                    <span class="ico clip tight" data-show={row.has_files}><Icon name="clip" /></span>
+                    <time datetime={new Date(row.date).toISOString()}>{rowTime(row)}</time>
+                  </div>
+                  <div class="l2" dir="auto">{row.subject || t("list.no_subject")}</div>
+                  <div class="l3">
+                    <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span><span dir="auto">{row.snippet}</span>
+                    {#each extras as Extra, index (index)}<Extra mail={row} />{/each}
+                  </div>
+                </div>
+                {#if mailbox}<span class="st" title={mailbox.name}><Stamp stamp={mailbox.stamp} /></span>{/if}
+              </article>
+            {/each}
+          </section>
         {/each}
-      </section>
-    {/each}
-    <ListEnd empty={box.unreadOnly ? t("empty.unread") : t(current.empty)} />
+        <ListEnd empty={box.unreadOnly ? t("empty.unread") : t(current.empty)} />
+      </div>
+    {/key}
   </div>
 </main>

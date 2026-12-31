@@ -22,13 +22,25 @@
   letter-spacing: -0.015em;
 }
 .rows {
-  flex: 1;
-  min-height: 0;
   padding: 0 var(--s2) var(--s4);
 }
-.rows[data-out="true"],
+/* A quick answer exchanges the old list by itself. Only a slow one lets it fade before that. */
+.scroll:is(.rows, .prows)[data-out="true"] {
+  opacity: 0;
+  transition: opacity 130ms var(--ease) 160ms;
+}
 .read[data-out="true"] > * {
   opacity: 0;
+  transition-delay: 160ms;
+}
+/* The list is longer than its box, so there is no edge. */
+.rows > .spot {
+  left: var(--ml); /* allowed: a script measures from the left */
+  top: var(--mt);
+  width: calc(var(--mr) - var(--ml));
+  height: calc(var(--mb) - var(--mt));
+  background: var(--raise);
+  border-radius: calc(var(--radius) - 8px);
 }
 .rows h2 {
   padding: var(--s3) var(--s4) var(--s1);
@@ -40,7 +52,7 @@
   display: flex;
   gap: var(--s4);
   align-items: flex-start;
-  height: 92px;
+  height: var(--row);
   padding: var(--s3) var(--s4);
   border-radius: calc(var(--radius) - 8px);
   scroll-margin-block: var(--s8);
@@ -51,19 +63,35 @@
     height var(--slow) var(--ease),
     padding var(--slow) var(--ease);
 }
+.app {
+  --row: 92px;
+}
+.app[data-density="compact"] {
+  --row: 54px;
+}
+.app[data-layout="phone"] {
+  --row: 88px;
+}
+.app[data-layout="phone"][data-density="compact"] {
+  --row: 56px;
+}
 .row:hover {
   background: rgba(var(--rgb), 0.04);
 }
-.row[data-on="true"] {
-  background: var(--raise);
+.row[data-on="true"]:hover {
+  background: none;
 }
+/* The row goes to the side, and the ones below it move up over it, a little too far and back. `box.svelte.ts` knows the time. */
 .row[data-leaving="true"] {
-  height: 0;
-  padding-block: 0;
+  margin-block-end: calc(var(--row) * -1);
   opacity: 0;
-  overflow: hidden;
-  transform: translateX(calc(24px * var(--dir)));
-  transition: all 210ms var(--ease);
+  transform: translateX(calc(48px * var(--dir)));
+  pointer-events: none;
+  transition:
+    margin-block-end var(--spring),
+    opacity 120ms var(--ease),
+    transform var(--slow) var(--ease);
+  transition-duration: 320ms, 120ms, var(--slow);
 }
 .hit {
   position: absolute;
@@ -169,8 +197,6 @@
   display: none;
 }
 .letter {
-  flex: 1;
-  min-height: 0;
   padding: 0 var(--s6) var(--s6);
 }
 /* The keyboard is only there to scroll. */
@@ -252,11 +278,9 @@
 .prows {
   padding: var(--s2) var(--s2) 0;
 }
-.prows[data-out="true"] > * {
-  opacity: 0;
-}
-.prows > * {
-  transition: opacity 130ms var(--ease);
+.sheetbox > .prows {
+  position: absolute;
+  inset: 0;
 }
 .prows h2 {
   padding: var(--s3) var(--s2) 2px;
@@ -267,7 +291,7 @@
   position: relative;
   display: flex;
   gap: var(--s3);
-  height: 88px;
+  height: var(--row);
   padding: 11px var(--s2);
   border-radius: var(--radius);
   user-select: none;
@@ -278,12 +302,11 @@
   background: var(--raise);
 }
 .prow[data-leaving="true"] {
-  height: 0;
-  padding-block: 0;
   opacity: 0;
-  overflow: hidden;
-  transform: translateX(calc(24px * var(--dir)));
-  transition: all 210ms var(--ease);
+  transform: translateX(calc(48px * var(--dir)));
+  transition:
+    opacity 120ms var(--ease),
+    transform var(--slow) var(--ease);
 }
 .prow[data-picked="true"] {
   background: var(--raise);
@@ -307,10 +330,17 @@
   background: var(--accent);
   color: var(--on-accent);
   opacity: 0;
-  transition: opacity var(--fast) var(--ease);
+  transform: scale(0.5);
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
 }
 .tick[data-on="true"] {
   opacity: 1;
+  transform: none;
+  transition:
+    opacity 90ms var(--ease),
+    transform var(--bounce);
 }
 .prow .tx {
   line-height: 1.38;
@@ -583,7 +613,6 @@
   padding: 10px var(--s2) 0;
 }
 [data-layout="phone"][data-density="compact"] .prow {
-  height: 56px;
   padding: 8px var(--s2);
   gap: 10px;
 }
@@ -677,7 +706,6 @@
   padding: var(--s2) 14px 2px;
 }
 [data-layout="desktop"][data-density="compact"] .row {
-  height: 54px;
   padding-block: 7px;
   padding-inline: 14px 12px;
   gap: var(--s3);

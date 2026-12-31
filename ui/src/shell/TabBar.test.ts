@@ -52,8 +52,9 @@ const send = (type: string, x: number, pause = 200) => {
   flushSync();
 };
 const lit = () => tabs.findIndex((tab) => tab.dataset.on === "true");
-const mark = () => parseFloat(dock.style.getPropertyValue("--x"));
-const width = () => parseFloat(dock.style.getPropertyValue("--w"));
+const edge = (name: string) => parseFloat(dock.querySelector<HTMLElement>(".pon")!.style.getPropertyValue(name));
+const mark = () => edge("--ml");
+const width = () => edge("--mr") - mark();
 
 it("takes the mark along with the finger, and opens the tab when it lets go", () => {
   expect(mark()).toBe(0);

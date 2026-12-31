@@ -58,6 +58,7 @@
   inert={!menu.open}
   style:left="{left}px"
   style:top="{top}px"
+  style:transform-origin="{menu.x - left}px {menu.y - top}px"
   onpointerdown={aim}
   onkeydown={arrows}
 >

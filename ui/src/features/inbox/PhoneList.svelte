@@ -6,6 +6,7 @@
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import { prefs } from "$lib/state/prefs.svelte";
+  import { comes, leaves } from "$lib/ui/elastic";
   import Icon from "$lib/ui/Icon.svelte";
   import Initials from "$lib/ui/Initials.svelte";
   import PullRefresh from "$lib/ui/PullRefresh.svelte";
@@ -20,64 +21,76 @@
   const extras = features.flatMap((feature) => feature.RowExtra ?? []);
   const current = $derived(folder(place.folder));
   const groups = $derived(grouped(box.rows));
+  /** The folders stand beside each other in the tab bar, so their lists do too. */
+  const way = () => (box.turn.way === 0 ? { y: 0.5 } : { x: box.turn.way });
 </script>
 
 <PullRefresh busy={box.refreshing} act={() => box.refresh()} />
-<div class="scroll prows" data-out={!box.ready} {@attach fadeEdges}>
-  <MailboxNote />
-  {#each groups as group (group.label)}
-    <section>
-      <h2>{group.label}</h2>
-      {#each group.rows as row (row.id)}
-        {const mailbox = $derived(mailboxes.get(row.account))}
-        {const picked = $derived(box.picks.has(row.id))}
-        <Swipe
-          left={box.picking ? undefined : swipeAction(row, prefs.swipeLeft)}
-          right={box.picking ? undefined : swipeAction(row, prefs.swipeRight)}
-        >
-          <article
-            class="prow"
-            data-un={row.unread}
-            data-mail={row.id}
-            data-picked={picked}
-            data-leaving={box.leaving.has(row.id)}
-            {@attach holds(() => {
-              if (!box.picking) return mailMenu(row);
-              box.pick(row);
-              return [];
-            })}
+{#key box.turn}
+  <div
+    class="scroll prows"
+    data-out={!box.ready}
+    out:leaves={{ way }}
+    {@attach comes(way, { parts: "section > *, .empty" })}
+    {@attach fadeEdges}
+  >
+    <MailboxNote />
+    {#each groups as group (group.label)}
+      <section>
+        <h2>{group.label}</h2>
+        {#each group.rows as row (row.id)}
+          {const mailbox = $derived(mailboxes.get(row.account))}
+          {const picked = $derived(box.picks.has(row.id))}
+          <Swipe
+            arrives={box.arrived.has(row.id)}
+            leaves={box.leaving.has(row.id)}
+            left={box.picking ? undefined : swipeAction(row, prefs.swipeLeft)}
+            right={box.picking ? undefined : swipeAction(row, prefs.swipeRight)}
           >
-            <button
-              class="hit"
-              aria-label={rowLabel(row)}
-              aria-pressed={box.picking ? picked : undefined}
-              onclick={() => (box.picking ? box.pick(row) : box.show(row))}
-            ></button>
-            <button class="facehit" tabindex="-1" aria-hidden="true" onclick={() => box.pick(row)}>
-              <Initials name={faceName(row)} tone={mailbox?.stamp ?? "other"} /><span class="ini tick" data-on={picked}>
-                <Icon name="check" />
-              </span>
-            </button>
-            <div class="tx">
-              <div class="l1">
-                <strong dir="auto">{rowName(row)}</strong>
-                <span class="ico" data-show={row.starred}><Icon name="star" /></span>
-                <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span>
-                <time datetime={new Date(row.date).toISOString()}>{rowTime(row)}</time>
+            <article
+              class="prow"
+              data-un={row.unread}
+              data-mail={row.id}
+              data-picked={picked}
+              data-leaving={box.leaving.has(row.id)}
+              {@attach holds(() => {
+                if (!box.picking) return mailMenu(row);
+                box.pick(row);
+                return [];
+              })}
+            >
+              <button
+                class="hit"
+                aria-label={rowLabel(row)}
+                aria-pressed={box.picking ? picked : undefined}
+                onclick={() => (box.picking ? box.pick(row) : box.show(row))}
+              ></button>
+              <button class="facehit" tabindex="-1" aria-hidden="true" onclick={() => box.pick(row)}>
+                <Initials name={faceName(row)} tone={mailbox?.stamp ?? "other"} /><span class="ini tick" data-on={picked}>
+                  <Icon name="check" />
+                </span>
+              </button>
+              <div class="tx">
+                <div class="l1">
+                  <strong dir="auto">{rowName(row)}</strong>
+                  <span class="ico" data-show={row.starred}><Icon name="star" /></span>
+                  <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span>
+                  <time datetime={new Date(row.date).toISOString()}>{rowTime(row)}</time>
+                </div>
+                <div class="l2">
+                  <span dir="auto">{row.subject || t("list.no_subject")}</span><i class="dot" data-show={row.unread}></i>
+                </div>
+                <div class="l3">
+                  <span dir="auto">{row.snippet}</span>
+                  {#each extras as Extra, index (index)}<Extra mail={row} />{/each}
+                  {#if mailbox}<b class="tag paper" data-tone={mailbox.stamp}>{mailbox.name}</b>{/if}
+                </div>
               </div>
-              <div class="l2">
-                <span dir="auto">{row.subject || t("list.no_subject")}</span><i class="dot" data-show={row.unread}></i>
-              </div>
-              <div class="l3">
-                <span dir="auto">{row.snippet}</span>
-                {#each extras as Extra, index (index)}<Extra mail={row} />{/each}
-                {#if mailbox}<b class="tag paper" data-tone={mailbox.stamp}>{mailbox.name}</b>{/if}
-              </div>
-            </div>
-          </article>
-        </Swipe>
-      {/each}
-    </section>
-  {/each}
-  <ListEnd empty={box.unreadOnly ? t("empty.unread") : t(current.empty)} />
-</div>
+            </article>
+          </Swipe>
+        {/each}
+      </section>
+    {/each}
+    <ListEnd empty={box.unreadOnly ? t("empty.unread") : t(current.empty)} />
+  </div>
+{/key}

@@ -36,7 +36,8 @@
     })(box) as () => void;
   });
   $effect(() => {
-    const { style } = el.nextElementSibling as HTMLElement;
+    // The list of another place can still be on its way out.
+    const { style } = el.parentElement!.querySelector<HTMLElement>(":scope > .scroll:not([inert])")!;
     if (far > 0) style.setProperty("transform", `translateY(${far}px)`);
     else style.removeProperty("transform");
   });

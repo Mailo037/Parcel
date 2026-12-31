@@ -5,6 +5,7 @@
   import { place } from "$lib/state/place.svelte";
   import { drags, FLICK, give } from "$lib/ui/drag";
   import Icon from "$lib/ui/Icon.svelte";
+  import { puts } from "$lib/ui/marks.svelte";
 
   /** `covered` while an open mail lies over the bar. `away` while another bar has its place. */
   let { covered = false, away = false }: { covered?: boolean; away?: boolean } = $props();
@@ -16,6 +17,7 @@
   const active = (tab: (typeof tabs)[number]) => place.page === tab.page && (tab.page !== "mail" || place.folder === tab.id);
 
   let dock: HTMLElement;
+  let mark: HTMLElement;
   /** The tab that a finger holds the mark over. It opens when the finger lets go. */
   let aimed = $state<number | null>(null);
   const lit = (tab: (typeof tabs)[number], index: number) => (aimed === null ? active(tab) : aimed === index);
@@ -35,10 +37,7 @@
     }
   }
 
-  const put = (x: number, width: number) => {
-    dock.style.setProperty("--x", `${x}px`);
-    dock.style.setProperty("--w", `${width}px`);
-  };
+  const put = (x: number, width: number) => puts(mark, { left: x, right: x + width, top: 0, bottom: 0 });
 
   /** At the ends the mark gives way by this much, and gets narrower. */
   const SQUEEZE = 20;
@@ -76,10 +75,10 @@
         .map((tab, index) => ({ index, x: tab.offsetLeft, width: tab.offsetWidth, mid: tab.offsetLeft + tab.offsetWidth / 2 }))
         .sort((a, b) => a.x - b.x);
       const finger = first.clientX - dock.getBoundingClientRect().left;
-      const mark = spots.find(({ index }) => active(tabs[index]!));
-      const below = mark !== undefined && finger >= mark.x && finger <= mark.x + mark.width;
+      const on = spots.find(({ index }) => active(tabs[index]!));
+      const below = on !== undefined && finger >= on.x && finger <= on.x + on.width;
       // Below the finger the mark moves on from where it is, otherwise it comes to the finger.
-      mid = below ? mark.mid : finger;
+      mid = below ? on.mid : finger;
       dock.dataset.drag = below ? "on" : "catch";
       if (!below) caught = setTimeout(() => (dock.dataset.drag = "on"), CATCH);
       dock.setAttribute("data-lit", "");
@@ -115,7 +114,7 @@
 
 <nav class="ptabs" data-away={away} aria-label={t("nav.main")} inert={covered}>
   <div class="dock" bind:this={dock} {@attach drag}>
-    <span class="pon" aria-hidden="true"></span>
+    <span class="pon" aria-hidden="true" bind:this={mark}></span>
     {#each tabs as tab, index (tab.id)}
       <button
         data-on={lit(tab, index)}

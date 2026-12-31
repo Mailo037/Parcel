@@ -5,10 +5,12 @@
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import AllStamp from "$lib/ui/AllStamp.svelte";
+  import { marked } from "$lib/ui/marks.svelte";
   import Stamp from "$lib/ui/Stamp.svelte";
 </script>
 
-<div class="strip" role="group" aria-label={t("mailboxes.title")}>
+<div class="strip" role="group" aria-label={t("mailboxes.title")} {@attach marked(() => place.account)}>
+  <span class="spot" aria-hidden="true"></span>
   <button data-on={place.account === null} aria-pressed={place.account === null} onclick={() => place.only(null)}>
     <AllStamp /><span>{t("mailboxes.all_short")}</span>
   </button>

@@ -3,6 +3,7 @@
   import { longDate, t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds, menu } from "$lib/state/menu.svelte";
+  import { comes, leaves } from "$lib/ui/elastic";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Postmark from "$lib/ui/Postmark.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
@@ -19,6 +20,8 @@
   const mailbox = $derived(mail ? mailboxes.get(mail.account) : undefined);
   const people = $derived(mail ? recipients(mail) : { first: [], rest: [] });
   const footers = features.flatMap((feature) => feature.MailFooter ?? []);
+  /** The next mail stands below this one in the list, so it comes from there. */
+  const way = () => ({ y: box.mailWay || 0.5 });
 </script>
 
 <section class="panel read" aria-label={t("mail.content")} data-out={mail !== null && mail.id !== box.selected}>
@@ -48,34 +51,43 @@
       />
       <IconButton icon="bin" danger label={t("common.delete")} onclick={() => box.remove(mail)} />
     </div>
-    {#key mail.id}
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div class="scroll letter" tabindex="0" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
-        <header class="face paper" data-tone={mailbox?.stamp ?? "other"}>
-          <div class="who" data-selectable>
-            {#if mail.from.name}
-              <strong><bdi>{mail.from.name}</bdi></strong>
-              <span><Address address={mail.from.address} /></span>
-            {:else}
-              <strong><Address address={mail.from.address} /></strong>
-            {/if}
-            <div class="via" dir="auto">
-              {t("mail.to_line", { people: names(people.first) || t("list.no_recipient") })}
-              <MorePeople count={people.rest.length}>{names(people.rest)}</MorePeople>
+    <div class="turns">
+      {#key mail.id}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div
+          class="scroll letter"
+          tabindex="0"
+          out:leaves={{ way }}
+          {@attach comes(way, { parts: ":scope > *", far: 40 })}
+          {@attach fadeEdges}
+          {@attach holds(() => mailMenu(mail))}
+        >
+          <header class="face paper" data-tone={mailbox?.stamp ?? "other"}>
+            <div class="who" data-selectable>
+              {#if mail.from.name}
+                <strong><bdi>{mail.from.name}</bdi></strong>
+                <span><Address address={mail.from.address} /></span>
+              {:else}
+                <strong><Address address={mail.from.address} /></strong>
+              {/if}
+              <div class="via" dir="auto">
+                {t("mail.to_line", { people: names(people.first) || t("list.no_recipient") })}
+                <MorePeople count={people.rest.length}>{names(people.rest)}</MorePeople>
+              </div>
             </div>
+            <div class="post" title={longDate(mail.date)}>
+              <Postmark date={mail.date} />
+              <span class="big"><Stamp stamp={mailbox?.stamp ?? "other"} /></span>
+            </div>
+          </header>
+          <div class="text">
+            <h2 dir="auto" data-selectable>{mail.subject || t("list.no_subject")}</h2>
+            <MailBody {mail} />
+            {#if mail.files.length > 0}<div class="files"><Files {mail} /></div>{/if}
           </div>
-          <div class="post" title={longDate(mail.date)}>
-            <Postmark date={mail.date} />
-            <span class="big"><Stamp stamp={mailbox?.stamp ?? "other"} /></span>
-          </div>
-        </header>
-        <div class="text">
-          <h2 dir="auto" data-selectable>{mail.subject || t("list.no_subject")}</h2>
-          <MailBody {mail} />
-          {#if mail.files.length > 0}<div class="files"><Files {mail} /></div>{/if}
         </div>
-      </div>
-    {/key}
+      {/key}
+    </div>
     {#if footers.length > 0}
       <footer class="acts">
         {#each footers as Footer, index (index)}<Footer {mail} />{/each}

@@ -38,6 +38,7 @@
   margin-top: var(--s2);
 }
 .setcols nav {
+  position: relative;
   flex: none;
   width: 156px;
   display: flex;
@@ -45,7 +46,15 @@
   gap: 2px;
   padding-top: var(--s2);
 }
-.setcols .mi[data-on="true"] {
+.setcols nav .spot {
+  background: var(--raise);
+  border-radius: calc(var(--radius) - 8px);
+}
+.setcols nav .mi {
+  position: relative;
+}
+.setcols nav .mi[data-on="true"] {
+  background: none;
   font-weight: 600;
 }
 .setcols .setbody {
@@ -177,7 +186,7 @@
 }
 /* On a small phone the names need the room of the icons. */
 @container (max-width: 320px) {
-  .pset .seg:has(> :nth-child(3)) .ic {
+  .pset .seg:has(> button:nth-of-type(3)) .ic {
     display: none;
   }
 }

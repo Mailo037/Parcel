@@ -34,7 +34,7 @@
   /* The edge of a field or a focus ring needs room to the side. */
   margin-inline: calc(var(--s6) * -1);
   transition:
-    height var(--slow) var(--ease),
+    height var(--spring),
     --ft var(--fast),
     --fb var(--fast);
 }
@@ -60,8 +60,11 @@
     top: calc(var(--s6) * -1);
     flex: none;
     width: 100%;
+    height: 20px;
     margin-top: calc(var(--s6) * -1);
     margin-inline-end: -100%;
+    background: inherit;
+    pointer-events: auto;
   }
 }
 .step {
@@ -69,12 +72,12 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
   padding-block: var(--s2);
-  animation: arrive var(--slow) var(--ease);
+  animation: arrive var(--spring);
 }
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateX(calc(12px * var(--dir)));
+    transform: translateX(calc(48px * var(--dir)));
   }
 }
 .step p {
@@ -187,7 +190,7 @@ div.says .btn {
   background: var(--raise);
 }
 .more .ic {
-  transition: transform var(--slow) var(--ease);
+  transition: transform var(--bounce);
 }
 .more[aria-expanded="true"] .ic {
   transform: rotate(180deg);
@@ -240,7 +243,7 @@ div.says .btn {
 }
 .stamps .stamp {
   width: 40px;
-  transition: transform var(--fast) var(--ease);
+  transition: transform var(--bounce);
 }
 .stamps button[data-on="true"] .stamp {
   transform: scale(1.12);

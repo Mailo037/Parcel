@@ -23,16 +23,20 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { drags, give } from "./drag";
+  import { unfolds } from "./elastic";
   import Icon from "./Icon.svelte";
 
   interface Props {
     /** What happens when the row is pulled to the left, and to the right. The sides stay the same in every language. */
     left?: SwipeAction;
     right?: SwipeAction;
+    /** It is new in the list, or on its way out of it. */
+    arrives?: boolean;
+    leaves?: boolean;
     children: Snippet;
   }
   /** A row that can be pulled aside with a finger or the mouse. What appears behind it says what will happen, and gets its colour once it will. */
-  let { left, right, children }: Props = $props();
+  let { left, right, arrives = false, leaves = false, children }: Props = $props();
 
   let el: HTMLElement;
   let x = $state(0);
@@ -85,7 +89,16 @@
   }
 </script>
 
-<div class="swipe" bind:this={el} data-moving={moving} data-away={x !== 0} data-gone={busy} {@attach drag}>
+<div
+  class="swipe"
+  bind:this={el}
+  data-moving={moving}
+  data-away={x !== 0}
+  data-gone={busy}
+  data-leaving={leaves}
+  in:unfolds={{ on: arrives }}
+  {@attach drag}
+>
   {#if used && action}
     <div class="under" data-side={side} data-tone={action.tone} data-on={armed} aria-hidden="true">
       <Icon name={action.icon} /><span dir="auto">{action.text}</span>

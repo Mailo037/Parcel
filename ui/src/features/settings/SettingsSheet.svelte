@@ -3,6 +3,7 @@
   import { layers } from "$lib/state/layers.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import { marked } from "$lib/ui/marks.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
   import Sheet from "$lib/ui/Sheet.svelte";
   import LanguageSheet from "./LanguageSheet.svelte";
@@ -63,7 +64,8 @@
     </header>
     <div class="setcols">
       {#if tall}
-        <nav aria-label={t("settings.title")}>
+        <nav aria-label={t("settings.title")} {@attach marked(() => current)}>
+          <span class="spot" aria-hidden="true"></span>
           {#each PARTS as { id, name } (id)}
             <button class="mi" data-on={current === id} aria-current={current === id || undefined} onclick={() => show(id)}>
               <span>{t(name)}</span>

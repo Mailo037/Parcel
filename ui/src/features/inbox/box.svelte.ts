@@ -7,7 +7,9 @@ import { screen } from "$lib/state/screen.svelte";
 import { eraseMail, getMail, listMail, markMail, moveMail, refreshMail } from "./api";
 
 /** Time a row needs to fold away. The same as in inbox.css. */
-const LEAVE = 220;
+const LEAVE = 320;
+/** So much new mail unfolds between the rows. With more at once, nobody could follow it. */
+const UNFOLD = 3;
 /** The least time that a person sees Parcel look for new mail. */
 const SEEN = 700;
 const PAGE = 60;
@@ -24,6 +26,12 @@ export class Box {
   unreadOnly = $state(false);
   /** The list in `rows` belongs to the place where the person is now. */
   ready = $state(false);
+  /** New with every place, and where that place lies seen from the one before. The list on screen is exchanged with it. */
+  turn = $state.raw<{ way: number }>({ way: 0 });
+  /** The same for the open mail: 1 when it stands below the one before. */
+  mailWay = 0;
+  /** What just came into the list. It unfolds there. */
+  arrived = $state.raw<ReadonlySet<number>>(new Set());
   failed = $state(false);
   selected = $state<number | null>(null);
   mail = $state.raw<Mail | null>(null);
@@ -41,6 +49,7 @@ export class Box {
   /** Read while only unread mail is shown. It stays until the person goes elsewhere, so that no row moves under the pointer. */
   #read = new Set<number>();
   #turn = 0;
+  #at = "";
   #openTurn = 0;
   #soon: ReturnType<typeof setTimeout> | undefined;
   #loading: Promise<void> = Promise.resolve();
@@ -72,6 +81,9 @@ export class Box {
 
   async #load(): Promise<void> {
     const turn = ++this.#turn;
+    const at = `${place.folder} ${place.account}`;
+    const way = at === this.#at ? 0 : place.way;
+    this.#at = at;
     this.ready = false;
     this.#read.clear();
     this.pickNone();
@@ -81,6 +93,8 @@ export class Box {
       this.rows = page.mails;
       this.next = page.next;
       this.failed = false;
+      this.arrived = new Set();
+      this.turn = { way };
       if (!screen.phone) {
         const first = this.rows.find((row) => row.id === this.selected) ?? this.rows[0];
         if (!first) this.close();
@@ -91,6 +105,7 @@ export class Box {
       // The mail of the last place must not stand under the name of this one.
       this.rows = [];
       this.next = undefined;
+      this.turn = { way };
       this.close();
       this.failed = true;
       notices.fail(error);
@@ -143,6 +158,9 @@ export class Box {
     try {
       const page = await this.#fetch(turn, Math.max(PAGE, this.rows.length));
       if (!page) return;
+      const old = new Set(this.rows.map((row) => row.id));
+      const fresh = page.mails.filter((row) => !old.has(row.id));
+      this.arrived = new Set(old.size > 0 && fresh.length <= UNFOLD ? fresh.map((row) => row.id) : []);
       this.rows = this.#withStaying(page.mails);
       this.next = page.next;
       this.failed = false;
@@ -224,6 +242,9 @@ export class Box {
   /** Opens a mail. `read` marks it as read, which only happens when a person opened it. */
   async show(row: MailRow, read = true): Promise<void> {
     const turn = ++this.#openTurn;
+    const at = (id: number | null) => this.rows.findIndex((other) => other.id === id);
+    const old = at(this.selected);
+    this.mailWay = old < 0 ? 0 : Math.sign(at(row.id) - old);
     this.selected = row.id;
     if (read && screen.phone) this.reading = true;
     try {

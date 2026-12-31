@@ -21,8 +21,8 @@ function when(days: number, clock: string): number {
   const [hour = 0, minute = 0] = clock.split(":").map(Number);
   const now = new Date();
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour, minute).getTime();
-  // Today's samples must not lie in the future, however early the demo is opened.
-  return days === 0 ? Math.min(date, now.getTime() - (24 - hour) * 60_000) : date;
+  // Today's samples must not lie in the future, however early the demo is opened, and they keep their order.
+  return days === 0 ? Math.min(date, now.getTime() - (24 * 60 - hour * 60 - minute) * 1000) : date;
 }
 
 const mails: Mail[] = SAMPLES.map(toMail);
@@ -100,7 +100,7 @@ export const demo: Demo = {
     "mail.list": ({ view, account, unread_only, cursor, limit = 60 }: ListMail): MailPage => {
       const all = inView(view, account)
         .filter((mail) => !unread_only || mail.unread)
-        .sort((a, b) => b.date - a.date);
+        .sort((a, b) => b.date - a.date || b.id - a.id);
       const from = Number(cursor ?? 0);
       const next = from + limit < all.length ? String(from + limit) : undefined;
       return { mails: all.slice(from, from + limit).map(row), next };

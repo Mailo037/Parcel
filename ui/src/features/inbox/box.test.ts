@@ -142,6 +142,38 @@ it("asks for new mail once at a time, and says when that did not work", async ()
   expect(notices.toastOpen).toBe(true);
 });
 
+it("says where a place lies, which mail is new, and which way the open one went", async () => {
+  place.order.folders = () => ["inbox", "starred", "archive"];
+  const { turn } = box;
+  place.go("archive");
+  // The old list stays on screen until the new one is there.
+  expect(box.turn).toBe(turn);
+  await box.load();
+  expect(box.turn).toEqual({ way: 1 });
+  place.go("inbox");
+  await box.load();
+  expect(box.turn).toEqual({ way: -1 });
+  // Asking for less of the same place is no way at all.
+  box.unreadOnly = true;
+  await box.load();
+  expect(box.turn).toEqual({ way: 0 });
+
+  const list = box.turn;
+  mails.push(mail(701));
+  await box.reload();
+  expect(box.arrived).toEqual(new Set([701]));
+  mails.push(...[702, 703, 704, 705].map((id) => mail(id)));
+  await box.reload();
+  expect(box.arrived.size).toBe(0);
+  expect(box.turn).toBe(list);
+
+  void box.show(box.rows[4]!, false);
+  void box.show(box.rows[1]!, false);
+  expect(box.mailWay).toBe(-1);
+  void box.show(box.rows[2]!, false);
+  expect(box.mailWay).toBe(1);
+});
+
 it("never shows the mail of one folder under the name of another", async () => {
   expect(box.mail?.id).toBe(700);
   broken = true;

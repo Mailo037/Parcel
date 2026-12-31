@@ -65,7 +65,7 @@
   flex-direction: column;
   gap: var(--s1);
   overflow: hidden;
-  transition: width var(--slow) var(--ease);
+  transition: width var(--spring);
 }
 .navs {
   flex: 1;
@@ -78,6 +78,15 @@
 }
 .navs::-webkit-scrollbar {
   width: 0;
+}
+.navset {
+  position: relative;
+  flex: none;
+  display: grid;
+  gap: 2px;
+}
+.navset .spot {
+  background: var(--panel);
 }
 .nav {
   flex: none;
@@ -97,7 +106,7 @@
   color: var(--ink);
 }
 .nav[data-on="true"] {
-  background: var(--panel);
+  background: none;
   color: var(--ink);
   font-weight: 600;
 }
@@ -182,15 +191,38 @@
   color: var(--ink);
 }
 .plist {
+  z-index: 1;
   transition:
     opacity 180ms var(--ease),
+    transform var(--glide),
     visibility 0s;
 }
+/* The head and the sheet of two pages look the same, so only what stands on them moves. */
+.plist > .phd > *,
+.plist > .sheetbox > .scroll {
+  transition:
+    translate var(--spring),
+    opacity var(--fast) var(--ease);
+}
+.plist[data-shown="false"] > .phd > *,
+.plist[data-shown="false"] > .sheetbox > .scroll {
+  translate: calc(var(--side) * var(--dir) * 72px) 0;
+  opacity: 0;
+  transition:
+    translate 180ms var(--ease),
+    opacity 110ms var(--ease);
+}
+/* An open mail pushes the list a little to the side. */
+.ph[data-reading="true"] > .plist {
+  transform: translateX(calc(-18% * var(--dir)));
+}
+/* The new page fades in over the old one, so that nothing shines through both. */
 .plist[data-shown="false"] {
+  z-index: 0;
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 180ms var(--ease),
+    opacity 0s 180ms,
     visibility 0s 180ms;
 }
 .phd {
@@ -218,10 +250,12 @@
   flex-direction: column;
   justify-content: center;
 }
-.ptitle h1 {
+.ptitle h1 .turn > span {
   display: flex;
   align-items: center;
   gap: var(--s1);
+}
+.ptitle h1 {
   font-size: 30px;
   font-weight: 700;
   line-height: 1.1;
@@ -257,6 +291,7 @@
   color: var(--head);
 }
 .strip {
+  position: relative;
   display: flex;
   gap: var(--s1);
   margin: var(--s2) calc(var(--s2) * -1) 0;
@@ -266,7 +301,14 @@
 .strip::-webkit-scrollbar {
   display: none;
 }
+.strip .spot {
+  /* The row can be longer than its box, so there is no edge. */
+  left: var(--ml); /* allowed: a script measures from the left */
+  width: calc(var(--mr) - var(--ml));
+  background: var(--head2);
+}
 .strip button {
+  position: relative;
   flex: 1 0 auto;
   min-width: 60px;
   max-width: 112px;
@@ -281,15 +323,11 @@
   white-space: nowrap;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: background var(--fast) var(--ease);
 }
 .strip button > span:last-child {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.strip button[data-on="true"] {
-  background: var(--head2);
 }
 .allst .sb {
   fill: var(--on-head);
@@ -336,8 +374,8 @@
   gap: var(--s2);
   pointer-events: none;
   transition:
-    opacity var(--slow) var(--ease),
-    transform var(--slow) var(--ease),
+    opacity var(--fast) var(--ease),
+    transform var(--bounce),
     visibility 0s;
 }
 .ptabs > * {
@@ -346,8 +384,11 @@
 .ptabs[data-away="true"] {
   opacity: 0;
   visibility: hidden;
-  transform: translateY(12px);
-  transition-delay: 0s, 0s, var(--slow);
+  transform: translateY(48px) scale(0.94);
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--slow) var(--ease),
+    visibility 0s var(--slow);
 }
 .dock {
   position: relative;
@@ -388,12 +429,12 @@
   height: 24px;
 }
 .pon {
+  --wall: 6px;
   position: absolute;
-  left: 0; /* allowed: a script measures from the left */
-  top: 6px;
-  bottom: 6px;
-  width: var(--w);
-  transform: translateX(var(--x));
+  left: max(var(--wall), var(--ml)); /* allowed: a script measures from the left */
+  top: var(--wall);
+  bottom: var(--wall);
+  width: calc(min(100% - var(--wall), var(--mr)) - max(var(--wall), var(--ml)));
   border-radius: calc(var(--radius-bar) - 6px);
   background: var(--nav-on);
   opacity: 0;
@@ -401,19 +442,24 @@
 }
 .dock[data-lit] .pon {
   opacity: 1;
-  transition:
-    opacity var(--slow) var(--ease),
-    transform 280ms var(--ease),
-    width 280ms var(--ease);
 }
 /* The mark hangs on the finger. */
-.dock[data-drag] .pon {
+.dock[data-lit][data-drag] .pon[data-goes] {
   transition: none;
 }
-.dock[data-drag="catch"] .pon {
+.dock[data-lit][data-drag="catch"] .pon[data-goes] {
   transition:
-    transform var(--fast) var(--ease),
-    width var(--fast) var(--ease);
+    --ml var(--fast) var(--ease),
+    --mr var(--fast) var(--ease);
+}
+.dock button .tic {
+  transition: transform var(--bounce);
+}
+.dock button[data-on="true"] .tic {
+  transform: translateY(-1px) scale(1.1);
+}
+.dock button:active .tic {
+  transform: scale(0.88);
 }
 .fab {
   flex: none;
@@ -426,19 +472,22 @@
   color: var(--on-accent);
   transition:
     background var(--fast) var(--ease),
-    transform var(--fast) var(--ease);
+    transform var(--bounce);
 }
 .fab .ic {
   width: 24px;
   height: 24px;
 }
 .fab:active {
-  transform: scale(0.96);
+  transform: scale(0.92);
+  transition-duration: 90ms;
 }
 .pg[data-open="true"] {
   transform: none;
   visibility: visible;
-  transition-delay: 0s;
+  transition:
+    transform var(--glide),
+    visibility 0s;
 }
 .pfold {
   position: absolute;
@@ -453,7 +502,8 @@
   border-radius: var(--radius-lg);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-12px);
+  transform: translateY(-28px) scale(0.95);
+  transform-origin: 50% 0;
   transition:
     opacity var(--slow) var(--ease),
     transform var(--slow) var(--ease),
@@ -463,7 +513,10 @@
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition-delay: 0s;
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--spring),
+    visibility 0s;
 }
 .pfold .mi {
   min-height: 52px;
@@ -546,8 +599,7 @@
   min-height: 44px;
 }
 [data-layout="phone"][data-density="compact"] .pon {
-  top: 4px;
-  bottom: 4px;
+  --wall: 4px;
   border-radius: calc(var(--radius-bar) - 4px);
 }
 [data-layout="phone"][data-density="compact"] .ptabs {

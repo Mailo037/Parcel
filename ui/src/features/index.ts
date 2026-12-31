@@ -1,4 +1,6 @@
 import type { Extra, Feature, Folder, Gate, Page } from "$lib/feature";
+import { mailboxes as connected } from "$lib/state/mailboxes.svelte";
+import { place } from "$lib/state/place.svelte";
 import { code } from "./codes";
 import { inbox } from "./inbox";
 import { login } from "./login";
@@ -14,6 +16,12 @@ export const pages: Page[] = features.flatMap((feature) => feature.pages ?? []).
 export const extras: Extra[] = features.flatMap((feature) => feature.extras ?? []);
 export const main = features.find((feature) => feature.main)?.main;
 export const folder = (id: string): Folder => folders.find((entry) => entry.id === id) ?? folders[0]!;
+
+place.order = {
+  folders: () => folders.map(({ id }) => id),
+  pages: () => pages.map(({ id }) => id),
+  accounts: () => connected.all.map(({ id }) => id),
+};
 
 /** The page that comes before everything else, if a feature has one right now. */
 export async function gate(): Promise<Gate | null> {
