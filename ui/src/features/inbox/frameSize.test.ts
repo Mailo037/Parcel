@@ -90,4 +90,24 @@ describe("the height of the frame", () => {
     followSize(wider.frame, wider.doc);
     expect(wider.root.style.zoom).toBe("0.5");
   });
+
+  it("does not shrink again and again for a box that grows with the room", () => {
+    const padded = stage({ height: () => 400, width: (zoom) => 360 + 40 * zoom });
+    followSize(padded.frame, padded.doc);
+    expect(Number(padded.root.style.zoom)).toBeCloseTo(0.9);
+    expect(padded.root.style.overflowX).toBe("");
+  });
+
+  it("shows no scroll bar for a single pixel", () => {
+    const table = stage({ height: () => 400, width: (zoom) => (zoom === 1 ? 420 : 361) });
+    followSize(table.frame, table.doc);
+    expect(table.root.style.overflowX).toBe("hidden");
+  });
+
+  it("is tall enough for what sticks out of a box with a fixed height", () => {
+    const { frame, doc, inner } = stage({ height: () => 300 });
+    Object.defineProperty(doc.body, "scrollHeight", { get: () => 340 });
+    followSize(frame, doc);
+    expect(inner()).toBe(340);
+  });
 });

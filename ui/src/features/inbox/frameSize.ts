@@ -8,18 +8,26 @@ const STEPS = 30;
 /** Makes the mail as small as it has to be to fit into the width, and tells how much height it needs then. */
 function fit(frame: HTMLIFrameElement, doc: Document): number {
   const root = doc.documentElement;
-  const tooWide = () => root.scrollWidth > root.clientWidth + 1;
+  const over = () => root.scrollWidth - root.clientWidth;
+  const tooWide = () => over() > 1;
   let scale = 1;
+  let last = Infinity;
   root.style.zoom = "1";
   // Lines and letters do not shrink by exactly the same measure, so the first try can miss by a few pixels.
-  for (let tries = 0; tries < 3 && scale > SMALLEST && tooWide(); tries += 1) {
+  // A box that is wider than its room by a fixed measure grows with the room. More tries would only make it smaller.
+  for (let tries = 0; tries < 3 && scale > SMALLEST && tooWide() && over() < last / 2; tries += 1) {
+    last = over();
     scale = Math.max(SMALLEST, (scale * root.clientWidth) / root.scrollWidth);
     root.style.zoom = String(scale);
   }
+  // One pixel too much is nothing to scroll for.
+  root.style.overflowX = tooWide() ? "" : "hidden";
   // A scroll bar at the bottom covers a part of the frame.
   const bar = tooWide() ? Math.max(0, frame.clientHeight - root.clientHeight) : 0;
-  // scrollHeight never gets smaller again, the body does.
-  const height = Math.ceil(doc.body.getBoundingClientRect().height) + bar;
+  // The body, because the scrollHeight of the root never gets smaller again. Its own one counts what sticks out of a box
+  // with a fixed height.
+  const { body } = doc;
+  const height = Math.ceil(Math.max(body.getBoundingClientRect().height, body.scrollHeight * scale)) + bar;
   root.style.overflowY = height > TALLEST ? "auto" : "";
   return Math.min(TALLEST, height);
 }

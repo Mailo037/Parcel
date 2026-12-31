@@ -67,8 +67,8 @@ pub struct Job {
     pub tries: i64,
     /// Since when the server is in trouble with it, or 0.
     pub since: i64,
-    /// It had to wait before.
-    pub waited: bool,
+    /// The time that it had to wait for, or 0.
+    pub due: i64,
 }
 
 /// One command for a group of mails.
@@ -80,14 +80,16 @@ pub struct Step {
     pub again: bool,
 }
 
-/// The next thing to tell the server, with all mails that need the same. They count as sent from here on.
+/// The next thing to tell the server, with all mails that need the same. They count as sent from here on, only an
+/// upload does not before it begins. After one that never began nobody has to look for it, and take the draft that
+/// another program saved with the same Message-ID for it.
 pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Result<Option<Step>> {
     let mut query = tx.prepare_cached(
         "SELECT q.mail, q.tries, q.sent, m.role, m.folder, m.uid, m.key, m.server,
                 m.unread | (m.starred << 1) | (m.answered << 2), f.role, q.due, q.since
          FROM mail_queue q JOIN mails m ON m.id = q.mail LEFT JOIN mail_folders f ON f.id = m.folder
          WHERE q.account = ?1 AND q.due <= ?2 AND (m.uid IS NOT NULL OR m.folder IS NULL)
-         ORDER BY q.seq LIMIT 1000",
+         ORDER BY q.due, q.seq LIMIT 1000",
     )?;
     let mut rows = query.query(params![account, now])?;
     let mut step: Option<Step> = None;
@@ -113,8 +115,12 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
             uid: row.get::<_, Option<u32>>(5)?.unwrap_or_default(),
             key: row.get(6)?,
             tries: row.get(1)?,
-            since: row.get(11)?,
-            waited: row.get::<_, i64>(10)? > 0,
+            // Only the time in which the server was asked counts, not the one in which the computer slept or Parcel was closed.
+            since: match row.get(11)? {
+                0 => 0,
+                since => since + (now - row.get::<_, i64>(10)?).max(0),
+            },
+            due: row.get(10)?,
         };
         // One mail can spoil a whole group. After a refusal each one goes alone.
         let refused = job.tries > 0 || job.since > 0;
@@ -135,8 +141,8 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
             Some(_) => {}
         }
     }
-    for job in step.iter().flat_map(|step| &step.jobs) {
-        tx.prepare_cached("UPDATE mail_queue SET sent = 1 WHERE mail = ?1")?.execute([job.mail])?;
+    for job in step.iter().filter(|step| !matches!(step.action, Action::Upload { .. })).flat_map(|step| &step.jobs) {
+        unsure(tx, job.mail)?;
     }
     Ok(step)
 }
@@ -189,6 +195,12 @@ pub fn erased(tx: &Transaction<'_>, folder: &Folder, jobs: &[Job], for_good: boo
 /// Tries again later without counting it as a refusal.
 pub fn postpone(tx: &Transaction<'_>, id: MailId, due: i64) -> Result<()> {
     tx.execute("UPDATE mail_queue SET sent = 0, due = ?2 WHERE mail = ?1", params![id, due])?;
+    Ok(())
+}
+
+/// The command is on its way, or nobody knows whether the server carried it out.
+pub fn unsure(tx: &Transaction<'_>, id: MailId) -> Result<()> {
+    tx.prepare_cached("UPDATE mail_queue SET sent = 1 WHERE mail = ?1")?.execute([id])?;
     Ok(())
 }
 
@@ -249,6 +261,18 @@ pub fn refused(tx: &Transaction<'_>, jobs: &[Job], for_now: bool, now: i64, paus
         )?;
     }
     Ok(undone)
+}
+
+/// The server is in trouble with everything in the folder of this mail, so the others do not have to ask as well.
+/// They come first the next time, in case it only was about the ones that did.
+pub fn put_off(tx: &Transaction<'_>, id: MailId, now: i64) -> Result<()> {
+    tx.execute(
+        "UPDATE mail_queue SET due = (SELECT due - 1 FROM mail_queue WHERE mail = ?1)
+         WHERE since > 0 AND tries = 0 AND due <= ?2
+           AND mail IN (SELECT o.id FROM mails m JOIN mails o ON o.folder = m.folder WHERE m.id = ?1)",
+        params![id, now],
+    )?;
+    Ok(())
 }
 
 /// Copies that moves left behind in the old folder.

@@ -2,6 +2,7 @@ import { tick } from "svelte";
 
 interface Layer {
   close: () => void;
+  /** What had the focus. It gets it back in the end. */
   before: Element | null;
   /** The whole window. A step inside of one, such as the calendar, may stand for only a part of it. */
   box: Element | null;
@@ -22,8 +23,11 @@ class Layers {
 
   /** Registers an open layer and moves the keyboard into it. Returns what to do when it closes. */
   push(close: () => void, el?: HTMLElement): () => void {
+    const active = document.activeElement;
+    // Opened from a menu that is folding away. The focus goes back to where the menu came from.
+    const before = active?.closest("[inert]") ? (this.#stack.at(-1)?.before ?? null) : active;
     const box = el?.closest('[role="dialog"], [role="alertdialog"], [role="menu"]') ?? el ?? null;
-    const layer: Layer = { close, before: document.activeElement, box };
+    const layer: Layer = { close, before, box };
     this.#stack.push(layer);
     this.count = this.#stack.length;
     if (el) void tick().then(() => first(el)?.focus({ preventScroll: true }));

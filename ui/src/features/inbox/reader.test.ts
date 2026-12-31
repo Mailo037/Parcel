@@ -87,8 +87,8 @@ describe.each(["Reader", "PhoneReader"])("the head of an open mail in %s", (name
     expect(document.activeElement).toBe(letter);
   });
 
-  it("finds the direction of every paragraph, and leaves one without letters to the interface", async () => {
+  it("finds the direction of every paragraph, and reads one without letters from left to right", async () => {
     await open({ body: { text: "Hello\n\nשלום https://x.example\n\n12:30\n\n> ציטוט", remote_images: false } });
-    expect([...document.querySelectorAll(".plain p")].map((line) => (line as HTMLElement).dir)).toEqual(["ltr", "rtl", "", "rtl"]);
+    expect([...document.querySelectorAll(".plain p")].map((line) => (line as HTMLElement).dir)).toEqual(["ltr", "rtl", "ltr", "rtl"]);
   });
 });

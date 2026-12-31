@@ -143,6 +143,33 @@ async fn gmail_keeps_what_it_sends() {
     assert_eq!((parcel.list(View::Sent).await.len(), parcel.list(View::Archive).await.len()), (2, 0));
 }
 
+#[tokio::test]
+async fn gmail_gets_a_draft_once() {
+    for lose in [false, true] {
+        let fake = gmail().await;
+        let parcel = Parcel::open(&Boxes::new(&[("ana", fake.port)])).await;
+        parcel.settled().await;
+        // The draft is there, but the question for its id does not get through.
+        let mut left = 3;
+        fake.script(move |command| {
+            let hit = left > 0 && command.ends_with("(UID X-GM-MSGID)") && !command.contains('*');
+            left -= i32::from(hit);
+            match hit {
+                true if lose => Twist::Lose,
+                true => Twist::No("[UNAVAILABLE] Temporary System Error"),
+                false => Twist::Normal,
+            }
+        });
+        let raw = b"From: ana@x.example\r\nSubject: Plans\r\n\r\nHello\r\n".to_vec();
+        parcel.mail.store(&"ana".into(), FolderRole::Drafts, raw, None).await.unwrap();
+        parcel.settled().await;
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+        assert_eq!(fake.world().folder("[Gmail]/Drafts").mails.len(), 1);
+        assert_eq!((parcel.list(View::Drafts).await.len(), parcel.list(View::Archive).await.len()), (1, 0));
+    }
+}
+
 async fn a_moment_of(millis: u64) {
     tokio::time::sleep(Duration::from_millis(millis)).await;
 }

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use parcel_model::{ApiError, ApiResult, Event, FolderRole, MailEvent, MailId};
-use rusqlite::OptionalExtension;
+use rusqlite::{OptionalExtension, params};
 
 use super::keeper::now;
 use super::mailbox::{At, Worker};
@@ -12,6 +12,9 @@ use super::store::{self, Folder};
 use super::wire::{self, Flags};
 use super::{folders, load};
 use crate::net::imap::Refusal;
+
+/// After so many refusals in a row it is the server and not the mail.
+const STRIKES: u32 = 3;
 
 impl Worker<'_> {
     /// Sends the next change. Answers false when the server knows everything.
@@ -26,12 +29,17 @@ impl Worker<'_> {
             self.tell_refused();
             return Ok(false);
         };
+        let strikes = self.strikes;
         match step.action {
             Action::Upload { to } => self.upload(&step, to).await?,
             Action::Flag { folder, from, to } => self.flag(&step, folder, from, to).await?,
             Action::Move { folder, to } => self.move_mails(&step, folder, to).await?,
             Action::Erase { folder } => self.erase(&step, folder).await?,
         }
+        if self.strikes == strikes {
+            self.strikes = 0;
+        }
+        self.sent += 1;
         Ok(true)
     }
 
@@ -42,7 +50,18 @@ impl Worker<'_> {
         }
         tracing::warn!(account = %self.account, mails = jobs.len(), tries = jobs[0].tries, for_now, "the server refused a change");
         let pause = self.shared.pace.refusal.as_millis() as i64;
-        let undone = self.shared.db(move |tx| queue::refused(tx, &jobs, for_now, now(), pause)).await?;
+        self.strikes += u32::from(for_now);
+        let enough = for_now && self.strikes >= STRIKES;
+        let undone = self
+            .shared
+            .db(move |tx| {
+                let undone = queue::refused(tx, &jobs, for_now, now(), pause)?;
+                if enough {
+                    queue::put_off(tx, jobs[0].mail, now())?;
+                }
+                Ok(undone)
+            })
+            .await?;
         if !undone.is_empty() {
             self.todo.refused.extend(undone);
             self.shared.changed(self.account).await;
@@ -68,6 +87,11 @@ impl Worker<'_> {
             At::Renewed => Ok(false),
             At::Closed => {
                 self.refuse(step.jobs.clone(), true).await?;
+                if step.again {
+                    // Nobody knows yet whether it worked before, so the next try has to find out.
+                    let mails = ids(&step.jobs);
+                    self.shared.db(move |tx| mails.into_iter().try_for_each(|mail| queue::unsure(tx, mail))).await?;
+                }
                 Ok(false)
             }
         }
@@ -143,7 +167,7 @@ impl Worker<'_> {
             let there = wire::still_there(&mut self.session, &uids(&jobs)).await?;
             let (left, arrived): (Vec<Job>, Vec<Job>) = jobs.into_iter().partition(|job| there.contains(&job.uid));
             self.arrived(&from, &target, arrived.into_iter().map(|job| (job, None)).collect(), false).await?;
-            jobs = if copy { self.without_copied(&from, &target, left).await? } else { left };
+            jobs = if copy { self.without_copied(step, &from, &target, left).await? } else { left };
             if jobs.is_empty() || !self.ready(step, &from).await? {
                 return Ok(());
             }
@@ -200,12 +224,16 @@ impl Worker<'_> {
     }
 
     /// After a broken connection a copy may be in the target already. A second one must not follow.
-    async fn without_copied(&mut self, from: &Folder, target: &Folder, jobs: Vec<Job>) -> ApiResult<Vec<Job>> {
+    /// When the target does not open they wait.
+    async fn without_copied(&mut self, step: &Step, from: &Folder, target: &Folder, jobs: Vec<Job>) -> ApiResult<Vec<Job>> {
+        let step = Step { jobs, ..step.clone() };
+        if step.jobs.is_empty() || !self.ready(&step, target).await? {
+            return Ok(vec![]);
+        }
         let mut left = vec![];
         let mut copied = vec![];
-        for job in jobs {
-            let uid = if self.at(target).await? == At::Open { self.find(target.id, &job.key).await? } else { None };
-            match uid {
+        for job in step.jobs {
+            match self.find(target.id, &job.key).await? {
                 Some(uid) => copied.push((job, Some(uid))),
                 None => left.push(job),
             }
@@ -242,13 +270,14 @@ impl Worker<'_> {
         if to.is_none() {
             return self.shared.db(move |tx| tx.execute("DELETE FROM mails WHERE id = ?1", [mail]).map(|_| ())).await;
         }
-        if role == FolderRole::Sent && self.keeps_sent && !job.waited {
+        if role == FolderRole::Sent && self.keeps_sent && job.due == 0 {
             let due = now() + self.shared.pace.own_copy.as_millis() as i64;
             return self.shared.db(move |tx| queue::postpone(tx, mail, due)).await;
         }
         let found = self
             .shared
             .db(move |tx| {
+                queue::unsure(tx, mail)?;
                 tx.query_row(
                     "SELECT t.raw, m.date, m.unread | (m.starred << 1) | (m.answered << 2)
                      FROM mails m JOIN mail_texts t ON t.mail = m.id WHERE m.id = ?1",
@@ -266,7 +295,8 @@ impl Worker<'_> {
             Ok(place) => place,
             Err(refusal) => return self.refuse(step.jobs.clone(), refusal.for_now).await,
         };
-        self.shared.db(move |tx| queue::flagged(tx, mail, flags)).await?;
+        // It stays on its way until its place is noted. Otherwise a break in between would upload it once more.
+        self.shared.db(move |tx| tx.execute("UPDATE mails SET server = ?2 WHERE id = ?1", params![mail, flags.bits()])).await?;
         let uid = place.filter(|(validity, _)| target.validity == Some(*validity)).map(|(_, uid)| uid);
         self.uploaded(mail, &target, uid).await
     }
