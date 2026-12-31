@@ -9,6 +9,7 @@
 - Password fields on Windows show one eye instead of two: the one that Edge adds by itself is gone.
 - In an open mail the sender and every recipient can be clicked: the menu writes to the address or copies it.
 - The line about pictures from the web became a bar as wide as the mail, with "Load" at its end, so it belongs to the mail and no longer to the subject.
+- The phone app starts with the mailboxes and the search field in sight. They were hidden above the edge until the list was pulled down.
 
 ## 0.1.0 - 2026-12-31
 
