@@ -363,6 +363,8 @@ fn only_for_now(text: &str) -> bool {
         "internal error",
         "server unavailable",
         "not connected",
+        // Gmail, for some hours after a lot was loaded. Its code is OVERQUOTA, but a full mailbox has that too.
+        "bandwidth limit",
     ]
     .iter()
     .any(|part| words.contains(part))
@@ -507,6 +509,7 @@ mod tests {
             ("Wrong password, please try again", ErrorCode::SignInFailed),
             ("AUTHENTICATE failed.", ErrorCode::SignInFailed),
             ("Server Unavailable. 15", ErrorCode::Timeout),
+            ("[ALERT] Account exceeded command or bandwidth limits. (Failure)", ErrorCode::Timeout),
             ("Internal error occurred. Refer to server log for more information.", ErrorCode::Timeout),
         ] {
             assert_eq!(sign_in_refusal(text).code, code, "{text}");

@@ -263,7 +263,7 @@ impl Worker<'_> {
             let changed = self
                 .shared
                 .db(move |tx| {
-                    let mut changed = store::sweep(tx, &account, before)?;
+                    let mut changed = store::sweep(tx, &account, before, now())?;
                     for folder in &folders {
                         changed |= store::lose_expected(tx, folder, now())?;
                     }

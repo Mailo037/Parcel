@@ -6,7 +6,7 @@ mod mail_support;
 mod server;
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use mail_support::{Boxes, Parcel, a_moment, date, mail, number, pace, until};
@@ -411,4 +411,185 @@ async fn a_removed_mailbox_leaves_no_words_behind() {
     assert!(found() > 0);
     boxes.remove("ana");
     until("nothing left", async || found() == 0).await;
+}
+
+#[tokio::test]
+async fn another_kind_of_server_counts_other_sizes() {
+    let fake = plain("IDLE MOVE UIDPLUS").await;
+    fake.world().put("INBOX", 0..100, "\\Seen");
+    let boxes = Boxes::new(&[("ana", fake.port)]);
+    let parcel = Parcel::open(&boxes).await;
+    parcel.settled().await;
+    let (starred, archived) = (parcel.id(View::Inbox, 1).await, parcel.id(View::Inbox, 2).await);
+    // The mailbox moves to another server while there is no connection.
+    let offline = Arc::new(AtomicBool::new(true));
+    let gone = offline.clone();
+    fake.script(move |_| if gone.load(Ordering::Relaxed) { Twist::Lose } else { Twist::Normal });
+    fake.world().rewrite("INBOX", |raw| [raw, b"\r\n\r\n"].concat());
+    fake.count_anew("INBOX");
+    parcel.call("mark", json!({ "ids": [starred], "starred": true })).await.unwrap();
+    parcel.move_to(archived, "archive").await;
+    offline.store(false, Ordering::Relaxed);
+    until("both changes", async || {
+        let world = fake.world();
+        world.letters("Archive") == [2] && world.flags_of("INBOX", 1) == "\\Flagged \\Seen"
+    })
+    .await;
+    parcel.settled().await;
+    assert_eq!(parcel.letters(View::Inbox).await, (0..100).rev().filter(|letter| *letter != 2).collect::<Vec<_>>());
+    assert_eq!((parcel.id(View::Inbox, 1).await, parcel.id(View::Archive, 2).await), (starred, archived));
+}
+
+/// Pauses that relate to each other as the real ones do.
+fn real_ratio() -> Pace {
+    Pace { refusal: Duration::from_millis(100), round: Duration::from_millis(1500), ..pace() }
+}
+
+#[tokio::test]
+async fn mail_keeps_its_place_while_its_header_is_refused() {
+    // All numbers change, or the server does not tell the number of a mail that was moved.
+    for (abilities, anew) in [("IDLE MOVE UIDPLUS", true), ("IDLE MOVE", false)] {
+        let fake = plain(abilities).await;
+        fake.world().put("INBOX", 0..3, "");
+        let parcel = Parcel::with(&Boxes::new(&[("ana", fake.port)]), Db::in_memory().unwrap(), real_ratio()).await;
+        parcel.settled().await;
+        let id = parcel.id(View::Inbox, 1).await;
+        fake.script(move |command| match command {
+            _ if command.contains("HEADER.FIELDS") => Twist::No(TROUBLE),
+            _ if anew && command.starts_with("UID MOVE") => Twist::No(TROUBLE),
+            _ => Twist::Normal,
+        });
+        parcel.move_to(id, "archive").await;
+        if anew {
+            fake.count_anew("INBOX");
+        }
+        for _ in 0..40 {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            assert_eq!((parcel.letters(View::Inbox).await, parcel.letters(View::Archive).await), (vec![2, 0], vec![1]));
+        }
+        if !anew {
+            // It was moved before its text was needed again, so forget that it was loaded ahead.
+            parcel.db.run(|tx| tx.execute("DELETE FROM mail_texts", [])).await.unwrap();
+            let answer = tokio::time::timeout(Duration::from_secs(5), parcel.mail.get(id)).await.expect("no answer");
+            assert_eq!(answer.unwrap_err().code, ErrorCode::Timeout);
+        }
+        fake.script(|_| Twist::Normal);
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+        assert_eq!(parcel.id(View::Archive, 1).await, id);
+        assert_eq!((fake.world().letters("INBOX"), parcel.refused()), (vec![0, 2], vec![]));
+    }
+}
+
+#[tokio::test]
+async fn mail_that_is_only_marked_as_deleted_is_still_erased() {
+    let fake = plain("IDLE MOVE UIDPLUS").await;
+    fake.world().put("Trash", 0..3, "");
+    let parcel = Parcel::open(&Boxes::new(&[("ana", fake.port)])).await;
+    parcel.settled().await;
+    fake.script(|command| if command.starts_with("UID EXPUNGE") { Twist::No(TROUBLE) } else { Twist::Normal });
+    parcel.call("empty", json!({ "view": "bin" })).await.unwrap();
+    until("the mark", async || fake.world().alive("Trash").is_empty()).await;
+    // A look at the bin finds the marks from Parcel itself.
+    let before = fake.world().commands("UID FETCH");
+    parcel.call("refresh", json!({})).await.unwrap();
+    until("the look", async || fake.world().commands("UID FETCH") > before).await;
+    a_moment().await;
+    a_moment().await;
+    fake.script(|_| Twist::Normal);
+    until("an empty bin", async || fake.world().letters("Trash").is_empty()).await;
+    parcel.settled().await;
+    assert!(parcel.list(View::Bin).await.is_empty() && parcel.refused().is_empty());
+}
+
+#[tokio::test]
+async fn a_draft_that_waits_is_not_the_one_of_another_program() {
+    for offline in [false, true] {
+        let fake = plain("IDLE MOVE UIDPLUS").await;
+        fake.world().put_mail("Drafts", 3, draft(3, "100 euros"), "\\Draft");
+        let parcel = Parcel::open(&Boxes::new(&[("ana", fake.port)])).await;
+        parcel.settled().await;
+        let old = parcel.id(View::Drafts, 3).await;
+        let trouble = Arc::new(AtomicBool::new(true));
+        let troubled = trouble.clone();
+        fake.script(move |command| match troubled.load(Ordering::Relaxed) {
+            true if offline => Twist::Lose,
+            true if command.starts_with("APPEND") => Twist::No(TROUBLE),
+            _ => Twist::Normal,
+        });
+        if offline {
+            fake.throw_everybody_out();
+        }
+        parcel.mail.store(&"ana".into(), FolderRole::Drafts, draft(5, "250 euros"), Some(old)).await.unwrap();
+        fake.change(|world| {
+            world.put_mail("Drafts", 4, draft(4, "300 euros"), "\\Draft");
+        });
+        if !offline {
+            parcel.call("refresh", json!({})).await.unwrap();
+            until("the other draft", async || parcel.letters(View::Drafts).await == [5, 4]).await;
+        }
+        a_moment().await;
+        trouble.store(false, Ordering::Relaxed);
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+        assert_eq!(fake.world().letters("Drafts"), [4, 5]);
+        let shown: Vec<_> = parcel.list(View::Drafts).await.into_iter().map(|row| row.snippet).collect();
+        assert_eq!(shown, ["250 euros", "300 euros"]);
+    }
+}
+
+#[tokio::test]
+async fn time_without_parcel_is_no_trouble_of_the_server() {
+    let (fake, parcel) = ready("IDLE MOVE UIDPLUS").await;
+    fake.script(|command| if command.starts_with("UID MOVE") { Twist::No(TROUBLE) } else { Twist::Normal });
+    parcel.move_to(parcel.id(View::Inbox, 1).await, "archive").await;
+    until("a refusal", async || fake.world().commands("UID MOVE") > 0).await;
+    a_moment().await;
+    // Over the weekend the computer is off.
+    let boxes = parcel.boxes.clone();
+    let db = parcel.close().await;
+    db.run(|tx| tx.execute("UPDATE mail_queue SET since = since - 200000000, due = due - 200000000", [])).await.unwrap();
+    let before = fake.world().commands("UID MOVE");
+    let parcel = Parcel::with(&boxes, db, pace()).await;
+    until("one more refusal", async || fake.world().commands("UID MOVE") > before).await;
+    a_moment().await;
+    fake.script(|_| Twist::Normal);
+    until("the move", async || fake.world().letters("Archive") == [1]).await;
+    assert!(parcel.refused().is_empty());
+}
+
+#[tokio::test]
+async fn the_limits_of_gmail_pass() {
+    let (fake, parcel) = ready("IDLE MOVE UIDPLUS").await;
+    let words = "[OVERQUOTA] Account exceeded command or bandwidth limits. (Failure)";
+    fake.script(move |command| if command.starts_with("UID MOVE") { Twist::No(words) } else { Twist::Normal });
+    parcel.move_to(parcel.id(View::Inbox, 1).await, "archive").await;
+    until("many refusals", async || fake.world().commands("UID MOVE") > 4).await;
+    fake.script(|_| Twist::Normal);
+    until("the move", async || fake.world().letters("Archive") == [1]).await;
+    assert!(parcel.refused().is_empty());
+}
+
+#[tokio::test]
+async fn a_second_copy_does_not_follow_while_nobody_knows_of_the_first() {
+    for closed in ["SELECT \"Trash\"", "SELECT \"INBOX\""] {
+        let (fake, parcel) = ready("IDLE UIDPLUS").await;
+        let id = parcel.id(View::Inbox, 1).await;
+        let (mut copied, mut refusals) = (false, 2);
+        fake.script(move |command| {
+            if command.starts_with("UID COPY") && !std::mem::replace(&mut copied, true) {
+                return Twist::LoseAnswer;
+            }
+            let hit = copied && refusals > 0 && command.starts_with(closed);
+            refusals -= i32::from(hit);
+            if hit { Twist::No(TROUBLE) } else { Twist::Normal }
+        });
+        parcel.move_to(id, "bin").await;
+        until("the end", async || fake.world().letters("INBOX") == [0, 2]).await;
+        parcel.settled().await;
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+        assert_eq!(fake.world().letters("Trash"), [1], "{closed}");
+        assert_eq!(parcel.id(View::Bin, 1).await, id);
+    }
 }

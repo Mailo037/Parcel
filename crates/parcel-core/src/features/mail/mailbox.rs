@@ -398,9 +398,15 @@ impl Worker<'_> {
     async fn answer(&mut self) -> ApiResult<bool> {
         let Some((load, tried)) = self.todo.loads.pop_front() else { return Ok(false) };
         let mail = load.mail();
-        let (folder, uid) = match self.shared.db(move |tx| store::place_of(tx, mail)).await? {
+        let found = self.shared.db(move |tx| {
+            let place = store::place_of(tx, mail)?;
+            let waits = matches!(place, Some((folder, None)) if store::waits(tx, folder, now())?);
+            Ok((place, waits))
+        });
+        let (place, waits) = found.await?;
+        let (folder, uid) = match place {
             Some((folder, Some(uid))) => (folder, uid),
-            Some((folder, None)) if self.closed.contains(&folder) => {
+            Some((folder, None)) if waits || self.closed.contains(&folder) => {
                 load.fail(ApiError::with(ErrorCode::Timeout, "the folder does not open right now"));
                 return Ok(true);
             }

@@ -67,8 +67,8 @@ pub struct Job {
     pub tries: i64,
     /// Since when the server is in trouble with it, or 0.
     pub since: i64,
-    /// It had to wait before.
-    pub waited: bool,
+    /// The time that it had to wait for, or 0.
+    pub due: i64,
 }
 
 /// One command for a group of mails.
@@ -80,7 +80,9 @@ pub struct Step {
     pub again: bool,
 }
 
-/// The next thing to tell the server, with all mails that need the same. They count as sent from here on.
+/// The next thing to tell the server, with all mails that need the same. They count as sent from here on, only an
+/// upload does not before it begins. After one that never began nobody has to look for it, and take the draft that
+/// another program saved with the same Message-ID for it.
 pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Result<Option<Step>> {
     let mut query = tx.prepare_cached(
         "SELECT q.mail, q.tries, q.sent, m.role, m.folder, m.uid, m.key, m.server,
@@ -114,7 +116,7 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
             key: row.get(6)?,
             tries: row.get(1)?,
             since: row.get(11)?,
-            waited: row.get::<_, i64>(10)? > 0,
+            due: row.get(10)?,
         };
         // One mail can spoil a whole group. After a refusal each one goes alone.
         let refused = job.tries > 0 || job.since > 0;
@@ -135,8 +137,8 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
             Some(_) => {}
         }
     }
-    for job in step.iter().flat_map(|step| &step.jobs) {
-        tx.prepare_cached("UPDATE mail_queue SET sent = 1 WHERE mail = ?1")?.execute([job.mail])?;
+    for job in step.iter().filter(|step| !matches!(step.action, Action::Upload { .. })).flat_map(|step| &step.jobs) {
+        unsure(tx, job.mail)?;
     }
     Ok(step)
 }
@@ -192,6 +194,12 @@ pub fn postpone(tx: &Transaction<'_>, id: MailId, due: i64) -> Result<()> {
     Ok(())
 }
 
+/// The command is on its way, or nobody knows whether the server carried it out.
+pub fn unsure(tx: &Transaction<'_>, id: MailId) -> Result<()> {
+    tx.prepare_cached("UPDATE mail_queue SET sent = 1 WHERE mail = ?1")?.execute([id])?;
+    Ok(())
+}
+
 /// When to try again what does not work since that time. The longer it takes, the longer are the pauses.
 pub fn next_try(since: i64, now: i64, pause: i64) -> i64 {
     now + (now - since).min(HOUR).max(pause)
@@ -212,7 +220,8 @@ pub fn hurry(tx: &Transaction<'_>, account: &str, now: i64) -> Result<()> {
 pub fn refused(tx: &Transaction<'_>, jobs: &[Job], for_now: bool, now: i64, pause: i64) -> Result<Vec<MailId>> {
     let mut undone = vec![];
     for job in jobs {
-        let since = if job.since > 0 { job.since } else { now };
+        // Long after it was due nobody asked, because Parcel was closed or offline. That is no trouble of the server.
+        let since = if job.since > 0 && now - job.due < HOUR { job.since } else { now };
         if for_now && now - since < PATIENCE {
             tx.execute(
                 "UPDATE mail_queue SET sent = 0, since = ?2, due = ?3 WHERE mail = ?1",
