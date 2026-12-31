@@ -1,13 +1,15 @@
 //! Looks up the words of `terms`: exact ones, stems, compounds, and terms of several words.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
-use super::terms::{HEADS, TERMS, Word};
+use super::terms::{CONDITIONS, FILLERS, GONE, GREETINGS, HEADS, JOINTS, TAILS, TERMS, Word};
 use crate::features::mail::words::fold;
 
 /// Every term is shorter, in bytes.
 const MAX_WORD: usize = 64;
+/// What says that a code is gone is shorter, together with the words between. So is the way from an "if" to the code.
+const MAX_GONE: usize = 100;
 
 /// Lower case without accents. Arabic letters that look alike and Hebrew letters at the end of a word become one.
 pub fn normal(text: &str) -> String {
@@ -64,8 +66,14 @@ pub struct Lexicon {
     /// Terms of scripts that join their words, by the first letter. The longest comes first.
     joined: HashMap<char, Vec<Term>>,
     heads: Vec<(String, Word)>,
+    tails: Vec<(String, Word)>,
     /// "Anmeldefehlercode" has one of these in the middle.
     errors: Vec<String>,
+    gone: HashSet<String>,
+    fillers: HashSet<String>,
+    joints: HashSet<String>,
+    conditions: HashSet<String>,
+    greetings: HashSet<String>,
 }
 
 pub static LEXICON: LazyLock<Lexicon> = LazyLock::new(|| {
@@ -75,7 +83,13 @@ pub static LEXICON: LazyLock<Lexicon> = LazyLock::new(|| {
         phrases: HashMap::new(),
         joined: HashMap::new(),
         heads: list(HEADS).collect(),
+        tails: list(TAILS).collect(),
         errors: vec![],
+        gone: GONE.iter().flat_map(|terms| set(terms)).collect(),
+        fillers: set(FILLERS).collect(),
+        joints: set(JOINTS).collect(),
+        conditions: set(CONDITIONS).collect(),
+        greetings: set(GREETINGS).collect(),
     };
     for (term, word) in list(TERMS) {
         let text = term.trim_matches(['-', '=']).to_owned();
@@ -110,6 +124,14 @@ fn list(terms: &[(Word, &'static str)]) -> impl Iterator<Item = (String, Word)> 
     terms.iter().flat_map(|(word, terms)| terms.split(", ").map(|term| (normal(term), *word)))
 }
 
+fn set(terms: &'static str) -> impl Iterator<Item = String> {
+    terms.split(", ").map(normal)
+}
+
+fn is_end_of_clause(c: char) -> bool {
+    matches!(c, '.' | ',' | ';' | ':' | '!' | '?' | ')' | ']')
+}
+
 impl Lexicon {
     /// What a single word means: itself, what it starts with, or both of its halves.
     pub fn word(&self, word: &str) -> (Option<Word>, Option<Word>) {
@@ -124,13 +146,20 @@ impl Lexicon {
             if self.errors.iter().any(|error| front.ends_with(error.as_str())) {
                 return (Some(Word::Error), Some(*kind));
             }
-            match self.start_of(front) {
+            match self.start_of(front).or_else(|| self.tail_of(front)) {
                 Some(quality) if quality.is_quality() => return (Some(quality), Some(*kind)),
                 _ if *kind == Word::Number => return (Some(Word::Number), None),
                 _ => {}
             }
         }
-        (known, None)
+        (known.or_else(|| self.tail_of(word)), None)
+    }
+
+    /// "Geburtstagsgutschein", also in "Geburtstagsgutscheins" and "Tischreservierungscode".
+    fn tail_of(&self, word: &str) -> Option<Word> {
+        let word = word.strip_suffix('s').unwrap_or(word);
+        let is_tail = |tail: &str| word.strip_suffix(tail).is_some_and(|front| !front.is_empty());
+        self.tails.iter().find(|(tail, _)| is_tail(tail)).map(|(_, kind)| *kind)
     }
 
     fn start_of(&self, word: &str) -> Option<Word> {
@@ -145,6 +174,31 @@ impl Lexicon {
             end = word[..end].char_indices().next_back()?.0;
         }
         None
+    }
+
+    /// Whether a code with this behind it does not work any more: "482913 ist leider abgelaufen."
+    pub fn is_gone(&self, after: &str) -> bool {
+        let after = after.trim_start_matches(|c: char| !c.is_alphanumeric() && (c == ')' || !is_end_of_clause(c)));
+        let part = after[..after.floor_char_boundary(MAX_GONE)].split(is_end_of_clause).next().unwrap_or_default();
+        // No such words have a digit, so what follows one is not worth reading.
+        let part = normal(part.split_inclusive(char::is_numeric).next().unwrap_or_default());
+        let words = part.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty());
+        let words: Vec<&str> =
+            words.take_while(|word| !self.joints.contains(*word)).filter(|word| !self.fillers.contains(*word)).collect();
+        !words.is_empty() && self.gone.contains(&words.join(" "))
+    }
+
+    /// Whether what stands in front of a code makes a condition of it: "If the code 482913 has expired".
+    pub fn is_condition(&self, before: &str) -> bool {
+        let near = &before[before.ceil_char_boundary(before.len().saturating_sub(MAX_GONE))..];
+        let part = normal(near.rsplit(is_end_of_clause).next().unwrap_or_default());
+        part.split(|c: char| !c.is_alphanumeric()).any(|word| self.conditions.contains(word))
+    }
+
+    /// "Hi Ana,"
+    pub fn is_greeting(&self, line: &str) -> bool {
+        let first = line.split(|c: char| !c.is_alphanumeric()).find(|word| !word.is_empty());
+        first.is_some_and(|first| first.len() <= MAX_WORD && self.greetings.contains(&normal(first)))
     }
 
     pub fn phrase(&self, first: &str, rest: &str) -> Option<&Term> {
@@ -194,7 +248,29 @@ mod tests {
             ("digit", (Some(Word::Digits), None)),
             ("digite", (Some(Word::Enter), None)),
             ("digitale", (Some(Word::Skip), None)),
+            ("geburtstagsgutschein", (Some(Word::Sale), None)),
+            ("willkommensrabattcode", (Some(Word::Sale), Some(Word::Code))),
+            ("tischreservierung", (Some(Word::Trade), None)),
+            ("impftermin", (Some(Word::Visit), None)),
+            ("termin", (None, None)),
+            // The end only counts when the start says nothing.
+            ("transaktion", (Some(Word::Pay), None)),
+            ("abbestellung", (Some(Word::Skip), None)),
+            ("abbuchung", (Some(Word::Pay), None)),
+            ("tischbuchung", (Some(Word::Trade), None)),
+            ("teamoverleg", (Some(Word::Meeting), None)),
+            ("overlege", (None, None)),
+            ("redaktion", (None, None)),
+            ("internetangebot", (None, None)),
+            ("herstellercode", (Some(Word::Other), Some(Word::Code))),
+            ("herstelcode", (Some(Word::Sign), Some(Word::Code))),
             ("mukodik", (None, None)),
+            // These begin like the Danish and Swedish words for a meeting.
+            ("mode", (None, None)),
+            ("modern", (None, None)),
+            ("moder", (None, None)),
+            ("motel", (None, None)),
+            ("telefonisch", (Some(Word::Phone), None)),
             ("unicode", (None, None)),
         ] {
             assert_eq!(LEXICON.word(word), parts, "{word}");

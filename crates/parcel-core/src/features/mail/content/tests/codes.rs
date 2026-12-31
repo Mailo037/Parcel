@@ -144,6 +144,41 @@ en | 482913 | Your Kite Card verification code | Hi Ana, // Use 482913 to add yo
 en | 482913 | Welcome to Kite! Please confirm your email | Hi Ana, / Welcome to Kite! / To finish setting up your account, please confirm your email address. / Your code / 482913 / The code is valid for 24 hours. / Get the app: App Store | Google Play / © 2026 Kite Inc. 4829 Example Ave, Suite 1200, Springfield, IL 62704
 en | 482913 | Your verification code | Your verification code is below. / 482913 / Thank you, / Kite Support // Follow us: Nordbook / Twitter / Instagram // Kite Ltd, Registered in England No. 04829137, VAT GB482913771
 en | 4829 | Your parcel locker code | Locker: Example Street 12 / Compartment: 14 / Code: 4829 / Pick up before: 5 January
+en | 712086 | Kite | Your code: 712086 // For security reasons this code is only valid for 10 minutes. // Kite Inc., Springfield, IL / 62704 / USA
+en | 482913 | Kite | Login code for Kite / Hi Ana, / 482913 / Thanks
+en | 482913 | Kite | Here's the code you requested, Ana: 482913
+en | 482913 | Your sign-in | Here is the code for your account / 482913
+en | 482913 | Your appointment | Please confirm your email address. / Your confirmation code: 482913
+en | 482913 | Confirm your booking | Confirmation code: 482913 / Enter it on the page.
+en | 482913 | Kite | Your confirmation code: 482913 / Start your free trial today.
+en | 482913 | Confirm your email | Your confirmation code: 482913 // Get 3 months free.
+en | 482913 | Your access code | Your access code is 482913. / Works best in a modern browser.
+en | 482913 | Your confirmation code | Your confirmation code is 482913. / New: dark mode is here!
+en | 482913 | Your access code | Your access code is 482913. / The moderation team
+en | 773104 | Re: Login | The verification code 482913 has expired. Your new code: 773104
+en | 482913 | Kite | Enter the verification code 482913 if the link does not work.
+en | 482913 | Kite | Your verification code 482913 will no longer be valid after 10 minutes.
+en | 482913 | Kite | The verification code 482913 is no longer valid after 10 minutes.
+en | 4829 | Your booking | Your door code is 4829.
+en | 4829 | Your stay | Check-in is from 3 pm. / The lockbox code is 4829.
+en | 6140 | Everything for your stay | Check-in / Fri 14 Feb, from 15:00 / Check-out / Mon 17 Feb, until 11:00 / Door code / 6140 / Total / 250.00 EUR
+en | 482913 | Your Kite code | Here's your code: 482913 / Kite Ltd, 14 Harbour Street, London
+en | 482913 | Your Kite code | Hi Ana, // here's your code: // 482913 // Need help? Contact support.
+en | 4829 | Your booking | Your door PIN is 4829.
+en | 482913 | Your Kite code | Here's your code: 482913 / Kite Ltd, 14 Harbour Lane, London
+en | 482913 | Your access code | Your access code is 482913. / Kite, Museum of Modern Things
+en | 482913 | Your access code | Your access code is 482913. / Motel Kite, Springfield
+en | 482913 | Sign in to Kite | You requested a login code for Kite. It expires in 10 minutes. // 482913
+en | 482913 | Welcome to Kite | You need a verification code to activate your account. It is valid for 24 hours. // 482913
+en | 482913 | Kite | A login code was requested for account 77310448. It expires in 10 minutes. Never share it. // 482913
+en | 482913 | Kite | You requested a login code for Kite. // Here it is: // 482913
+en | 482913 | Kite | Your verification code is ready. // Hi Ana, // 482913
+en | 482913 | Your code: 482913 | The code is valid for 10 minutes. // Around the clock / 4821
+en | 4829 | Your booking | The code for the front door: 4829
+en | 482913 | Kite | Enter this code to verify +44 7700 900118 / 482913
+en | 482913 | Your verification code | We are verifying +1 (555) 555-0118 / 482913
+en | 482913 | Your login code | Requested on 01/05/2027 / 482913
+en | 482913 | Kite | Your verification code: 482913 // If the code 482913 has expired, request a new one.
 de | 482913 | Dein Bestätigungscode | Hallo Ana, // dein Bestätigungscode lautet 482913. Er ist 10 Minuten gültig.
 de | 482913 | Einmalkennwort | Verwenden Sie das folgende Einmalkennwort (OTP), um Ihre Adresse zu bestätigen: // 482913 // Geben Sie es nicht weiter.
 de | 482913 | Ihre TAN | Ihre TAN für die Überweisung von 250,00 EUR lautet 482913. Kontonummer 12345678.
@@ -194,6 +229,69 @@ de | 4711 | Samstag | Der Code für die Haustür ist 4711
 de | 482913 | Zugriff bestätigen | Jemand möchte sich mit deinem Konto anmelden. Bist du das? Dann gib 482913 in der App ein.
 de | 482913 | Bestätige deine Anmeldung | Hallo Ana, / vielen Dank für deine Registrierung. / Dein Bestätigungscode: / 482913 / Der Code ist 24 Stunden gültig. / Kite SE, Musterstr. 12, 10115 Berlin, Amtsgericht Charlottenburg HRB 48291 B / Tel.: 030 48291377
 de | 482913 | 2FA | 2FA-Code: 482913
+de | 712086 | Kite | Ihr Bestätigungscode: 712086 // Der Code ist aus Sicherheitsgründen nur 10 Minuten gültig. // Sie erreichen uns unter 0800 555 / 4821.
+de | 712086 | Ihr Bestätigungscode | Ihr Bestätigungscode: // 712086 // Der Code ist aus Sicherheitsgründen nur 10 Minuten gültig. // Sie erreichen uns unter +49 (0)30 / 4829.
+de | 712086 | Kite | Ihr Code: 712086 // Der Code ist aus Sicherheitsgründen nur 10 Minuten gültig. // Kite GmbH, Postfach / 10115 / Berlin
+de | 47193826 | Passwort zurücksetzen | Ihr Code: 4719 3826 // Geben Sie den Code auf der Seite ein, auf der Sie das Zurücksetzen gestartet haben. Der Code ist 60 Minuten gültig. // Hauptsitz Berlin, Amtsgericht Berlin, HRB / 7666
+de | 604718 | Ihr Bestätigungscode | Ihr Bestätigungscode lautet: / 604718 / Der Sicherheitscode ist 5 Minuten gültig. / Hilfe: / 116 116
+de | 482913 | Kite | Ihr Bestätigungscode: 482913 / Der Code ist aus Sicherheitsgründen nur 5 Minuten gültig. / Berater: / 4821
+de | 4821 | Dein Paket ist da | Dein Abholcode für Fach 05 / 4821
+de | 482913 | Kite | Gib diesen Code ein, um dich anzumelden: 482913
+de | 482913 | Kite | Verwende diesen Code, um dich anzumelden: 482913
+de | 482913 | Kite | Verwende diesen Code, um die Zahlung freizugeben: 482913
+de | 482913 | Kite | Hier ist der Code, den du angefordert hast: 482913
+de | 482913 | Bestätigungscode | Geben Sie diesen Code ein, um die Anmeldung bei Kite abzuschließen: 482913 // Dieser Code ist 5 Minuten lang gültig.
+de | 482913 | Kite | Dein Bestätigungscode lautet 482913. / Deine Redaktion
+de | 482913 | Kite | Dein Bestätigungscode lautet 482913. / Kite GmbH, verantwortlich für dieses Internetangebot
+de | 482913 | Kite | Ihr Bestätigungscode für die Abbestellung: 482913
+de | 482913 | Terminbuchung bestätigen | Ihr Bestätigungscode: 482913 / Geben Sie ihn auf der Seite ein.
+de | 482913 | Terminbuchung bestätigen | Ihr Bestätigungscode: / 482913 / Bitte geben Sie diesen Code auf der Seite ein.
+de | 482913 | Kite | Ihr Code zur Terminbestätigung: 482913. Er ist 30 Minuten gültig.
+de | 482913 | Kite | Ihr Zugangscode für den Online-Kurs: 482913
+de | 482913 | Ihr Termin | Ihr Zugangscode für den Termin: 482913
+de | 712086 | Ihr Freischaltcode | Ihr Freischaltcode lautet 712086. / Sie erreichen uns kostenlos unter 0800 5550 118.
+de | 7120 | Ihre PIN | Ihre PIN lautet 7120. / Rufen Sie uns kostenlos an: 0800 5550 118
+de | 482913 | Kite | Dein Bestätigungscode: 482913 / Danach kannst du Kite kostenlos nutzen.
+de | 482913 | Kite | Ihre SMS-TAN lautet 482913.
+de | 482913 | Kite | Ihre SMS-TAN: 482913
+de | 482913 | Kite | Ihr Sicherheitscode (SMS-TAN): 482913
+de | 482913 | Kite | Ihre mobileTAN lautet 482913.
+de | 482913 | Kite | Ihre mobile TAN lautet 482913.
+de | 712086 | Ihr Freischaltcode | Ihr Freischaltcode lautet 712086. / Er ist 24 Stunden gültig. Bei Fragen sind wir telefonisch für Sie da.
+de | 712086 | Ihr Zugangscode | Ihr Zugangscode lautet 712086. / Geben Sie ihn nie telefonisch weiter.
+de | 7120 | Ihre neue PIN | Ihre PIN lautet 7120. / Bei Fragen erreichen Sie uns telefonisch unter 040 5550-1180.
+de | 482913 | Dein Bestätigungscode | Dein Bestätigungscode lautet 482913. // Viele Grüße / Dein Team von Kite Mode
+de | 773104 | AW: Login | Der Bestätigungscode 482913 ist abgelaufen. Ihr neuer Bestätigungscode: 773104
+de | 482913 | Kite | Ihr Bestätigungscode 482913 läuft in 10 Minuten ab.
+de | 482913 | Kite | Ihr Bestätigungscode 482913 ist nur einmal gültig und kann nicht wiederverwendet werden.
+de | 482913 | Kite | Ihr Bestätigungscode 482913 ist nach 10 Minuten ungültig.
+de | 4829 | Ihre Buchung | Ihr Türcode lautet 4829.
+de | 4829 | Ihr Aufenthalt | Ihr Türcode lautet 4829.
+de | 4829 | Ihr Mietwagen | Ihre Reservierung ist bereit. / Ihr Code für den Schlüsseltresor: / 4829
+de | 4829 | Ihre Buchung | Der Code für die Schlüsselbox ist 4829.
+de | 4829 | Raum für die Besprechung | Hallo Ana, / der Türcode ist 4829.
+de | 482913 | Dein Kite-Code | Hier ist dein Code: 482913 / Dein Kite-Kundenservice
+de | 482913 | Kite | Ihre TAN für die Zahlung von 1250,- EUR lautet 482913.
+de | 482913 | Kite | Ihre TAN für die Zahlung von 1.250,-- EUR lautet 482913.
+de | 482913 | Dein Kite-Code | Hier ist dein Code: 482913 / Dein Kite-Team
+de | 482913 | Kite | Dein Code: 482913 // Melde dich mit diesem Code an. Er läuft in 10 Minuten ab. // Telefon: 0800 555 / 4821
+de | 4829 | Samstag | Ihr Türcode lautet 4829.
+de | 482913 | Kite | Ihre TAN für 250,- € ist 482913.
+de | 482913 | Kite | Ihr Sicherheitscode: 482913, - geben Sie ihn nicht weiter.
+de | 482913 | Anmeldung bei Kite | Sie haben einen Anmeldecode angefordert. Er ist 10 Minuten gültig. // 482913
+de | 482913 | Kite | Sie haben einen Anmeldecode angefordert. // Hallo Ana, // 482913
+de | 482913 | Kite | Dein Anmeldecode ist 10 Minuten gültig. // Hallo Ana, // 482913 // Kite GmbH / Ring 5 / 10115 / Berlin
+de | 482913 | Kite | Ihr Bestätigungscode ist da! // Hallo Ana, // 482913
+de | 482913 | Kite | Ihr Code: 482913 // Der Code ist 10 Minuten gültig. // Rund um die Uhr / 4821
+de | 482913 | Kite | Dein Code zur Anmeldung 482913 ist 10 Minuten gültig. // Rund um die Uhr / 4821
+de | 4829 | Ihre Buchung | Türcode: 4829
+de | 4829 | Ihre Buchung | Code für die Haustür: 4829
+de | 482913 | Buchung bestätigen | Ihr Bestätigungscode: 482913 / Gib den Code in der App ein, um deine Buchung zu bestätigen.
+de | 482913 | Dein Bestätigungscode | Dein Bestätigungscode für +49 151 5551180 / 482913
+de | 482913 | Dein Abholcode | Packstation 012 / 482913
+de | 482913 | Kite | Ihr Autorisierungscode für die Abbuchung von 49,90 EUR lautet 482913.
+de | 482913 | Kite | Ihr Bestätigungscode: 482913 // Falls der Code 482913 nicht funktioniert, fordern Sie einen neuen an.
+de | 482913 | Kite | Ihr Bestätigungscode: 482913 // Wenn der Code 482913 abgelaufen ist, fordern Sie einen neuen an.
 fr | 482913 | Votre code de vérification | Bonjour, // Voici votre code de vérification : // 482913 // Il expire dans 10 minutes.
 fr | 482913 | Connexion à Nordbank | 482913 est votre code de connexion. Ne le communiquez à personne.
 fr | 4821 | Votre colis est arrivé | Commande n° 778899 / Votre code de retrait : 4821 / Point relais, 12 rue du Port, 75011 Paris
@@ -211,6 +309,11 @@ fr | 482913 | Kite | Renseignez le code 482913.
 fr | 482913 | Kite | Code de contrôle : 482913
 fr | 482913 | Activez votre compte | Il ne vous reste plus qu'à saisir ce code dans l'application : 482913
 fr | 482913 | Confirmez votre adresse e-mail | Bonjour, / Pour terminer votre inscription, entrez ce code : / 482913 / Kite SAS, 12 rue de l'Exemple, 75011 Paris – RCS Paris 482 913 771
+fr | 482913 | Kite | Entrez ce code, pour vous connecter : 482913
+fr | 4829 | Votre réservation | Code de la porte : 4829
+fr | 482913 | Bienvenue chez Kite | Vous avez besoin d'un code de vérification pour activer votre compte. Il est valable 24 heures. // 482913
+fr | 482913 | Votre code de connexion | Demandé le 01/05/2027 / 482913
+fr | 482913 | Kite | Votre code de vérification : 482913 // Si le code 482913 ne fonctionne pas, demandez-en un autre.
 es | 482913 | Código de verificación | Tu código de verificación es 482913. Caduca en 10 minutos.
 es | 482913 | Inicio de sesión | Introduce este código para iniciar sesión: // 482913 // No lo compartas con nadie.
 es | 482913 | Tu clave dinámica | Clave dinámica: 482913 para la compra de 35,00 EUR
@@ -229,6 +332,8 @@ es | 482913 | Kite | Código de control: 482913
 es | 482913 | Kite | 482913 es tu código de Kite.
 es | 482913 | Verifica tu correo electrónico | ¡Gracias por registrarte! / Tu código: / 482913 / Kite S.L., Calle Ejemplo 12, 28013 Madrid
 es | 482913 | Kite: comprueba tu identidad | Escribe estos 6 dígitos en la app: 482913
+es | 4829 | Tu reserva | Código del portal: 4829
+es | 482913 | Kite | Tu código de verificación: 482913 // Si el código 482913 ha caducado, solicita otro.
 it | 482913 | Il tuo codice di verifica | Il tuo codice di verifica è 482913. Scade tra 10 minuti.
 it | 482913 | Accesso al tuo conto | Inserisci il seguente codice monouso per accedere: // 482913 // Non condividerlo con nessuno.
 it | 482913 | Accesso al conto | Codice OTP: 482913 per autorizzare il bonifico di 1500 euro.
@@ -244,6 +349,7 @@ it | 482913 | Kite | Codice di controllo: 482913
 it | 482913 | Kite | Codice segreto: 482913
 it | 482913 | Kite | 482913 è il tuo codice Kite.
 it | 482913 | Verifica la tua e-mail | Grazie per esserti registrato! / Il tuo codice / 482913 / Kite S.r.l., Via Esempio 12, 20121 Milano, P.IVA 04829137731
+it | 482913 | Kite | Il tuo codice di verifica: 482913 // Se il codice 482913 non funziona, richiedine uno nuovo.
 pt-BR | 482913 | Seu código de verificação | Seu código de verificação é 482913. Ele expira em 10 minutos.
 pt-BR | 482913 | Entre na sua conta | Digite este código para fazer login: // 482913 // Não compartilhe com ninguém.
 pt-BR | 482913 | Código para redefinir sua senha | Digite este código para redefinir sua senha: // 482913 // Válido por 1 hora.
@@ -280,6 +386,11 @@ nl | 4829 | Je pakket is er | Code om de kluis te openen: 4829
 nl | 482913 | Kite | Je code om je aan te melden is 482913.
 nl | 482913 | Kite | Controlecode: 482913
 nl | 482913 | Bevestig je account | Bijna klaar! Typ deze code in de app: / 482913 / Kite B.V., Voorbeeldstraat 12, 1012 AB Amsterdam, KvK 48291377
+nl | 482913 | Kite | Je herstelcode is 482913.
+nl | 482913 | Kite | Je hebt een inlogcode aangevraagd. Deze is 10 minuten geldig. // 482913
+nl | 4829 | Uw boeking | Code voor de voordeur: 4829
+nl | 482913 | Je inlogcode | Aangevraagd op 01-05-2027 / 482913
+nl | 482913 | Kite | Je toegangscode: 482913 / In overleg met je team kun je beginnen.
 sv | 482913 | Din verifieringskod | Din verifieringskod är 482913. Koden går ut om 10 minuter.
 sv | 482913 | Logga in | Ange engångskoden för att logga in: // 482913 // Dela inte koden med någon.
 sv | 482913 | Verifiera din e-post | Ange koden 482913 för att verifiera din e-postadress.
@@ -292,6 +403,8 @@ sv | 4829 | Ditt paket har kommit | Koden för att öppna skåpet är 4829.
 sv | 482913 | Kite | Fyll i koden 482913.
 sv | 482913 | Kite | 482913 är din Kite-kod.
 sv | 482913 | Bekräfta din e-post | Tack för att du registrerade dig! / Din kod: / 482913 / Kite AB, Exempelgatan 12, 111 22 Stockholm, org.nr 556482-9137
+sv | 482913 | Kite | Ange den här koden, för att logga in: 482913
+sv | 4829 | Din bokning | Portkod: 4829
 da | 482913 | Din bekræftelseskode | Din bekræftelseskode er 482913. Koden udløber om 10 minutter.
 da | 482913 | Log ind på Nordbank | Indtast denne engangskode for at logge ind: // 482913 // Del ikke koden med andre.
 da | 482913 | Din sikkerhedskode | Din sikkerhedskode er 482913. Del den ikke med nogen.
@@ -304,6 +417,7 @@ da | 482913 | Kite | Koden til at logge på er 482913
 da | 482913 | Kite | Brug denne kode for at afslutte din tilmelding: // 482913
 da | 482913 | Kite | 482913 er din Kite-kode.
 da | 482913 | Bekræft din e-mail | Tak for din tilmelding! / Din kode: / 482913 / Kite ApS, Eksempelvej 12, 2100 København, CVR 48291377
+da | 482913 | Kite | Bekræftelseskode: 482913 / Kærlig hilsen, mor og moder
 nb | 482913 | Din bekreftelseskode | Bekreftelseskoden din er 482913. Koden utløper om 10 minutter.
 nb | 482913 | Logg inn på Nordbank | Skriv inn denne engangskoden for å logge inn: // 482913 // Ikke del koden med noen.
 nb | 482913 | Bekreft e-postadressen | Skriv inn denne koden for å bekrefte e-postadressen din: // 482913
@@ -315,6 +429,7 @@ nb | 4829 | Pakken din har kommet | Hent pakken med koden 4829.
 nb | 482913 | Kite | Koden for å logge på er 482913
 nb | 482913 | Kite | Angi koden 482913.
 nb | 482913 | Kite | 482913 er din Kite-kode.
+nb | 482913 | Kite | Tilgangskode: 482913 / Hilsen overlege Hansen
 fi | 482913 | Vahvistuskoodisi | Vahvistuskoodisi on 482913. Koodi vanhenee 10 minuutin kuluttua.
 fi | 482913 | Kirjaudu sisään | Syötä tämä kertakäyttökoodi kirjautuaksesi sisään: // 482913 // Älä jaa koodia kenellekään.
 fi | 482913 | Kirjautumiskoodi | Kirjautumiskoodisi: / 482913 / Koodi vanhenee 15 minuutissa.
@@ -343,6 +458,10 @@ pl | 482913 | Kite | Kod SMS: 482913
 pl | 482913 | Kite | 482913 to Twój kod Kite.
 pl | 482913 | Potwierdź płatność | Kod autoryzacyjny do płatności 48,29 PLN w KITE STORE: 482913. Nikomu go nie podawaj.
 pl | 482913 | Potwierdź adres e-mail | Dziękujemy za rejestrację! / Twój kod: / 482913 / Kite sp. z o.o., ul. Przykładowa 12, 00-950 Warszawa, NIP 4829137731
+pl | 482913 | Kite | Wpisz ten kod, aby się zalogować: 482913
+pl | 482913 | Kite | Twój kod dostępu: 482913 / Termin ważności: 24 godziny
+pl | 4829 | Rezerwacja | Kod do drzwi: 4829
+pl | 482913 | Kite | Twój kod weryfikacyjny: 482913 // Jeśli kod 482913 nie działa, poproś o nowy.
 cs | 482913 | Váš ověřovací kód | Váš ověřovací kód je 482913. Platnost vyprší za 10 minut.
 cs | 482913 | Přihlášení do Nordbank | Pro přihlášení zadejte tento jednorázový kód: // 482913 // Nikomu ho nesdělujte.
 cs | 482913 | Přihlášení | Pro přihlášení zadejte kód 482913.
@@ -356,6 +475,8 @@ cs | 482913 | Kite | Vložte kód 482913.
 cs | 4829 | Zásilka čeká | Heslo k zásilce: 4829
 cs | 482913 | Kite | 482913 je váš kód Kite.
 cs | 482913 | Potvrďte svůj e-mail | Děkujeme za registraci! / Váš kód: / 482913 / Kite s.r.o., Příkladná 12, 110 00 Praha, IČO 48291377
+cs | 482913 | Kite | Zadejte tento kód, abyste se přihlásili: 482913
+cs | 482913 | Kite | Váš ověřovací kód: 482913 // Pokud kód 482913 nefunguje, požádejte o nový.
 sk | 482913 | Váš overovací kód | Váš overovací kód je 482913. Platnosť vyprší o 10 minút.
 sk | 482913 | Prihlásenie do Nordbank | Na prihlásenie zadajte tento jednorazový kód: // 482913 // Nikomu ho neposkytujte.
 sk | 482913 | Prihlásenie | Váš jednorazový kód je 482913.
@@ -383,6 +504,7 @@ hu | 482913 | Elfelejtett jelszó | Ezzel a kóddal adhat meg új jelszót: // 4
 hu | 4829 | Csomagod megérkezett | Nyitókód: 4829
 hu | 482913 | Kite | Jóváhagyó kód: 482913
 hu | 482913 | Erősítsd meg az e-mail-címed | Köszönjük a regisztrációt! / A kódod: / 482913 / Kite Kft., 1051 Budapest, Példa utca 12.
+hu | 4829 | Foglalás | Kapukód: 4829
 ro | 482913 | Codul tău de verificare | Codul tău de verificare este 482913. Expiră în 10 minute.
 ro | 482913 | Conectare la Nordbank | Introdu acest cod pentru a te conecta: // 482913 // Nu îl distribui nimănui.
 ro | 482913 | Confirmă adresa | Introdu codul de mai jos pentru a confirma adresa de e-mail: // 482913
@@ -421,6 +543,9 @@ ru | 482913 | Kite | СМС-код: 482913
 ru | 482913 | Kite | Код из СМС: 482913
 ru | 482913 | Kite | 482913 — ваш код Kite.
 ru | 482913 | Подтвердите адрес почты | Спасибо за регистрацию! / Ваш код: / 482913 / ООО «Кайт», 101000 Москва, ул. Примерная, 12, ИНН 4829137731
+ru | 482913 | Kite | Введите этот код, чтобы войти: 482913
+ru | 482913 | Kite | Ваш код подтверждения готов. // Здравствуйте, Ана! // 482913
+ru | 482913 | Kite | Ваш код подтверждения: 482913 // Если код 482913 не работает, запросите новый.
 uk | 482913 | Код підтвердження | Ваш код підтвердження: 482913. Він дійсний 10 хвилин.
 uk | 482913 | Вхід до Нордбанку | Введіть цей код, щоб увійти: // 482913 // Нікому його не повідомляйте.
 uk | 482913 | Підтвердження пошти | Введіть цей код, щоб підтвердити адресу: // 482913
@@ -431,6 +556,7 @@ uk | 4829 | Посилка прибула | Код відкриття: 4829
 uk | 482913 | Kite | Скористайтеся цим кодом, щоб завершити реєстрацію: // 482913
 uk | 482913 | Kite | 482913 — ваш код Kite.
 uk | 482913 | Підтвердьте адресу пошти | Дякуємо за реєстрацію! / Ваш код: / 482913 / ТОВ «Кайт», 01001 Київ, вул. Прикладна, 12
+uk | 482913 | Kite | Введіть цей код, щоб увійти: 482913
 bg | 482913 | Код за потвърждение | Вашият код за потвърждение е 482913. Валиден е 10 минути.
 bg | 482913 | Вход в Нордбанк | Въведете този еднократен код, за да влезете: // 482913 // Не го споделяйте с никого.
 bg | 482913 | Код за вход | Въведете кода 482913, за да влезете.
@@ -459,6 +585,7 @@ tr | 482913 | Kite | Kaydınızı tamamlamak için bu kodu kullanın: // 482913
 tr | 482913 | Kite | 482,90 TL tutarındaki işleminiz için 3D Secure şifreniz: 482913
 tr | 4829 | Kargonuz teslim noktasında | Teslimat kodunuz 4829. Kargonuzu 3 gün içinde alın.
 tr | 482913 | E-posta adresinizi doğrulayın | Kaydolduğunuz için teşekkürler! / Kodunuz: / 482913 / Kite A.Ş., Örnek Cad. No:12, 34000 İstanbul
+tr | 4829 | Rezervasyon | Kapı kodu: 4829
 id | 482913 | Kode verifikasi Anda | Kode verifikasi Anda adalah 482913. Kode ini kedaluwarsa dalam 10 menit.
 id | 482913 | Masuk ke Nordbank | Masukkan kode sekali pakai ini untuk masuk: // 482913 // Jangan bagikan kepada siapa pun.
 id | 482913 | Kode OTP | Kode OTP Anda: 482913. JANGAN berikan kode ini kepada siapa pun.
@@ -534,6 +661,7 @@ ja | 482913 | Kite | 登録を完了するには、次のコードを使用し�
 ja | 4829 | お荷物が届いています | お荷物が宅配便ロッカーに届いています。 / パスワード：4829
 ja | 482913 | Kite | 482913 があなたの Kite コードです。
 ja | 482913 | メールアドレスの確認 | ご登録ありがとうございます。 / コード： / 482913 / Kite株式会社 〒100-0001 東京都千代田区
+ja | 482913 | Kite ログイン | 認証コードをお送りします。有効期限は10分です。 // 482913
 ko | 482913 | 인증 코드 안내 | 인증번호는 482913입니다. 10분 이내에 입력해 주세요.
 ko | 482913 | 노르드뱅크 로그인 | 로그인하려면 다음 코드를 입력하세요. // 482913 // 다른 사람에게 알려주지 마세요.
 ko | 482913 | [노르드뱅크] 본인확인 | 인증번호 [482913]을 입력해 주세요.
@@ -787,6 +915,43 @@ en | - | Enter to win | Text WIN to 48291 or enter code 7731904 on our site to w
 en | - | Seating | Your registration is confirmed! Registration code: 482913. Bring your ticket.
 en | - | API changes | The error_code 48291 is returned when the token expires after 10 minutes. See issue 7731.
 en | - | Fwd: Agenda | 0900 Sign-in and coffee / 0930 PIN pads: 4829 units shipped / 1015 Break
+en | - | Protect your account | Never share your verification code / We will never ask you for it by phone. / Scams this year / 48291 / Report anything odd.
+en | - | Kite | Never share your code, service: 95588
+en | - | Kite | Never share your code, the service: 95588
+en | - | Kite | Use the code to sign in, account: 48291377
+en | - | Kite | Use the code to sign in, your account: 48291377
+en | - | Kite | Enter the code on our page, Kite Berlin: 48291
+en | - | Kite | You asked for a verification code, Kite Berlin: 48291
+en | - | Appointment confirmed | Your appointment on January 14 / Confirmation code: 482913
+en | - | Interview confirmed | Your interview is confirmed. Confirmation code: 482913
+en | - | You're booked! | See you on January 14. / Confirmation code: 482913
+en | - | Your appointment | Confirmation code: 482913 / Enter through the garden.
+en | - | Your order | Confirmation code: 48291377 / Enter it on our page to track your order.
+en | - | 3 months free | Your activation code: KT7X2PQ. Sign up at kitemusic.example.
+en | - | Your 3 free months of Kite Music | Your activation code: KT7X2PQ / Sign up and enter it.
+en | - | Your watch | Authenticity code: 48291377
+en | - | Re: Login | Hi Ana, the verification code 482913 has expired. Please request a new one.
+en | - | Re: Login | The verification code 482913 has already been used.
+en | - | Re: Login | The verification code 482913 does not work.
+en | - | Re: Login | The verification code 482913 doesn't work for me, can you help?
+en | - | Re: Login | The verification code 482913 is no longer valid.
+en | - | Re: Login | The verification code 482913 has expired and cannot be used.
+en | - | Your code has expired | Your code 482913 has expired. Request a new one in the app.
+en | - | Your booking portal | Portal code: 48291
+en | - | Your booking | You will get the door code by text. / 18609 / Kite Village
+en | - | Your booking | Entrance code: 48291377
+en | - | Your tickets | Order 482913 // Show this code at the door: 7731904
+en | - | Your order | Brand code: 48291
+en | - | Your booking | Port code: 48291
+en | - | Your Kite code | Here's your code: 482913 / Your order has shipped.
+en | - | Your Kite code | Here's your code: 482913 / Your account 7731904 was charged.
+en | - | Your survey code | Here's your code: 482913 / Thanks
+en | - | Your code | Customer 7731904 / Your code: 482913
+en | - | Kite | Never share your login code. It expires in 10 minutes. // Around the clock / 4821
+en | - | Stay safe | A login code expires in 10 minutes. Never share it. / Scams this year / 48291
+en | - | Your Kite code | Your code: 48291377 / Show it to our staff at any branch.
+en | - | Your code | Your code: 482913 / Use it to take our customer survey.
+en | - | Re: Login | If the verification code 482913 has expired, please request a new one.
 de | - | Ihre Rechnung | Rechnungsnummer 482913 vom 12.05.2026 über 1.250,00 EUR. Kundennummer: 556677.
 de | - | 20 % Rabatt | Mit dem Code FRUEHLING25 sparst du bis zum 31.03.2026.
 de | - | Dein Gutschein | Gutscheincode: 482913. Im Warenkorb einlösen.
@@ -844,6 +1009,69 @@ de | - | PIN 2027: was sich ändert | Mehr dazu im Artikel.
 de | - | Uhrzeit | Der Anmeldecode gilt bis: 1430 Uhr
 de | - | Kite | Unsere TAN kommt immer von: 48291
 de | - | Gewinnspiel | Gib den Code 482913 auf unserer Aktionsseite ein und gewinne.
+de | - | Notfall | Geben Sie niemals eine TAN weiter. / 24 Stunden erreichbar / 116 116
+de | - | Notfall | Geben Sie niemals eine TAN weiter. / 24 Stunden erreichbar / 4821
+de | - | Ihr Kontoauszug | Ihr Kontoauszug ist da. // Wir fragen niemals per E-Mail nach Ihrer PIN oder TAN. / Rund um die Uhr erreichbar / 116 116
+de | - | Vorsicht vor Betrug | Geben Sie Ihre TAN nie weiter. / Notfall? / 116 116
+de | - | Vorsicht vor Betrug | Geben Sie Ihre TAN nie weiter. / 116 117
+de | - | Vorsicht vor Betrug | Wir fragen nie nach Ihrer PIN. / Kite eG, Amtsgericht Berlin, HRB / 7666
+de | - | Kite | Geben Sie Ihre TAN nie weiter, der Service: 95588
+de | - | Kite | Verwende den Code zur Anmeldung, dein Konto: 48291377
+de | - | Dein Geburtstagsgutschein | Alles Gute! Dein Code: 48291377. Gib ihn im Shop ein.
+de | - | Dein Gutschein | Alles Gute! Dein Code: 48291377. Gib ihn im Shop ein.
+de | - | Dein Willkommensrabatt | Danke für deine Anmeldung zum Newsletter! Dein Code: KT7X2PQ
+de | - | Dein Willkommensgeschenk | Danke für deine Anmeldung! / Dein Code: 48291377 / Einfach im Shop eingeben.
+de | - | Dein Treuerabatt | Hallo Ana, gib den Code 48291377 beim nächsten Einkauf ein.
+de | - | Tischreservierung | Bestätigungscode: 482913
+de | - | Terminbuchung | Bestätigungscode: 482913
+de | - | Vorbestellung | Ihre Vorbestellung ist da. / Bestätigungscode: 482913
+de | - | Tischreservierung | Ihr Bestätigungscode: 482913 / Geben Sie ihn am Einlass an.
+de | - | Terminbestätigung | Ihr Termin am 14.01.2027 / Bestätigungscode: 482913
+de | - | Impftermin | Ihr Impftermin: 14.01.2027, 08:30 Uhr / Bestätigungscode: 48291377
+de | - | Anmeldebestätigung | Sie sind für den Kurs „Yoga am Morgen“ angemeldet. / Bestätigungscode: 482913 / Beginn: 14.01.2027, 08:30 Uhr
+de | - | Ihr Termin | Bestätigungscode: 482913 / Bitte geben Sie diesen Code bei Fragen an.
+de | - | 3 Monate gratis | Dein Aktivierungscode: KT7X2PQ. Registriere dich auf klangwelt.example.
+de | - | Dein Gratismonat | Dein Aktivierungscode: 48291377 / Melde dich an und gib ihn ein.
+de | - | Deine Kinofreikarte | Dein Code: 48291377 / Melde dich an und gib den Code ein.
+de | - | Kite | Ihr Sicherheitscode (SMS-TAN) ist 5 Minuten gültig.
+de | - | Einmalpasswort | Sie erhalten Ihr Einmalpasswort als SMS-TAN.
+de | - | Ihre Bestellung 7731904 | Bremsscheibe vorn / Hersteller: Kite / Herstellercode: 48291377 / Preis: 24,90 €
+de | - | Bremsscheibe | Hersteller-Code: 48291377
+de | - | Gewerbe | Branchencode: 48291
+de | - | Ihre Uhr | Authentizitätscode: 48291377
+de | - | AW: Login | Hallo Frau Lindner, der Bestätigungscode 482913 ist abgelaufen. Bitte fordern Sie einen neuen an.
+de | - | AW: Login | Hallo Frau Lindner, / der Code 482913 ist leider abgelaufen. Bitte fordern Sie einen neuen an.
+de | - | AW: Login | Der Bestätigungscode 482913 wurde bereits verwendet.
+de | - | Problem mit dem Code | Der Bestätigungscode 482913 funktioniert nicht. Könnt ihr mir helfen?
+de | - | Problem mit dem Code | Der Bestätigungscode 482913 funktioniert bei mir nicht, und ich brauche einen neuen.
+de | - | AW: Login | Der von Ihnen genannte Bestätigungscode 482913 ist ungültig.
+de | - | AW: Login | Der Bestätigungscode 482913 ist nicht mehr gültig.
+de | - | Problem mit dem Code | Mein Bestätigungscode: 482913. / Der Code 482913 geht nicht.
+de | - | Ihre Buchung | Den Türcode erhalten Sie am Anreisetag. // Ferienhaus Seeblick / 18609
+de | - | Ihre Buchung | Den Türcode erhalten Sie am Anreisetag. // 18609 / Seeblick
+de | - | Ihre Bestellung | Kapitelcode: 48291
+de | - | Dein Rücksende-Code | Zeige diesen Code im Laden vor: / 48291377 / Gültig bis 14.01.2027 / Kite GmbH, Ring 5, 10115 Berlin
+de | - | Neues Limit | Für Aufträge ab 5000,- EUR brauchen Sie eine neue TAN.
+de | - | Neues Limit | Für Aufträge ab 5000,-- EUR brauchen Sie eine neue TAN.
+de | - | Neues Limit | Ihr Limit für Aufträge mit TAN: 5000,- Euro
+de | - | Kite | Zur Freigabe der Zahlung von 1250,- geben Sie bitte Ihre TAN ein.
+de | - | Kite | Zur Freigabe der Zahlung von 1250,– € geben Sie bitte Ihre TAN ein.
+de | - | Kite | Zur Freigabe der Zahlung von 1250.– geben Sie bitte Ihre TAN ein.
+de | - | Dein Rabatt | Danke für deine Anmeldung zum Newsletter! Dein Code: KT7X2PQ
+de | - | Reservierung | Bestätigungscode: 482913
+de | - | Buchungsbestätigung | Ihr Termin am 14.01.2027 / Bestätigungscode: 482913
+de | - | Vorsicht vor Betrug | Geben Sie Ihre TAN nie weiter. / Karte sperren / 116 116
+de | - | Ihre Bestellung 7731904 | Bremsscheibe vorn / Herstellernummer: 48291377 / Preis: 24,90 €
+de | - | Neues Limit | Für Aufträge ab 5000 EUR brauchen Sie eine neue TAN.
+de | - | Kite | Zur Freigabe der Zahlung von 1250,- € geben Sie bitte Ihre TAN ein.
+de | - | Ihre Karte | Ihre neue Karten-PIN erhalten Sie per Post. / Nordbank AG / Friedrichswall 10 / 30159
+de | - | Ihre Karte | Sie haben eine neue PIN angefordert. Sie erhalten sie in den nächsten Tagen per Post. / Nordbank AG, / Friedrichswall 10, / 30159
+de | - | Sicher bleiben | Eine TAN ist nur 5 Minuten gültig. / So erkennen Sie Betrug. / 48291 / Menschen haben mitgemacht.
+de | - | Buchungsbestätigung | Bestätigungscode: 482913 / Geben Sie den Code bitte am Empfang ab.
+de | - | Ihre Reservierung | Bestätigungscode: 482913 / Bitte geben Sie diesen Code unserem Fahrer.
+de | - | Dein Kite-Code | Dein Code: 48291377 / Zeig ihn in unserer Filiale vor.
+de | - | Dein Code | Dein Code: 482913 / Nutze ihn für unsere Umfrage.
+de | - | Problem mit dem Code | Mein Bestätigungscode: 482913. / Wenn ich ihn eingebe, kommt ein Fehler: Der Code 482913 ist ungültig.
 fr | - | Votre commande | Commande n° 482913 confirmée. Code postal : 75011.
 fr | - | Offre spéciale | Code promo : 482913, -20 % sur tout le site.
 fr | - | Bienvenue | Merci de confirmer votre adresse e-mail en cliquant sur le lien. Votre numéro client : 482913. Code postal 75011.
@@ -861,6 +1089,10 @@ fr | - | Votre commande | Lampe Fjord / Code : 48291 / Connectez-vous pour voir 
 fr | - | Mentions | Code APE : 6201Z / Connexion
 fr | - | Mentions | Code NAF : 6201Z / Connexion
 fr | - | Webinaire | Code d'accès : 482913
+fr | - | Re: Connexion | Le code de vérification 482913 a expiré.
+fr | - | Re: Connexion | Le code de vérification 482913 n'est plus valable.
+fr | - | Votre réservation | Code de confirmation : 482913 / Merci d'indiquer ce code à votre arrivée.
+fr | - | Votre code Kite | Votre code : 48291377 / Présentez-le dans votre agence.
 es | - | Tu pedido | Número de pedido: 482913. Código postal: 28013.
 es | - | Descuento | Código de descuento: 482913. Ahorra 10 EUR.
 es | - | Factura | Factura 48291377. Código de cliente 7731. Código de barras 8412345678905. CP 28013.
@@ -876,6 +1108,9 @@ es | - | Kite | Código de transacción: 48291377 / No compartas tu contraseña.
 es | - | Tu pedido | Lámpara Fjord / Código: 48291 / Inicia sesión para ver tu pedido
 es | - | Factura | Código identificativo: 48291377
 es | - | Kite | Código de usuario: 48291. Inicia sesión. No compartas tu contraseña.
+es | - | Re: Acceso | El código de verificación 482913 ha caducado.
+es | - | Su reserva | Código de confirmación: 482913 / Indique este código en la recepción.
+es | - | Tu código Kite | Tu código: 48291377 / Muéstralo en nuestra sucursal.
 it | - | Fattura | Numero fattura: 482913. Codice cliente: 556677. Codice fiscale richiesto.
 it | - | Sconto | Codice sconto: 482913, solo oggi.
 it | - | Buono sconto | Usa il codice 482913 alla cassa e risparmi 10 euro. Partita IVA 01234567890.
@@ -891,6 +1126,7 @@ it | - | Fattura | Codice Univoco: T4ZKR3H / Accedi al tuo account
 it | - | Videoconferenza | Codice di accesso: 482913
 it | - | Scadenza IMU | Codice tributo: 3918 / Accedi per pagare
 it | - | Bolletta | Codice contratto: 48291377 / Scadenza: 15 gennaio / Accedi per pagare
+it | - | Re: Accesso | Il codice di verifica 482913 è scaduto.
 pt-BR | - | Seu pedido | Número do pedido: 482913. Código de rastreio: 77889900.
 pt-BR | - | Pedido | Pedido 482913. Cupom 77310. CEP 01310-100. Código do produto 48213.
 pt-BR | - | Alerta de login | Novo acesso à sua conta em 30/12/2026, São Paulo 01310-100. Protocolo 48291377.
@@ -900,6 +1136,8 @@ pt-BR | - | Recibo | Código de autorização: 048291 / Valor: R$ 35,00 / Em 48 
 pt-BR | - | NFS-e 4821 | Código de verificação: 8UVR-CHWB
 pt-BR | - | Nota fiscal | Número da nota: 4821 / Código de verificação: 8UVR-CHWB / Valor: R$ 1.500,00
 pt-BR | - | Imposto | Código da receita: 2089 / Vence em 24 horas / Entre para pagar
+pt-BR | - | Re: Acesso | O código de verificação 482913 já não é válido.
+pt-BR | - | Sua reserva | Código de confirmação: 482913 / Informe o código na recepção.
 pt-PT | - | Desconto | Código promocional: 482913. Válido até 31.03.2026.
 pt-PT | - | O seu hotel | Código de confirmação: X7K2PQ / Cancelamento grátis até 24 horas antes
 nl | - | Factuur | Factuurnummer 482913, postcode 1012 AB, kortingscode 7731.
@@ -910,6 +1148,11 @@ nl | - | Bestelling bevestigd | Bevestigingscode: 48291377. Totaal 48,29 €.
 nl | - | Je hotel | Bevestigingscode: X7K2PQ / Gratis annuleren tot 24 uur van tevoren
 nl | - | Bon | Terminal 48291377 / PIN akkoord
 nl | - | Voor jou | Je eenmalige code: 482913 / 20% korting
+nl | - | Telefonische vergadering | Toegangscode: 482913
+nl | - | Re: Inloggen | De verificatiecode 482913 is niet meer geldig.
+nl | - | Uw boeking | Geef deze code door: 482913
+nl | - | Overleg | Maandag overleggen we telefonisch. / Toegangscode: 482913
+nl | - | Telefonisch teamoverleg | Toegangscode: 482913
 sv | - | Rabatt | Rabattkod: 482913. Ordernummer 778899.
 sv | - | Din faktura | Fakturanummer 48291377, OCR 7731904482, bankgiro 482-9137, kundnummer 4821. Ange OCR vid betalning.
 sv | - | Ny inloggning | Ny inloggning 2026-12-30 kl. 09.41 i Stockholm 111 22. Ärende 482913. Byt lösenord om det inte var du.
@@ -918,20 +1161,37 @@ sv | - | Enkät | Enkätkod: 48291. Tack!
 sv | - | Ditt hotell | Bekräftelsekod: X7K2PQ / Gratis avbokning upp till 24 timmar före
 sv | - | Kvitto | Terminal 48291377 / PIN verifierad
 sv | - | Till dig | Din engångskod: 482913 / 20 % rabatt
+sv | - | Veckans möte | Åtkomstkod: 482913
+sv | - | I morgon | Möteskod: 482913
+sv | - | Sv: Inloggning | Verifieringskoden 482913 har gått ut.
+sv | - | Din bokning | Kod för din tur: 48291
+sv | - | Din bokning | Turkod: 48291
+sv | - | Inbjudan till möten | Åtkomstkod: 482913
+sv | - | Mötets kod | Åtkomstkod: 482913
 da | - | Tilbud | Rabatkode: 482913. Ordrenummer 778899. Skift adgangskode her.
 da | - | Din ordre | Ordrenummer 482913. Rabatkode: VINTER20. Postnr. 2100 København.
 da | - | Nyt login | Nyt login den 30.12.2026 fra 2100 København. Sag 482913.
 da | - | Undersøgelse | Kode til undersøgelsen: 48291.
 da | - | Dit hotel | Bekræftelseskode: X7K2PQ / Gratis afbestilling indtil 24 timer før
 da | - | Kite | Vi har sendt en engangskode. / Kundeservice / 48 29 13 77
+da | - | Møde i morgen | Mødekode: 482913
+da | - | Ugentligt møde | Adgangskode: 482913
+da | - | Sv: Log ind | Bekræftelseskoden 482913 er udløbet.
+da | - | Din bestilling | Kode til turen: 48291
 nb | - | Tilbud | Rabattkode: 482913. Ordrenummer 778899.
 nb | - | Faktura | KID 48291377, kontonummer 1503 48 29137, beløp 1500 kr, kundenummer 77310.
 nb | - | Timebestilling | Time 12.01.2027 kl. 1430. Referanse 482913. Kode til parkering: P4821
 nb | - | Hotellet ditt | Bekreftelseskode: X7K2PQ / Gratis avbestilling inntil 24 timer før
+nb | - | Møte i morgen | Tilgangskode: 482913
+nb | - | Sv: Innlogging | Bekreftelseskoden 482913 virker ikke.
+nb | - | Din bestilling | Turkode: 48291
+nb | - | Bekreftelse på reservasjon | Bekreftelseskode: 482913 / Oppgi koden i resepsjonen.
+nb | - | Dine møter i dag | Tilgangskode: 482913
 fi | - | Tarjous | Alennuskoodi: 482913. Tilausnumero 778899.
 fi | - | Tilausvahvistus | Tilausnumero 482913. Alennuskoodi TALVI20. Postinumero 00100 Helsinki. Seurantakoodi JJFI482913.
 fi | - | Uusi kirjautuminen | Uusi kirjautuminen tilillesi 30.12.2026, 00100 Helsinki. Tapaus 482913.
 fi | - | Hotellisi | Vahvistuskoodi: X7K2PQ / Varaus kahdelle
+fi | - | Vs: Kirjautuminen | Vahvistuskoodi 482913 on vanhentunut.
 pl | - | Zamówienie | Numer zamówienia: 482913. Kod rabatowy: 7731. Kod pocztowy 00-950.
 pl | - | Faktura | Numer klienta 482913, NIP 5252482913, kod kreskowy 5901234123457, kod produktu 48213.
 pl | - | Nowe logowanie | Nowe logowanie 30.12.2026 09:41, Warszawa 00-838. Zgłoszenie 482913. Jeśli to nie Ty, zmień hasło.
@@ -941,12 +1201,15 @@ pl | - | Twój hotel | Kod potwierdzenia: X7K2PQ / Bezpłatne odwołanie do 24 g
 pl | - | Twój kod | Wysłaliśmy kod weryfikacyjny na numer •••• 4821.
 pl | - | Paragon | Kod autoryzacji: 048291 / Kwota: 35,00 zł
 pl | - | Kite | Kod transakcji: 48291377 / Nie udostępniaj hasła. Zaloguj się.
+pl | - | Odp: Logowanie | Kod weryfikacyjny 482913 już wygasł.
+pl | - | Potwierdzenie rezerwacji | Kod potwierdzenia: 482913 / Podaj ten kod w recepcji.
 cs | - | Objednávka | Číslo objednávky: 482913. Slevový kód: 7731.
 cs | - | Sleva | Slevový kód 482913 uplatněte v košíku. Objednávka č. 773190.
 cs | - | Nové přihlášení | Nové přihlášení 30.12.2026, Praha 110 00. Případ 482913. Variabilní symbol 48291377.
 cs | - | Průzkum | Kód průzkumu: 48291.
 cs | - | Váš hotel | Potvrzovací kód: X7K2PQ / Zrušení zdarma do 24 hodin předem
 cs | - | Účtenka | Autorizační kód: 048291 / Částka: 350,00 Kč
+cs | - | Re: Přihlášení | Ověřovací kód 482913 vypršel.
 sk | - | Objednávka | Číslo objednávky: 482913. Zľavový kód: 7731.
 sk | - | Faktúra | Faktúra 20264821, variabilný symbol 48291377, suma 1500 EUR, zákaznícky kód 77310.
 sk | - | Objednávka prijatá | Číslo objednávky 482913, kód tovaru 77310, PSČ 811 01.
@@ -987,6 +1250,8 @@ ru | - | Чек | Код авторизации: 048291 / Сумма: 350,00 р�
 ru | - | Для вас | Секретный код: 482913 / Скидка 20%
 ru | - | Kite | Код операции: 48291377 / Никому не сообщайте пароль. Войдите в кабинет.
 ru | - | Вебинар | Код доступа: 482913
+ru | - | Re: Вход | Код подтверждения 482913 истёк.
+ru | - | Подтверждение бронирования | Код подтверждения: 482913 / Укажите этот код при заселении.
 uk | - | Замовлення | Номер замовлення: 482913. Промокод: 7731.
 uk | - | Замовлення | Номер замовлення 482913. Код товару: 77310. Поштовий індекс 01001.
 uk | - | Новий вхід | Новий вхід 30.12.2026, Київ 01001. Звернення 482913.
@@ -995,6 +1260,8 @@ uk | - | Готель | Код підтвердження бронювання: 
 uk | - | Чек | Код авторизації: 048291 / Сума: 350,00 грн
 uk | - | Рахунок | Ідентифікаційний код 48291377
 uk | - | Документ | код ЄДРПОУ: 48291377 / Увійдіть в кабінет
+uk | - | Re: Вхід | Код підтвердження 482913 вже не працює.
+uk | - | Підтвердження бронювання | Код підтвердження: 482913 / Вкажіть цей код під час заселення.
 bg | - | Поръчка | Номер на поръчка: 482913. Код за отстъпка: 7731.
 bg | - | Ново влизане | Ново влизане на 30.12.2026, София 1000. Случай 482913.
 bg | - | Хотел | Код за потвърждение: X7K2PQ / Резервация за двама
@@ -1012,6 +1279,7 @@ tr | - | Otel | Rezervasyon onay kodu: X7K2PQ
 tr | - | Güvenlik | Doğrulama kodunuzu kimseyle paylaşmayın, müşteri hizmetleri: 4440724
 tr | - | Fiş | Onay kodu: 048291 / Tutar: 350,00 TL
 tr | - | Banka | Şube kodu: 4821 / Giriş yapın / 24 saat
+tr | - | Rezervasyonunuz | Tur kodu: 48291
 id | - | Pesanan | Nomor pesanan: 482913. Kode promo: 7731. Kode pos 10110.
 id | - | Pesanan Anda | Nomor pesanan 482913 / Kode promo: 77310 / Kode pos 10110
 id | - | Login baru | Login baru pada 30/12/2026, Jakarta 10110. Kasus 482913.
@@ -1204,6 +1472,43 @@ fn a_page_with_everything_around_its_code() {
     assert_eq!(in_html(&link_only), None);
 }
 
+/// Nothing in the subject names it, and the box has nothing but the code.
+#[test]
+fn a_page_with_its_code_in_a_box_below() {
+    let page = |start: &str, number: &str| {
+        format!(
+            "<html><body><table width=600><tr><td><h1>Kite</h1><p>{start}</p></td></tr>
+            <tr><td><table><tr><td style='font-size:32px'><b>{number}</b></td></tr></table></td></tr>
+            <tr><td style='font-size:11px'>Kite GmbH<br>Ring 5<br>10115<br>Berlin</td></tr></table></body></html>"
+        )
+    };
+    for start in [
+        "Sie haben einen Anmeldecode angefordert. Er ist 10 Minuten gültig.",
+        "Du brauchst einen Bestätigungscode, um dein Konto zu aktivieren. Er gilt 24 Stunden.",
+        "You requested a login code for Kite.<br>It expires in 10 minutes. Never share it.",
+        "Your login code is ready.</p><p>Hi Ana,",
+    ] {
+        assert_eq!(in_html(&page(start, "482913")).as_deref(), Some("482913"), "{start}");
+        assert_eq!(in_html(&page(start, "")), None, "{start}");
+    }
+}
+
+/// Banks print the number to block a card in a box of its own.
+#[test]
+fn a_box_with_a_phone_number_is_not_a_code() {
+    let page = |text: &str| {
+        format!(
+            "<html><body><table width=600><tr><td><h1>Nordbank</h1><p>Hallo Ana,</p>{text}<p>Dieser Sicherheitscode ist nur für
+            Sie. Wir fragen niemals per E-Mail nach Ihrer PIN oder TAN.</p></td></tr>
+            <tr><td><table><tr><td>Rund um die Uhr erreichbar</td></tr><tr><td><b>116 116</b></td></tr></table></td></tr>
+            <tr><td style='font-size:11px'>Nordbank AG, Ring 5, 10115 Berlin</td></tr></table></body></html>"
+        )
+    };
+    let with_code = page("<p>Ihr Bestätigungscode lautet:</p><p><b>604718</b></p>");
+    assert_eq!(in_html(&with_code).as_deref(), Some("604718"));
+    assert_eq!(in_html(&page("<p>Ihr Kontoauszug ist da.</p>")), None);
+}
+
 #[test]
 fn a_quoted_code_is_an_old_one() {
     let answer = "<p>Thanks, that worked!</p><div>On 12 May Bo wrote:</div>";
@@ -1387,6 +1692,9 @@ fn long_mail_is_read_quickly() {
         "输入",
         "код-",
         "n° ",
+        "x nr\n482913\n",
+        "x 012\n482913\n",
+        "You requested a login code.\nIt expires in 10 minutes.\n",
     ];
     let odd = odd.iter().map(|piece| (piece.repeat(60_000 / piece.len()), 10));
     for (text, limit) in odd.chain([(article.repeat(400), 1)]) {

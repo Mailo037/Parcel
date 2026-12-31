@@ -23,8 +23,9 @@ mod units;
 mod worth;
 
 use super::html::is_forwarded;
+use lexicon::{LEXICON, normal};
 use reading::{Named, Sense, Words};
-use terms::Word;
+use terms::{GIVE, Word};
 use units::{Unit, units};
 use worth::Context;
 
@@ -50,12 +51,14 @@ const CLEAR: u32 = 4;
 /// The code, ready to be copied: `482 913` as `482913`, `ABC-DEF` as it is.
 pub fn find(subject: &str, text: &str) -> Option<String> {
     let text = if text.len() > MAX_TEXT { without_end(&text[..text.floor_char_boundary(MAX_TEXT)]) } else { text };
-    let mail = Mail { subject: units(subject, true), body: units(text, is_forwarded(subject)) };
+    let mail = Mail::new(units(subject, true), units(text, is_forwarded(subject)));
     let mut found: Vec<(&str, u32)> = vec![];
+    // "The code 482913 has expired." Then it is not the one, wherever else it stands.
+    let mut gone: Vec<&str> = vec![];
     let mut tries = 0;
     // What the subject of an answer says is old.
     let subject = if is_answer(subject) { &[] } else { &mail.subject[..] };
-    for units in [subject, &mail.body] {
+    'mail: for units in [subject, &mail.body] {
         for (at, unit) in units.iter().enumerate().filter(|(_, unit)| shape::may_be_in(&unit.text)) {
             let reading = unit.read();
             if reading.candidates().count() > MAX_IN_LINE {
@@ -64,14 +67,21 @@ pub fn find(subject: &str, text: &str) -> Option<String> {
             for (piece, candidate) in reading.candidates() {
                 tries += 1;
                 if tries > MAX_CANDIDATES {
-                    return best(&found);
+                    break 'mail;
                 }
-                if let Some(score) = mail.judge(units, at, piece) {
+                // "If the code 482913 has expired": only another sentence can say whether it is a good one.
+                if reading.is_doubted(piece) {
+                    continue;
+                }
+                if reading.is_gone(piece) {
+                    gone.push(&candidate.text);
+                } else if let Some(score) = mail.judge(units, at, piece) {
                     found.push((&candidate.text, score));
                 }
             }
         }
     }
+    found.retain(|(code, _)| !gone.contains(code));
     best(&found)
 }
 
@@ -132,9 +142,21 @@ fn is_answer(subject: &str) -> bool {
 struct Mail<'t> {
     subject: Vec<Unit<'t>>,
     body: Vec<Unit<'t>>,
+    /// How many sentences of the text there are up to the first number, with its own. What is said later can be about
+    /// that number, as everything is when the subject has one.
+    opening: usize,
 }
 
 impl<'t> Mail<'t> {
+    fn new(subject: Vec<Unit<'t>>, body: Vec<Unit<'t>>) -> Self {
+        let has_number = |unit: &Unit| shape::may_be_in(&unit.text) && unit.read().candidates().next().is_some();
+        let opening = match body.iter().position(has_number) {
+            _ if subject.iter().any(has_number) => 0,
+            first => first.map_or(0, |first| first + 1),
+        };
+        Self { subject, body, opening }
+    }
+
     /// How likely this candidate is the code. None when it is something else or nothing speaks for it.
     fn judge(&self, units: &[Unit<'t>], at: usize, piece: usize) -> Option<u32> {
         let own = units[at].read();
@@ -147,6 +169,7 @@ impl<'t> Mail<'t> {
             own: own.words,
             near,
             wide,
+            about: if self.is_subject(units) { wide } else { self.about(units, at) },
             subject: self.said_in_subject(),
             is_announced: self.subject.iter().any(|unit| unit.read().has_name()),
             is_only: self.is_only(units, at),
@@ -156,6 +179,7 @@ impl<'t> Mail<'t> {
                     count => count <= 3 && own.is_introducing(piece),
                 },
             is_alone: own.is_alone(piece),
+            is_asked_below: !self.is_subject(units) && units.get(at + 1).is_some_and(is_to_type),
         };
         let names = self.names(units, at, piece, &context)?;
         names.iter().filter_map(|named| context.worth(named, candidate)).max()
@@ -178,6 +202,15 @@ impl<'t> Mail<'t> {
             subject | said(&units[at.saturating_sub(reach)..=at]) | after.fold(Words::default(), |words, unit| words | unit)
         };
         (window(1), window(4))
+    }
+
+    /// The same without the sentences below, unless they are about the code: "Show it to our staff at any branch."
+    fn about(&self, units: &[Unit<'t>], at: usize) -> Words {
+        let below = units[at + 1..units.len().min(at + 5)].iter().map(|unit| unit.read());
+        let below = below.filter(|unit| unit.has_name() || unit.words.has(&[Word::Use, Word::Enter, Word::Code]));
+        self.said_in_subject()
+            | said(&units[at.saturating_sub(4)..=at])
+            | below.fold(Words::default(), |words, unit| words | unit.words)
     }
 
     fn is_subject(&self, units: &[Unit<'t>]) -> bool {
@@ -224,7 +257,7 @@ impl<'t> Mail<'t> {
             names.extend(units[at - 1].read().at_end());
         }
         if is_alone || names.is_empty() && own.is_asked_for(piece) {
-            names.extend(above(units, at, piece)?);
+            names.extend(above(units, at, piece, if self.is_subject(units) { 0 } else { self.opening })?);
             names.extend(below(units, at));
             if !self.is_subject(units) {
                 let best = self.subject.iter().filter_map(|unit| unit.read().best_name()).max_by_key(|named| named.sense);
@@ -255,20 +288,40 @@ fn is_asked_for_beside(units: &[Unit], at: usize, context: &Context) -> bool {
     is_about_signing_in(context) && beside.any(|unit| unit.read().asks_for_it())
 }
 
+/// "Geben Sie ihn auf der Seite ein", "Enter it on the page", "Saisissez ce code". Who has to say it at the entrance reads
+/// "Geben Sie ihn am Einlass an" or "Indiquez ce code", and "Enter through the garden" is no code either.
+fn is_to_type(unit: &Unit) -> bool {
+    let reading = unit.read();
+    if !reading.asks_to_type() {
+        return false;
+    }
+    let text = normal(&unit.text);
+    let words = || text.split(|c: char| !c.is_alphanumeric());
+    let mut ends = text.split(['.', ',', '!', ';', ':']).filter_map(|part| part.split_whitespace().last());
+    let is_to_give =
+        |word: &str| GIVE.split(", ").any(|give| give.strip_suffix('-').map_or(word == give, |start| word.starts_with(start)));
+    ends.any(|end| end == "ein") || (reading.has_name() || words().any(|word| word == "it")) && !words().any(is_to_give)
+}
+
 fn is_about_signing_in(context: &Context) -> bool {
     use Word::*;
     context.near.has(&[Sign, Confirm, Access, Proof])
         && !context.wide.has(&[Sale, Trade, Money, Pay, Other, Phone, Hotline, Meeting, Error, Paper])
 }
 
-/// The name above a candidate that has a line of its own. None when that line names something else.
-fn above(units: &[Unit], at: usize, piece: usize) -> Option<Option<Named>> {
+/// The name above a candidate that has a line of its own. None when that line names something else. The first sentences, as
+/// many as in `opening`, have no other number that they could speak of.
+fn above(units: &[Unit], at: usize, piece: usize, opening: usize) -> Option<Option<Named>> {
     let own = units[at].read();
     let mut steps = 0;
-    for unit in units[..at].iter().rev().take(MAX_CANDIDATES) {
+    let mut between = Words::default();
+    // Right above the number is "Hi Ana,", or more about the code, and not "Friedrichswall 10" or "Around the clock".
+    let (mut is_greeted, mut goes_on) = (false, false);
+    for (there, unit) in units[..at].iter().enumerate().rev().take(MAX_CANDIDATES) {
         let reading = unit.read();
         // One of a list of codes. They share the name above the first one.
-        if let Some((other, _)) = reading.candidates().next()
+        if steps == 0
+            && let Some((other, _)) = reading.candidates().next()
             && reading.is_alone(other)
             && own.candidate(piece).zip(reading.candidate(other)).is_some_and(|(one, other)| one.is_like(other))
         {
@@ -285,8 +338,11 @@ fn above(units: &[Unit], at: usize, piece: usize) -> Option<Option<Named>> {
                 return Some(Some(Named { sense: Sense::Weak, place: BESIDE, is_introduced: true, words: reading.words }));
             }
         }
-        if let Some(named) = reading.best_name() {
-            return Some(Some(Named { place: [BESIDE, LOOSE, LOOSE, FAR][steps], ..named }));
+        let is_told = || there < opening && (is_greeted && reading.may_go_on() || goes_on && reading.tells_of_one(between));
+        if let Some(named) = reading.best_name().filter(|_| steps == 0 || reading.introduces() || is_told()) {
+            // "Den Türcode erhalten Sie am Anreisetag. / 18609"
+            let is_vague = named.sense == Sense::Door && !reading.introduces();
+            return Some(Some(Named { place: [if is_vague { NEAR } else { BESIDE }, LOOSE, LOOSE, FAR][steps], ..named }));
         }
         let speaks_of_something_else =
             || reading.ends_open() && reading.words.has(&[Word::Sale, Word::Trade, Word::Other, Word::Phone, Word::Hotline]);
@@ -297,6 +353,10 @@ fn above(units: &[Unit], at: usize, piece: usize) -> Option<Option<Named>> {
         if reading.candidates().any(|(piece, _)| !reading.is_owned(piece)) {
             break;
         }
+        if steps == 0 {
+            (is_greeted, goes_on) = (LEXICON.is_greeting(&unit.text), reading.goes_on_about_it());
+        }
+        between = between | reading.words;
         steps += 1;
         if steps == 4 {
             break;

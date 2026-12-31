@@ -12,6 +12,8 @@ pub struct Context {
     pub near: Words,
     /// The same with a little more.
     pub wide: Words,
+    /// The same without the sentences below that do not speak of the code.
+    pub about: Words,
     pub subject: Words,
     /// The subject speaks of a code.
     pub is_announced: bool,
@@ -21,6 +23,8 @@ pub struct Context {
     pub is_terse: bool,
     /// Nothing else is in the sentence.
     pub is_alone: bool,
+    /// The sentence below asks to type the code in.
+    pub is_asked_below: bool,
 }
 
 /// What speaks for a code besides its name.
@@ -76,20 +80,30 @@ impl Context {
             }
             Sense::Sure => 80,
             Sense::Once => (!near.has(&[Sale]) || is_sure).then_some(80)?,
-            Sense::Likely | Sense::Pin | Sense::Confirming => {
+            Sense::Likely | Sense::Door | Sense::Pin | Sense::Confirming => {
                 let is_lifted = is_sure || signs.asked;
                 let is_pin = named.sense == Sense::Pin;
                 let voucher = near.has(&[Sale]) && !(signs.brief || signs.proof || is_joining);
                 // Shops and stations hand things over for a PIN, with the order beside it.
                 let is_for_payment = named.sense == Sense::Likely && said.has(&[For]) && said.has(&[Pay]);
-                let booking = wide.has(&[Trade]) && !is_lifted && !is_for_payment && !(is_pin && near.has(&[Pick, Parcel]));
+                // Hotels and offices call their own number a confirmation code. Nobody has to type that in.
+                let is_confirming = named.sense == Sense::Confirming;
+                let is_typed = is_lifted || is_confirming && candidate.is_digits() && self.is_asked_below;
+                let booking = wide.has(&[Trade]) && !is_typed && !is_for_payment && !(is_pin && near.has(&[Pick, Parcel]));
+                // "Please confirm your address. / Your confirmation code: 482913" is about the address.
+                let visit = is_confirming && wide.has(&[Visit]) && !is_typed && !near.has(&[Proof]);
                 // A receipt has the authorization code of the bank. "Code 482913 for your payment" is another one.
                 let receipt = wide.has(&[Money, Pay]) && !is_lifted && !said.has(&[For]);
                 let meeting = wide.has(&[Meeting]) && !signs.brief;
                 let is_backed = is_lifted || signs.sign || signs.typed;
                 // Bookings have letters in their codes.
-                let is_booking = named.sense == Sense::Confirming && !candidate.is_digits() && !is_backed;
-                if voucher || booking || receipt || meeting || is_booking || is_pin && !is_backed && self.is_postal(candidate) {
+                let is_booking = is_confirming && !candidate.is_digits() && !is_backed;
+                let is_postal = is_pin && !is_backed && self.is_postal(candidate);
+                // Mails with a door code are about a booking or a meeting. "Den Türcode erhalten Sie am Anreisetag" does not
+                // name the number below.
+                let is_door = named.sense == Sense::Door && named.place == BESIDE;
+                let is_other = (booking || receipt || meeting) && !is_door;
+                if voucher || is_other || visit || is_booking || is_postal {
                     return None;
                 }
                 60
@@ -149,7 +163,8 @@ impl Context {
             return None;
         }
         let signs = [brief, near_sign, typed, kept].iter().filter(|sign| **sign).count();
-        let is_free = || !wide.has(&[Trade, Pay, Other, Account, Hotline, Error]);
+        // Below the code are signatures and addresses: "Your Kite support", "14 Harbour Street".
+        let is_free = || !wide.has(&[Trade, Pay, Account, Error]) && !self.about.has(&[Other, Hotline]);
         match named.sense {
             Sense::Vague => (signs > 1).then_some(40),
             // The whole mail is "482913 is your Kite code".

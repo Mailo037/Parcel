@@ -78,7 +78,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - In a list it takes the place of the first words, for one day. In an open mail it stands above the text and the whole field is the button.
 - When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read, archived or deleted anywhere, and after 5 minutes. It waits while a menu is open.
 - Six and eight digits are shown in two halves. The copy has no space.
-- When Parcel is not sure, it shows no code: a wrong one is worse than none. Vouchers, order numbers and receipts are no codes.
+- When Parcel is not sure, it shows no code: a wrong one is worse than none. Vouchers, order numbers, receipts, appointments and meetings are no codes, and neither is one that the mail calls expired.
 - The code of older mail may only show up once the mail is opened, because lists load just the beginning of it.
 
 ## Tokens

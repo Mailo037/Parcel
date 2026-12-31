@@ -49,6 +49,9 @@ pub enum Word {
     Meeting,
     /// Certificates and electronic invoices. Anybody can check them with their code.
     Paper,
+    /// Appointments and courses. Their confirmation code is only a number of theirs, but an access code or a PIN is
+    /// one to type in.
+    Visit,
     // They are often said near a code.
     Minutes,
     Hours,
@@ -123,6 +126,8 @@ pub const TERMS: &[(Word, &str)] = &[
     (Sign, "verif-, authent-, secur-, login, log in, logging in, log into, logging into, logged in, identity"),
     (Sign, "signin, sign in, sign into, signing in, signing into, sign on, 2fa, mfa, two factor, two step, 2 factor, 2 step"),
     (Sign, "multi factor, multifactor, recover-, reset-"),
+    // Tickets have an entrance code as well, but no door code.
+    (Access, "entrance"),
     (Access, "access-, activat-, registr-, enrol-, unlock-, sign up, signup, signing up, pairing, bypass"),
     (Access, "set up your account, setting up your account, create your account, creating your account"),
     (Confirm, "confirm-, authoriz-, authoris-, validat-, approv-"),
@@ -130,8 +135,12 @@ pub const TERMS: &[(Word, &str)] = &[
         Pick,
         "pick up, pickup, picking up, pick it up, collection, collect your, collect the, collect it, locker, compartment, opening",
     ),
-    (Door, "door, gate, entrance"),
+    (Door, "door, front door, gate, lockbox, lock box, key box, keybox, key safe"),
+    // In Swedish "port" is a door, and in Finnish "oven".
+    (Other, "port code, oven code"),
     (Sale, "voucher-, coupon-, discount-, promo, promos, promoc-, promot-, gift-, offer, offers, deal, deals, sale, sales"),
+    // Not "free" alone: "Call us for free", "Start your free trial".
+    (Sale, "months free, month free, free months, free month"),
     (Sale, "savings, save up to, referral-, refer a friend, invit-, reward-, bonus-, cashback, checkout, redeem-"),
     (
         Sale,
@@ -154,7 +163,9 @@ pub const TERMS: &[(Word, &str)] = &[
     (Phone, "phone, phones, telephone, tel, mobile, cell, fax"),
     (Hotline, "call, hotline, helpline, call center, call centre, contact center, customer service, customer care, support"),
     (Meeting, "meeting-, webinar-, conference-, join by phone, dial-, video call"),
-    (Paper, "certificate, certificates, haccp, jas"),
+    (Paper, "certificate, certificates, haccp, jas, authenticity"),
+    (Visit, "your appointment, appointment is confirmed, appointment confirmed, appointment confirmation"),
+    (Visit, "your interview, interview is confirmed, interview confirmed"),
     (Minutes, "minute, minutes, min, mins, seconds"),
     (Hours, "hour, hours"),
     (Valid, "expir-, valid, within, good for, works for"),
@@ -179,7 +190,7 @@ pub const TERMS: &[(Word, &str)] = &[
     (Unit, "words, readers, days, weeks, months, years, percent, page, pages, lines, views, additions, deletions, changes"),
     (Unit, "commits, files, units, pieces"),
     (Skip, "customer account, customer portal, kundenkonto, kundenportal, kundenbereich, kundkonto, kundekonto"),
-    (Skip, "klantaccount"),
+    (Skip, "klantaccount, abbestell-"),
     (Skip, "espace client, espace clients, area cliente, area clienti, area de cliente, area de clientes, area do cliente"),
     (Skip, "in order to, kodak, kodeks-, codec-, codex, digital-, digitaal, digitalt"),
     // The largest bank of Hungary.
@@ -188,7 +199,7 @@ pub const TERMS: &[(Word, &str)] = &[
     (Code, "zahlencode, zifferncode, ziffernfolge, zahlenfolge, zahlenkombination"),
     (Password, "passwort-, passwörter-, kennwort-, kennwörter-"),
     (Number, "nummer, nummern, kennung"),
-    (Otp, "mtan, smstan, pushtan, itan, phototan, chiptan"),
+    (Otp, "mtan, smstan, sms tan, mobiletan, pushtan, itan, phototan, chiptan"),
     (Pin, "geheimzahl"),
     (Once, "einmal, einmalig-, vorübergehend-, temporär-, geheim-"),
     (Sign, "verifizier-, verifikation-, authentifizier-, authentisier-, sicherheit-, anmeld-, anzumeld-, einlogg-"),
@@ -197,27 +208,35 @@ pub const TERMS: &[(Word, &str)] = &[
     (Confirm, "bestätig-, autorisier-, freigeb-, freizugeb-, genehmig-, prüf-, validier-"),
     (Access, "zugang-, zugriff-, aktivier-, registrier-, freischalt-, entsperr-"),
     (Pick, "abhol-, abzuhol-, fach, schließfach-, paketbox-, packstation-, öffnen, öffne, öffnung-"),
-    (Door, "tür, haustür, türen, tor"),
+    (Door, "tür, haustür, türen, tor, schlüsseltresor, schlüsselbox, schlüsselkasten, schlüsselsafe"),
     (Sale, "gutschein-, rabatt-, aktion, aktions, sparen, sparst, spare, vorteil-, empfehlung-, einladung-, einlös-"),
     (Sale, "geschenk-, mit freunden, mit deinen freunden, freunden, kostenloser versand"),
     (
         Sale,
         "angebot-, prämie-, warenkorb, versandkostenfrei, zur kasse, aktionsseite, gewinne, gewinnen, gewinnspiel-, verlosung-",
     ),
+    // Not "gratis" and "kostenlos" alone: "Sie erreichen uns kostenlos unter 0800 5550 118."
+    (Sale, "monate gratis, monat gratis, monate kostenlos, monat kostenlos, gratismonat-, freimonat-, probeabo"),
+    (Sale, "freikarte-, kinofreikarte-"),
     (Trade, "bestell-, auftrag-, rechnung-, buchung-, reservierung-, flug-, preis, preise, betrag, summe, gesamt-"),
     (Trade, "lieferschein-, übernachtung-, gäste, aufenthalt"),
-    (Pay, "zahlung-, überweisung-, überweis-, transaktion-, einkauf-, kartenzahlung-"),
+    // "Abbuchung" ends like a booking and is a debit.
+    (Pay, "zahlung-, überweisung-, überweis-, transaktion-, einkauf-, kartenzahlung-, abbuchung-, rückbuchung-"),
     (Account, "konto, konten, kontos, karte, karten, benutzer-, adresse, adressen, gerät, geräte"),
     (Parcel, "paket-, pakete, päckchen, sendung-"),
     (Other, "kunde-, vorgang-, fall, vorwahl-, postleitzahl, plz, post, länder-, landes, umfrage-, prüfung-, aktie-"),
     (Other, "produkt-"),
     (Other, "artikel-, modell-, serien-, vertrag-, mitglied-, händler-, strich, quell-, farb-, steuer-, ust, aktenzeichen"),
-    (Other, "referenz-, filiale-, hrb"),
+    // "Herstellercode" begins like the Dutch "herstelcode".
+    (Other, "referenz-, filiale-, hrb, hersteller-, branche-, rücksend-, retoure-"),
     (Error, "fehler-, fehl, fehlgeschlagen"),
     (Phone, "telefon-, handy, handynummer, mobil-, mobilfunk-, rufnummer"),
     (Hotline, "rufen, anruf-, notruf-, kundenservice, kundendienst"),
     (Meeting, "besprechung-, konferenz-, telefonkonferenz-, videokonferenz-, telefontermin-, einwahl-"),
-    (Paper, "zertifikat-, urkunde-, echtheit-"),
+    (Paper, "zertifikat-, urkunde-, echtheit-, authentizität-"),
+    // Not "Termin" alone: in Polish it is a deadline. And not "Kurs", which many access codes are for.
+    (Visit, "terminbestätigung, terminbuchung, terminreservierung, ihr termin, dein termin"),
+    (Visit, "ihr kurs, dein kurs, zum kurs, für den kurs"),
     (Minutes, "minuten, sekunden"),
     (Hours, "stunde, stunden"),
     (Valid, "gültig-, gilt, ablauf-, abgelaufen, läuft, verfäll-, innerhalb"),
@@ -291,7 +310,8 @@ pub const TERMS: &[(Word, &str)] = &[
     (Access, "acceso, activac-, activar, registrarte, registrarse, desbloque-"),
     (Confirm, "validac-, autoriz-, control"),
     (Pick, "recogid-, recoger, recoge, recoja, retiro, retirar, retira, apertura, abrir, taquilla"),
-    (Door, "puerta, portal"),
+    // A "portal" alone is a website in most languages.
+    (Door, "puerta, del portal, de portal"),
     (Sale, "descuento-, cupon-, cupón, regalo-, regala, oferta-, ahorr-, rebaj-, referid-, envío gratis, canje-"),
     (Sale, "con amigos, con tus amigos, sorteo-, ganar, concurso-"),
     (Trade, "pedido-, factura-, reserva, reservas, precio-, importe-, vuelo-, envío, envíos, recibo, noches, huéspedes"),
@@ -313,7 +333,7 @@ pub const TERMS: &[(Word, &str)] = &[
     (Keep, "no compartas, no lo compartas, no la compartas, no comparta, no lo comparta, no compartir"),
     (Asked, "solicit-"),
     (Enter, "introduc-, introduzc-, ingres-, escrib-, teclea, pon, ponga"),
-    (Use, "usa, usar, utiliz-, muestra, muestre"),
+    (Use, "usa, usar, úsalo, utiliz-, muestra, muestre, muéstralo, muéstrelo"),
     (Copy, "copiar, copia"),
     (Digits, "dígitos, cifras"),
     (Is, "es, son"),
@@ -413,7 +433,9 @@ pub const TERMS: &[(Word, &str)] = &[
     (Error, "fout, foutmelding, mislukt"),
     (Phone, "telefoon-, mobiel-"),
     (Hotline, "bel, klantenservice"),
-    (Meeting, "vergader-, telefonisch"),
+    // Not "overleg-": the Norwegian "overlege" is a doctor. "In overleg met" is no meeting.
+    (Meeting, "vergader-, telefonische vergadering, overleg, overleggen"),
+    (Skip, "in overleg, na overleg"),
     (Minutes, "minuut, seconden"),
     (Hours, "uur"),
     (Valid, "geldig, verloop-, verlopen, verloopt, binnen"),
@@ -449,7 +471,7 @@ pub const TERMS: &[(Word, &str)] = &[
     (Other, "kund-, ärende-, spårning-, postnummer, version, medlem-, streck, lands, färg-, referens-, enkät-"),
     (Error, "fel, misslyck-"),
     (Hotline, "ring, kundtjänst, kundservice"),
-    (Meeting, "möte-"),
+    (Meeting, "möteskod-, möteslänk-, mötesinbjud-, mötes id"),
     (Minutes, "minuter, minut, sekunder"),
     (Hours, "timmar, timme"),
     (Valid, "giltig-, går ut, upphör, utgång-, inom"),
@@ -488,7 +510,7 @@ pub const TERMS: &[(Word, &str)] = &[
     (Other, "sag, sak, sporing-, streg, strek, versjon-, lande, undersøgelse-"),
     (Error, "fejl-, feil, feilkode, mislykk-, mislykke-"),
     (Hotline, "kundeservice"),
-    (Meeting, "møde-, møte-"),
+    (Meeting, "mødekode-, mødeadgang-, mødelink-, mødeindkald-, møtekode-, møtelenke-, møteinnkall-, møteinvit-"),
     (Minutes, "minutter, minutt"),
     (Hours, "timer"),
     (Valid, "gyldig-, udløb-, utløp-, inden for, innen"),
@@ -596,7 +618,7 @@ pub const TERMS: &[(Word, &str)] = &[
     (Access, "přístup-, prístup-, aktivač-, registrac-, registrác-, odblok-"),
     (Confirm, "potvrz-, potvrd-, schval-, schvál-"),
     (Pick, "vyzvedn-, vyzdvih-, výdej-, vydán-, vydan-, výdajn-, prevzat-, převzet-, schránk-, otevř-, otevír-, otvor-"),
-    (Door, "dveř-, dver-, brán-, vrat-"),
+    (Door, "dveř-, dver-, brána, brány, bráně, bránu, bránou, vrata, vrat"),
     (Sale, "slev-, zľav-, poukaz-, dárkov-, dárek, darček-, darčekov-, akčn-, akce, akciov-, ušetř-, ušetr-, doporuč-"),
     (Sale, "odporúč-, přáteli, priateľmi"),
     (Sale, "pozvánk-, doprava zdarma, doprava zadarmo, košík-, soutěž-, súťaž-"),
@@ -622,7 +644,7 @@ pub const TERMS: &[(Word, &str)] = &[
     (Copy, "kopírovat, zkopír-, kopírovať, skopír-"),
     (Digits, "číslic-, místn-, miestn-"),
     (Link, "váš, vaše, tvůj, tvoj, zde, tu, níže, nižšie, následující, tento, nový, nové, tímto, týmto, tohoto"),
-    (For, "pro, pre, k, na, pri, při"),
+    (For, "pro, pre, k, na, pri, při, abyste"),
     (Done, "změněn-, zmenen-"),
     (Money, "kč, czk"),
     (Unit, "bodů, bodov, dnů, dní, rokov, strana"),
@@ -670,7 +692,7 @@ pub const TERMS: &[(Word, &str)] = &[
     (Access, "aktivál-, hozzáfér-, regisztrác-, feloldó-"),
     (Confirm, "megerősít-, erősítsd, erősítse, visszaigazol-, jóváhagy-"),
     (Pick, "átvétel-, átvev-, nyitó-, kinyit-, rekesz-"),
-    (Door, "ajtó-, kapu-"),
+    (Door, "ajtó-, kapu, kapuja, kapuhoz, kapunyit-"),
     (Sale, "kedvezmény-, akció-, ajándék-, utalvány-, spórol-, ajánló-, meghív-, ingyenes szállítás, kosár-, promóció-"),
     (Sale, "barátok-, nyereményjáték-, sorsolás-"),
     (Trade, "rendelés-, megrendel-, számla, számlaszám, foglalás-, összeg-, végösszeg, szállít-, szállás-, nyugta"),
@@ -917,7 +939,7 @@ pub const TERMS: &[(Word, &str)] = &[
     (Access, "erişim-, aktivasyon-, etkinleştir-, kayıt, kaydın-, kilidini aç"),
     (Confirm, "onay-"),
     (Pick, "teslim-, teslim al-, dolap-, açma"),
-    (Door, "kapı-"),
+    (Door, "kapı, kapısı, kapının, kapıda, kapıyı, kapınız-"),
     (
         Sale,
         "indirim-, promosyon-, hediye-, kampanya-, fırsat-, davet-, tasarruf-, ücretsiz kargo, sepet-, arkadaş-, çekiliş-, kazan-",
@@ -1330,8 +1352,102 @@ pub const HEADS: &[(Word, &str)] = &[
     (Pin, "pin"),
 ];
 
-/// Words that would be others without their accents: `ma` in Italian, `so` in German, `la` in French.
-/// All of them are Vietnamese.
-pub const ACCENTED: &[(Word, &str)] = &[(Code, "mã"), (Number, "số"), (Is, "là")];
+/// German vouchers and bookings say what they are at the end: `Geburtstagsgutschein`, `Tischreservierung`. So does the
+/// Dutch `teamoverleg`. Only asked when the start of a word says nothing, so that a `Transaktion` stays a payment. `aktion`
+/// and `angebot` are missing because of `Redaktion` and `Internetangebot`.
+pub const TAILS: &[(Word, &str)] = &[
+    (Sale, "gutschein, gutscheine, gutscheinen, rabatt, rabatte, rabatten, geschenk, geschenke, geschenken"),
+    (Trade, "reservierung, reservierungen, buchung, buchungen, bestellung, bestellungen"),
+    (Visit, "termin"),
+    (Meeting, "overleg"),
+];
+
+/// Words that would be others without their accents: `ma` in Italian, `so` in German, `la` in French, `mode` in German and
+/// English. The first ones are Vietnamese, the others are meetings in Danish, Norwegian and Swedish.
+pub const ACCENTED: &[(Word, &str)] = &[
+    (Code, "mã"),
+    (Number, "số"),
+    (Is, "là"),
+    (Meeting, "møde"),
+    (Meeting, "mødet"),
+    (Meeting, "mødets"),
+    (Meeting, "møder"),
+    (Meeting, "møte"),
+    (Meeting, "møtet"),
+    (Meeting, "møtets"),
+    (Meeting, "møter"),
+    (Meeting, "möte"),
+    (Meeting, "mötet"),
+    (Meeting, "mötets"),
+    (Meeting, "möten"),
+];
 /// Many people write Vietnamese without accents. In front of these `ma` can only be a code.
 pub const AFTER_MA: &[&str] = &["xac minh", "xac nhan", "xac thuc", "otp", "kich hoat", "dang nhap"];
+
+/// What stands behind a code that does not work any more: `482913 ist abgelaufen`. Nothing may follow in the sentence,
+/// because `482913 is no longer valid after 10 minutes` is a good code. One line for each language, without the words of
+/// `FILLERS`.
+pub const GONE: &[&str] = &[
+    // English
+    "expired, has expired, is expired, was used, has been used, is invalid, was invalid, is not valid, isn t valid, no longer valid",
+    "is no longer valid, no longer works, does not work, doesn t work, did not work, didn t work, will not work, won t work",
+    "not working, is not working, isn t working, is wrong, was wrong, is incorrect, was incorrect, is not accepted, isn t accepted",
+    "was not accepted, wasn t accepted, was rejected, can no longer be used, cannot be used, can t be used",
+    // German
+    "abgelaufen, ist abgelaufen, abgelaufen ist, war abgelaufen, ist verfallen, wurde verwendet, verwendet wurde, wurde benutzt",
+    "wurde eingelöst, ist ungültig, ungültig ist, war ungültig, ist nicht gültig, nicht gültig ist, gilt nicht, ist falsch",
+    "war falsch, falsch ist, funktioniert nicht, nicht funktioniert, funktionierte nicht, hat nicht funktioniert, geht nicht",
+    "klappt nicht, wird nicht akzeptiert, wurde nicht akzeptiert, wird nicht angenommen, wurde nicht angenommen, wurde abgelehnt",
+    // French
+    "a expiré, est expiré, a été utilisé, est invalide, est incorrect, n est plus valable, n est plus valide, n est pas valable",
+    "n est pas valide, ne fonctionne pas, ne fonctionne plus, ne marche pas, ne marche plus",
+    // Spanish
+    "ha caducado, ha expirado, ha vencido, no es válido, no funciona, ha sido utilizado, se ha utilizado, es incorrecto",
+    // Portuguese
+    "expirou, não é válido, é inválido, não funciona, foi utilizado, foi usado",
+    // Italian
+    "è scaduto, non è valido, non funziona, è stato utilizzato, è stato usato",
+    // Dutch
+    "is verlopen, is niet geldig, is ongeldig, werkt niet, is gebruikt",
+    // Swedish
+    "har gått ut, fungerar inte, är inte giltig, är ogiltig, har använts",
+    // Danish and Norwegian
+    "er udløbet, er utløpt, har utløpt, virker ikke, fungerer ikke, er ikke gyldig, er ugyldig, er brugt, er brukt",
+    // Finnish
+    "on vanhentunut, ei toimi, ei ole voimassa, on käytetty",
+    // Polish
+    "wygasł, nie działa, jest nieważny, jest nieprawidłowy, został wykorzystany, został użyty",
+    // Czech and Slovak
+    "vypršel, vypršal, nefunguje, je neplatný, neplatí, byl použit, bol použitý",
+    // Russian and Ukrainian
+    "истек, не работает, не действителен, недействителен, был использован, не працює, недійсний",
+];
+
+/// Some words for "enter" also mean "give" or "state". What they want to hear at a reception is the number of a booking,
+/// and nothing to type in. Written like `TERMS`.
+pub const GIVE: &str = "geben, gib, indiqu-, renseign-, podaj, укаж-, вкаж-, ange, angiv, angi, oppgi, informe";
+
+/// How a line begins that stands between a heading such as `Your login code is ready` and the code.
+pub const GREETINGS: &str = "hi, hello, hey, dear, welcome, hallo, liebe, lieber, guten, sehr, moin, servus, bonjour, bonsoir, salut, \
+                             cher, chère, hola, buenos, buenas, estimado, estimada, olá, oi, caro, cara, prezado, prezada, ciao, \
+                             buongiorno, gentile, hoi, beste, geachte, hej, hei, kära, kære, kjære, moi, cześć, witaj, dobrý, ahoj, \
+                             vážený, vážená, bok, poštovani, poštovana, szia, kedves, tisztelt, bună, stimate, stimată, bon, \
+                             здравствуйте, привет, уважаемый, уважаемая, вітаємо, привіт, шановний, шановна, здравейте, γεια, \
+                             αγαπητέ, αγαπητή, merhaba, sayın, halo, hai, xin, مرحبا, عزيزي, سلام, שלום, היי, สวัสดี, こんにちは, \
+                             안녕하세요, 您好, 你好, 尊敬的";
+
+/// Words between, which change nothing: `482913 ist leider bereits abgelaufen`, `482913 funktioniert bei mir nicht`.
+pub const FILLERS: &str = "already, now, sadly, unfortunately, still, also, here, anymore, any, more, for, me, leider, bereits, schon, \
+                           mehr, inzwischen, mittlerweile, jetzt, immer, noch, auch, hier, bei, mir, uns, déjà, malheureusement, ya, \
+                           ja, já, mais, più, già, al, meer, helaas, redan, längre, allerede, længere, lenger, jo, enää, już, \
+                           niestety, již, už, bohužel, больше, уже, вже, більше";
+
+/// With one of these in front of the code nobody says that it is gone: `if the code 482913 has expired`. For the languages
+/// of `GONE`.
+pub const CONDITIONS: &str = "if, when, once, falls, wenn, sobald, sofern, si, lorsque, quand, cuando, se, caso, quando, als, \
+                              indien, wanneer, om, när, ifall, hvis, dersom, når, jos, mikäli, kun, jeśli, jeżeli, gdy, pokud, \
+                              jestliže, když, ak, keď, если, когда, якщо, коли";
+
+/// With these something new begins: `482913 has expired and cannot be used`.
+pub const JOINTS: &str =
+    "and, but, so, because, since, please, und, aber, weil, bitte, et, car, y, pero, ma, en, maar, och, og, men";

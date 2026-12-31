@@ -2,6 +2,7 @@
 
 use std::ops::BitOr;
 
+use super::lexicon::LEXICON;
 use super::pieces::{Figure, Look, Mark, Piece, Pieces, Placed, Reader, clean};
 use super::shape::{Candidate, Shape};
 use super::terms::Word;
@@ -60,6 +61,8 @@ pub enum Sense {
     Pin,
     /// An "access code".
     Likely,
+    /// A "door code". It can be nothing else, also when the mail is about a booking.
+    Door,
     /// A "one-time code". Vouchers have them too.
     Once,
     /// A "verification code".
@@ -112,6 +115,10 @@ pub struct Reading {
     /// With the number of their piece.
     candidates: Vec<(usize, Candidate)>,
     labels: Vec<Label>,
+    /// The pieces of codes that do not work any more.
+    gone: Vec<usize>,
+    /// Those of them that only stand behind an "if".
+    doubted: Vec<usize>,
     pub words: Words,
     /// Written in capital letters from start to end.
     is_loud: bool,
@@ -128,7 +135,11 @@ impl Reading {
             }
         }
         let is_loud = !clean.contains(char::is_lowercase);
-        let mut reading = Self { pieces, candidates, labels: vec![], words, is_loud };
+        let is_gone = |piece: &usize| LEXICON.is_gone(&clean[pieces[*piece].end..]);
+        let gone: Vec<usize> = candidates.iter().map(|(piece, _)| *piece).filter(is_gone).collect();
+        let is_doubted = |piece: &usize| LEXICON.is_condition(&clean[..pieces[*piece].start]);
+        let doubted = gone.iter().copied().filter(is_doubted).collect();
+        let mut reading = Self { pieces, candidates, labels: vec![], gone, doubted, words, is_loud };
         reading.name();
         reading.conclude();
         reading
@@ -211,7 +222,8 @@ impl Reading {
             Code if all.has(&[Sign, Pick]) => Some(Sense::Sure),
             Code if all.has(&[Once]) => Some(Sense::Once),
             Code if is_thing => Some(Sense::Bad),
-            Code if all.has(&[Access, Door]) => Some(Sense::Likely),
+            Code if all.has(&[Door]) => Some(Sense::Door),
+            Code if all.has(&[Access]) => Some(Sense::Likely),
             Code if all.has(&[Confirm]) => Some(Sense::Confirming),
             Code if is_mine => Some(Sense::Bad),
             Code => None,
@@ -269,6 +281,7 @@ impl Reading {
         let mut end = head;
         let mut others = 0;
         let mut is_apart = false;
+        let mut is_said = false;
         let mut is_stretched = false;
         for (at, placed) in self.pieces.iter().enumerate().skip(head + 1).take(7) {
             match placed.piece {
@@ -278,7 +291,8 @@ impl Reading {
                 }
                 // "code to verify", "code de vérification", "code de confirmation de commande"
                 Piece::Known(word @ (Once | Sign | Confirm | Access | Pick | Door | Sale)) if end == head => {
-                    found.add(word);
+                    // "Show this code at the door" is no door code.
+                    found.add(if word == Door && others > 0 { Access } else { word });
                     if word != Confirm {
                         return (found, at, is_apart);
                     }
@@ -286,8 +300,13 @@ impl Reading {
                     end = at;
                 }
                 Piece::Known(Of | Link | Mail | Use) => {}
-                Piece::Known(For | Is | To) => is_apart = true,
+                Piece::Known(word @ (For | Is | To)) => {
+                    is_apart = true;
+                    is_said |= word == Is;
+                }
                 Piece::Known(Code | Password | Number | Otp | Pin | Codes) => break,
+                // "Der Code ist aus Sicherheitsgründen nur 10 Minuten gültig" does not make it a security code.
+                Piece::Unknown(_) if is_said => break,
                 Piece::Known(_) | Piece::Unknown(_) => others += 1,
                 _ => break,
             }
@@ -511,12 +530,22 @@ impl Reading {
         if introduction == Introduction::Asked {
             return true;
         }
-        let commas = (label.last + 1..piece).filter(|at| self.piece(*at) == Some(Piece::Mark(Mark::Comma))).count();
-        // "Never share your code, service: 95588"
-        if commas == 1 {
-            return false;
-        }
         let owner = self.owner(piece).and_then(|at| self.known(at));
+        let mut commas = (label.last + 1..piece).filter(|at| self.piece(*at) == Some(Piece::Mark(Mark::Comma)));
+        if let (Some(comma), None) = (commas.next(), commas.next()) {
+            let goes_on = match self.known(comma + 1) {
+                // "Gib diesen Code ein, um dich anzumelden: 482913"
+                Some(For | To) => true,
+                // "Hier ist der Code, den du brauchst: 482913", but not "Use the code to sign in, your account: 48291377"
+                Some(Link) => !owner.is_some_and(Word::has_numbers),
+                // "Here is the code you requested, Ana: 482913"
+                _ => (label.last + 1..comma).any(|at| self.known(at) == Some(Asked)) && !owner.is_some_and(Word::has_numbers),
+            };
+            // "Never share your code, service: 95588"
+            if !goes_on || self.words.has(&[Keep, Not]) {
+                return false;
+            }
+        }
         match owner {
             // "Our code always comes from: 48291"
             Some(Hotline | Of | Send) => return false,
@@ -577,6 +606,16 @@ impl Reading {
             self.piece(label.last + 1 + usize::from(is_named)),
             Some(Piece::Unknown(_) | Piece::Known(Word::Not | Word::Done | Word::Error | Word::Sign | Word::Send))
         )
+    }
+
+    /// "The code 482913 has expired."
+    pub fn is_gone(&self, piece: usize) -> bool {
+        self.gone.contains(&piece)
+    }
+
+    /// "If the code 482913 has expired, request a new one."
+    pub fn is_doubted(&self, piece: usize) -> bool {
+        self.doubted.contains(&piece)
     }
 
     /// "1234, 0000 or 1111": nobody can say which one it is.
@@ -688,6 +727,16 @@ impl Reading {
         self.words.has(&[Word::Enter]) && self.labels.is_empty() && self.candidates.is_empty()
     }
 
+    /// Whether the code of the sentence above has to be typed in, and not at the counter of a hotel or a shop.
+    pub fn asks_to_type(&self) -> bool {
+        use Word::*;
+        self.words.has(&[Enter])
+            && self.candidates.is_empty()
+            && !self.words.has(&[Keep, Not, Sale, Other, Door, Parcel, Phone, Hotline])
+            && (!self.words.has(&[Trade, Visit]) || self.words.has(&[Confirm]))
+            && self.labels.iter().all(|label| label.sense >= Sense::Vague && label.sense != Sense::Pin)
+    }
+
     /// "Order" or "Card ending in" above a number: a table that has its labels above its values.
     pub fn labels_something_else(&self) -> bool {
         use Word::*;
@@ -715,6 +764,33 @@ impl Reading {
         use Word::*;
         let first = (0..self.pieces.len()).find(|at| !self.is_glue(*at)).and_then(|at| self.known(at));
         first == Some(Sign) && !self.words.has(&[Enter, Use, Code, Otp, Pin])
+    }
+
+    /// Whether the number may come some lines later: "Here is your login code", "Login code for Kite", "Enter this code to
+    /// sign in". Other sentences only speak of codes: "Never share your PIN", "The code is valid for 10 minutes".
+    pub fn introduces(&self) -> bool {
+        use Word::*;
+        let is_heading = || !self.words.has(&[Is, Valid]) && self.first_name().is_some();
+        !self.words.has(&[Keep, Not])
+            && (self.ends_open() || self.at_end().is_some() || self.words.has(&[Enter, Use]) || is_heading())
+    }
+
+    /// Whether the code that is spoken of can stand some lines below: "Your login code is ready", and not "Never share your
+    /// login code".
+    pub fn may_go_on(&self) -> bool {
+        !self.words.has(&[Word::Keep, Word::Not]) && self.candidates.iter().all(|(piece, _)| self.is_owned(*piece))
+    }
+
+    /// The same when the code was asked for or works for a short time: "You requested a login code". `between` is what the
+    /// sentences between it and the number say, such as "It expires in 10 minutes".
+    pub fn tells_of_one(&self, between: Words) -> bool {
+        self.may_go_on() && (self.words.has(&[Word::Asked, Word::Brief]) || between.has(&[Word::Valid, Word::Brief]))
+    }
+
+    /// What people say between the name of a code and the code: "It is valid for 10 minutes", "Never share it", "Here it is".
+    pub fn goes_on_about_it(&self) -> bool {
+        use Word::*;
+        self.words.has(&[Valid, Asked, Enter, Use, Keep, Not]) || (0..self.pieces.len()).all(|at| self.is_glue(at))
     }
 
     /// Ends with a colon.

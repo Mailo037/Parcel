@@ -182,6 +182,9 @@ fn singles(text: &str, at: usize) -> Option<(Token, usize)> {
     is_free(text, at, end).then_some((Token::Candidate(Candidate { text: code, shape }), end))
 }
 
+/// What follows `116` in the numbers for help that are the same all over Europe. German banks put `116 116` into a box.
+const HELP_LINES: [&str; 6] = ["000", "006", "111", "116", "117", "123"];
+
 /// Digits, with everything that belongs to them.
 fn number(text: &str, at: usize) -> (Token, usize) {
     let (first, end, is_plain) = piece(text, at);
@@ -230,9 +233,11 @@ fn number(text: &str, at: usize) -> (Token, usize) {
         _ => 0,
     };
     let joined = |count: usize| text[at..groups[count - 1].1].replace([' ', '-'], "");
+    let is_help_line = text[at..].strip_prefix("116 ").is_some_and(|rest| HELP_LINES.contains(&run(rest, 0)));
     let is_years = wanted == 2 && first == 4 && text[at..groups[1].1].split(' ').any(is_year);
     match wanted {
         3 | 4 if is_row(&text[at..last]) => (Token::Other, last),
+        2 if is_help_line => (Token::Other, last),
         0 if first >= 4 || first == 3 && groups.len() == 2 => (Token::Other, last),
         _ if is_phone && wanted < 2 || equal > 2 && first > 2 => (Token::Other, last),
         0 => finished(text, at, end, String::new()),
@@ -278,11 +283,22 @@ fn is_behind_area_code(text: &str, at: usize) -> bool {
     text[..at].trim_end().strip_suffix(')').is_some_and(|before| before.ends_with(|c: char| c.is_ascii_digit()))
 }
 
+/// The end of `,-` in "5000,- EUR" and of `.–` in "250.– CHF", which stand for no cents.
+fn end_of_round_price(text: &str, end: usize) -> Option<usize> {
+    let after = text[end..].strip_prefix([',', '.'])?;
+    let rest = after.trim_start_matches(['-', '\u{2014}']);
+    let is_price = rest.len() < after.len() && !rest.starts_with(char::is_alphanumeric);
+    is_price.then(|| text.len() - rest.len())
+}
+
 /// Gives digits their meaning by the signs around them. Without a `code` they are something else.
 fn finished(text: &str, at: usize, end: usize, code: String) -> (Token, usize) {
     let (before, after) = (&text[..at], &text[end..]);
     let has_money = before.strip_suffix(' ').unwrap_or(before).ends_with(|c| MONEY.contains(c));
     if has_money || after.strip_prefix(' ').unwrap_or(after).starts_with(|c| MONEY.contains(c)) {
+        return (Token::Money, end);
+    }
+    if let Some(end) = end_of_round_price(text, end) {
         return (Token::Money, end);
     }
     if after.strip_prefix(' ').unwrap_or(after).starts_with(['%', '‰']) {

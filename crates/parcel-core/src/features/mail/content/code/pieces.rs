@@ -204,7 +204,9 @@ impl<'t> Reader<'t> {
 
     /// "LOG-OUT" has the looks of a code and is none.
     fn is_word(&self, token: &Token, at: usize, end: usize) -> bool {
-        let is_known = || self.text[at..end].split('-').any(|part| LEXICON.word(&normal(part)).0.is_some());
+        // "SMS-TAN" is the usual German name of a code. A lone "tan" is a colour, so the lexicon does not have it.
+        let is_part = |part: &str| matches!(part, "TAN" | "SMS" | "APP" | "PDF") || LEXICON.word(&normal(part)).0.is_some();
+        let is_known = || self.text[at..end].split('-').any(is_part);
         matches!(token, Token::Candidate(candidate) if candidate.shape == Shape::Letters) && is_known()
     }
 
@@ -300,6 +302,9 @@ impl<'t> Reader<'t> {
                 Some(special) => (special, None),
                 None => LEXICON.word(word),
             };
+            // "Türcode" is for a door. "Tur" is a trip in the Nordic languages and in Turkish, also in "turkod".
+            let is_trip = || word.starts_with("tur") && !self.text[placed.start..placed.end].contains(['ü', 'Ü', '\u{308}']);
+            let first = first.filter(|word| *word != Word::Door || !is_trip());
             self.out.add(first.map_or(placed.piece, Piece::Known), placed.start, placed.end);
             if let Some(second) = second {
                 self.out.add(Piece::Known(second), placed.end, placed.end);
@@ -336,10 +341,15 @@ impl<'t> Reader<'t> {
                 let is_sent = self.out.all.iter().any(|placed| placed.piece == Piece::Known(Word::Send));
                 (!is_sent).then_some(Word::To)
             }
-            "ma" | "so" | "la" => {
-                let accented = ACCENTED.iter().find(|(_, term)| *term == exact.to_lowercase()).map(|(word, _)| *word);
+            // "Geef deze code door" is Dutch and means to pass it on.
+            "door" if matches!(before, Some(Piece::Known(word)) if word.is_head()) => {
+                self.plain[to..].trim_start().starts_with("code").then_some(Word::Door)
+            }
+            word if matches!(word, "ma" | "so" | "la") || word.starts_with("mod") || word.starts_with("mot") => {
+                let small = exact.to_lowercase();
+                let accented = ACCENTED.iter().find(|(_, term)| *term == small).map(|(word, _)| *word);
                 let after = self.plain[to..].trim_start();
-                let is_plain = || exact.eq_ignore_ascii_case("ma") && AFTER_MA.iter().any(|term| after.starts_with(term));
+                let is_plain = || small == "ma" && AFTER_MA.iter().any(|term| after.starts_with(term));
                 return accented.or_else(|| is_plain().then_some(Word::Code)).map(Some);
             }
             _ => return None,
