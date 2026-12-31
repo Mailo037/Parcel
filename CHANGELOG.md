@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The phone app starts with the mailboxes and the search field in sight. They were hidden above the edge until the list was pulled down.
+
 ## 0.1.0 - 2026-12-31
 
 - On the desktop the list of pages in the settings sits on its own card inside the window, without a seam down the middle.
