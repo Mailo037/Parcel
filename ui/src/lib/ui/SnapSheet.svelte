@@ -28,9 +28,12 @@
     let scrolled = false;
     let height = 0;
     let whole = true;
-    /** What unfolds above the sheet unfolds in sight. The browser would hold on to the sheet and leave it above the edge. */
+    /**
+     * What unfolds above the sheet unfolds in sight. The browser would hold on to the sheet and leave it above the edge.
+     * Somebody who writes in the sheet needs the room more.
+     */
     const hold = () => {
-      if (whole && head.offsetHeight !== height) el.scrollTop = 0;
+      if (whole && head.offsetHeight !== height && !sheet.contains(document.activeElement)) el.scrollTop = 0;
       height = head.offsetHeight;
       whole = el.scrollTop < 1;
     };
