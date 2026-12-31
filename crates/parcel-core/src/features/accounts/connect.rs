@@ -157,7 +157,11 @@ impl Accounts {
                 Err(error) => return Err(error),
             }
         }
-        Err(refused.unwrap_or_else(|| ErrorCode::SignInFailed.into()))
+        Err(match refused {
+            // Whoever connects a mailbox has just copied the password, but may not know about the switch.
+            Some(error) if error.detail.as_deref() == Some(imap::OR_IMAP_IS_OFF) => ErrorCode::ImapDisabled.into(),
+            error => error.unwrap_or_else(|| ErrorCode::SignInFailed.into()),
+        })
     }
 
     pub(super) async fn save_new(&self, new: New, sign_in: SignIn, secret: Secret) -> ApiResult<Account> {

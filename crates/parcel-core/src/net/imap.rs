@@ -23,6 +23,8 @@ use crate::features::accounts::Proof;
 pub type Session = async_imap::Session<Line>;
 
 const LOGIN_LIMIT: Duration = Duration::from_secs(40);
+/// The detail of a refused sign-in when the server leaves open which of the two it is. Yandex does that.
+pub const OR_IMAP_IS_OFF: &str = "the password is wrong or IMAP is switched off";
 /// How long the server may stay silent in the middle of a command.
 const ANSWER_LIMIT: Duration = Duration::from_secs(60);
 
@@ -332,11 +334,15 @@ fn refused(error: async_imap::error::Error) -> ApiError {
 fn sign_in_refusal(text: &str) -> ApiError {
     let words = text.to_lowercase();
     let has = |parts: &[&str]| parts.iter().any(|part| words.contains(part));
+    let wrong = has(&["[authenticationfailed]"]);
     let code = if has(&["application-specific password", "app password", "app-specific", "185833"]) {
         ErrorCode::AppPasswordNeeded
     } else if has(&["not enabled for imap", "imap access is disabled", "imap is disabled", "imap disabled", "enable imap"]) {
+        if wrong {
+            return ApiError::with(ErrorCode::SignInFailed, OR_IMAP_IS_OFF);
+        }
         ErrorCode::ImapDisabled
-    } else if only_for_now(text) && !has(&["[authenticationfailed]"]) {
+    } else if only_for_now(text) && !wrong {
         ErrorCode::Timeout
     } else {
         ErrorCode::SignInFailed
@@ -503,6 +509,7 @@ mod tests {
             ),
             ("[ALERT] Your account is not enabled for IMAP use.", ErrorCode::ImapDisabled),
             ("[AUTHENTICATIONFAILED] Invalid credentials (Failure)", ErrorCode::SignInFailed),
+            ("[AUTHENTICATIONFAILED] AUTHENTICATE invalid credentials or IMAP is disabled, sc=x1", ErrorCode::SignInFailed),
             ("[UNAVAILABLE] Temporary authentication failure", ErrorCode::Timeout),
             ("[SERVERBUG] AUTHENTICATE Server error - Please try again later", ErrorCode::Timeout),
             ("[AUTHENTICATIONFAILED] Wrong password, try again later", ErrorCode::SignInFailed),
