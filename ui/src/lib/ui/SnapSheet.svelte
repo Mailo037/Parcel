@@ -26,7 +26,16 @@
     /** A finger moves the page, or it still glides and snaps after one. Only then does a step tick, not when the page moves by itself. */
     let hand = false;
     let scrolled = false;
+    let height = 0;
+    let whole = true;
+    /** What unfolds above the sheet unfolds in sight. The browser would hold on to the sheet and leave it above the edge. */
+    const hold = () => {
+      if (whole && head.offsetHeight !== height) el.scrollTop = 0;
+      height = head.offsetHeight;
+      whole = el.scrollTop < 1;
+    };
     const update = () => {
+      hold();
       const past = el.scrollTop - sheet.offsetTop;
       sheet.style.setProperty("--ft", `${Math.min(REACH, Math.max(0, past))}px`);
       sheet.style.setProperty("--fb", `${Math.min(REACH, Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop))}px`);

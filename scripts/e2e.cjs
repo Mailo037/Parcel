@@ -486,6 +486,7 @@ async function run() {
       const first = box.querySelector(".above").firstElementChild;
       return first.offsetTop + first.clientHeight <= box.scrollTop + 1;
     });
+  equal(await small.locator(".plist .snaps").evaluate((box) => box.scrollTop), 0, "the mailboxes and the search are in sight at the start");
   await swipe(90);
   await until("the mailboxes to go away", () => firstGone(".plist"));
   await pause(400);
