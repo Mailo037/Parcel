@@ -10,6 +10,7 @@
   import { prefs, setPrefs } from "$lib/state/prefs.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import { settle } from "$lib/ui/recast";
   import { fadeEdges } from "$lib/ui/scroll";
   import Stamp from "$lib/ui/Stamp.svelte";
   import Swap from "$lib/ui/Swap.svelte";
@@ -34,6 +35,7 @@
   $effect(() => {
     if (box.pointed === null) return;
     const hit = list.querySelector<HTMLElement>(`[data-mail="${box.pointed}"] .hit`);
+    settle();
     hit?.focus({ preventScroll: true });
     hit?.parentElement?.scrollIntoView({ block: "nearest" });
     box.pointed = null;

@@ -9,6 +9,7 @@
   import { prefs, setPrefs } from "$lib/state/prefs.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import { settle } from "$lib/ui/recast";
   import { fadeEdges } from "$lib/ui/scroll";
   import Stamp from "$lib/ui/Stamp.svelte";
   import Swap from "$lib/ui/Swap.svelte";
@@ -32,6 +33,7 @@
   async function step(by: 1 | -1) {
     outbox.step(by);
     await tick();
+    settle();
     if (outbox.selected) rowOf(outbox.selected)?.focus();
   }
 

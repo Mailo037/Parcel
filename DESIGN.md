@@ -78,7 +78,7 @@ Spacious is the default. The app remembers the choice per device.
 - Icons without a name keep it for screen readers. On the desktop it also shows as a tooltip.
 - Switch: on the phone at the bottom of the folder sheet behind the title, on the desktop with an icon in the head of the list.
 - In Compact on the phone, the main targets stay at 44 px or more. The search filters, form fields and calendar days go down to 38 to 40 px. Check these on a real device.
-- Switching the view moves the panels once and never loads anything again. `ui/src/lib/ui/recast.ts` does that.
+- Switching the view and folding the sidebar move everything from its old place to the new one. Icons and mails never fade or hide on the way, because that flickers, and nothing loads again. `ui/src/lib/ui/recast.ts` does that.
 
 ## Menus
 

@@ -513,6 +513,26 @@ async function run() {
   }
   console.log("ok  no password and no mail lies in the log, not even with every detail");
 
+  // Folding the sidebar and switching the view: icons and mails stay visible in every single picture on the way.
+  for (const name of ["Hide sidebar", "Show sidebar", "Compact view", "Spacious view"]) {
+    const seen = await page.getByRole("button", { name, exact: true }).evaluate(async (button) => {
+      const strength = (el) => (el ? getComputedStyle(el).opacity * strength(el.parentElement) : 1);
+      const parts = [...document.querySelectorAll(".side .nic, .row .st, .row .l1, .read .tools, .read .text")];
+      const seen = { least: 1, moved: 0, parts: parts.length };
+      const end = performance.now() + 400;
+      button.click();
+      while (performance.now() < end) {
+        seen.least = Math.min(seen.least, ...parts.map(strength));
+        seen.moved = Math.max(seen.moved, document.getAnimations().length);
+        await new Promise(requestAnimationFrame);
+      }
+      return seen;
+    });
+    equal(seen.least === 1 && seen.moved > 0 && seen.parts > 10, true, `nothing flickers: ${name}`);
+    const hidden = await page.locator(".navs").evaluate((list) => list.scrollWidth - list.clientWidth);
+    equal(hidden, 0, `the sidebar has nothing beside itself: ${name}`);
+  }
+
   // The settings: one size for all pages, and a new name for a mailbox is still there after a reload.
   await page.locator(".side").getByRole("button", { name: "Settings" }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });

@@ -41,7 +41,7 @@
       </button>
     {/each}
 
-    <h2 class="lab">{t("mailboxes.title")}</h2>
+    <h2><span class="lab">{t("mailboxes.title")}</span></h2>
     <button
       class="nav"
       data-on={place.account === null}
