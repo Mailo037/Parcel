@@ -251,6 +251,59 @@
   flex-direction: column;
   justify-content: center;
 }
+/* The names of all folders on a wheel. It lies exactly over the name that is there at rest, and shows a little of the ones beside it. */
+.ptitle {
+  touch-action: pan-x;
+}
+.ptitle h1 {
+  position: relative;
+}
+.ptitle[data-wheel] .turn {
+  visibility: hidden;
+}
+.wheel {
+  --line: 36px;
+  --above: 12px;
+  --below: 28px;
+  position: absolute;
+  inset-inline-start: 0;
+  min-width: 100%;
+  top: calc(50% - var(--line) / 2 - var(--above));
+  height: calc(var(--line) + var(--above) + var(--below));
+  padding-top: var(--above);
+  overflow: hidden;
+  /* allowed: no colour, the names fade at the edges of the wheel */
+  mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
+}
+.wheel > span {
+  display: block;
+  transition: transform var(--spring);
+}
+.ptitle[data-wheel="turns"] .wheel > span {
+  transition: none;
+}
+.wheel > span > span {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  height: var(--line);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+.ptitle[data-wheel="turns"] .wheel > span > span {
+  opacity: 0.6;
+}
+.ptitle[data-wheel] .wheel [data-on="true"] {
+  opacity: 1;
+}
+/* The line below the name makes room for the next name. */
+.ptitle > span {
+  transition: opacity var(--fast) var(--ease);
+}
+.ptitle[data-wheel="turns"] > span {
+  opacity: 0;
+}
 .ptitle h1 .turn > span {
   display: flex;
   align-items: center;
@@ -567,6 +620,10 @@
 }
 [data-layout="phone"][data-density="compact"] .ptitle > span {
   font-size: 13px;
+}
+[data-layout="phone"][data-density="compact"] .wheel {
+  --above: 8px;
+  --below: 10px;
 }
 [data-layout="phone"][data-density="compact"] .ptile {
   width: 44px;

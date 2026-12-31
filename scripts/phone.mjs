@@ -315,6 +315,12 @@ await expect("a sheet can be pulled down", (now) => now.layers === 0 && now.page
 await drag(".dock button:nth-of-type(3)", -apart, 0, 600);
 await expect("the mark goes back with the finger", (now) => now.page === "Inbox");
 
+// The title is a wheel
+await drag("button.ptitle", 0, -40, 500);
+await expect("the title turns to the next folder", (now) => now.page === "Starred" && now.layers === 0);
+await drag("button.ptitle", 0, 120, 200);
+await expect("and back to the one before", (now) => now.page === "Inbox" && now.layers === 0);
+
 // Looks
 shell("cmd uimode night yes");
 await expect("follows the dark theme", (now) => now.theme === "dark");

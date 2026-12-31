@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { extras, folders } from "$features";
+  import { extras, shownFolders } from "$features";
   import { number, t } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { holds } from "$lib/state/menu.svelte";
@@ -11,7 +11,7 @@
 
   let { open, onclose }: { open: boolean; onclose: () => void } = $props();
   let el: HTMLElement;
-  const shown = $derived(folders.filter((folder) => !folder.hidden?.(place.account) || place.folder === folder.id));
+  const shown = $derived(shownFolders(place.account));
 
   $effect(() => {
     if (open) return layers.push(() => onclose(), el);

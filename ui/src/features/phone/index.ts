@@ -1,4 +1,5 @@
 import type { Feature } from "$lib/feature";
+import { t } from "$lib/i18n";
 import { access } from "./access.svelte";
 import NotificationPage from "./NotificationPage.svelte";
 
@@ -12,6 +13,7 @@ export const phone: Feature = {
       name: "phone.notifications",
       icon: "bell",
       order: 50,
+      value: () => (access.now?.notifications === "on" ? "" : t("phone.notifications_off")),
       hidden: () => access.now === null,
       Body: NotificationPage,
     },

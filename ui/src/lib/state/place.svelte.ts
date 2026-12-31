@@ -5,6 +5,8 @@ class Place {
   #page = $state("mail");
   /** Which way the last step went: 1 further down or to the right, -1 back, 0 when there is no order. New things come from there. */
   way: -1 | 0 | 1 = 0;
+  /** Along which line it went, on the phone. */
+  axis: "x" | "y" = "x";
   /** The folder or the mailbox changed behind another page. What was there before must not show up any more. */
   unseen = $state(false);
   /** The order in which folders, pages and mailboxes stand on the screen. */
@@ -49,12 +51,15 @@ class Place {
     if (from !== to) this.way = Math.sign(order.indexOf(to) - order.indexOf(from)) as -1 | 0 | 1;
   }
 
-  go(folder: string): void {
+  /** `axis` is the one along which the finger or the eye came: folders stand beside each other in the tab bar, below each other in lists. */
+  go(folder: string, axis: "x" | "y" = "x"): void {
+    this.axis = axis;
     this.folder = folder;
     this.page = "mail";
   }
 
   only(account: string | null): void {
+    this.axis = "x";
     this.account = account;
   }
 }

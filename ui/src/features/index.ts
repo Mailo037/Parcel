@@ -16,6 +16,9 @@ export const pages: Page[] = features.flatMap((feature) => feature.pages ?? []).
 export const settingsPages: SettingsPage[] = features.flatMap((feature) => feature.settings ?? []).sort((a, b) => a.order - b.order);
 export const extras: Extra[] = features.flatMap((feature) => feature.extras ?? []);
 export const main = features.find((feature) => feature.main)?.main;
+/** The folders that are of use right now, and the one that is open in any case. */
+export const shownFolders = (account: string | null): Folder[] =>
+  folders.filter((entry) => !entry.hidden?.(account) || place.folder === entry.id);
 export const folder = (id: string): Folder => folders.find((entry) => entry.id === id) ?? folders[0]!;
 
 place.order = {

@@ -20,11 +20,13 @@
   };
 </script>
 
-{#each sides as { side, label } (side)}
-  {const now = $derived(swipeChoice(prefs[side]))}
-  <SettingRow {label}>
-    <button class="btn" aria-haspopup="menu" aria-label="{label}: {now.text}" onclick={(event) => choose(event.currentTarget, side)}>
-      <Icon name={now.icon} /><span>{now.text}</span><Icon name="down" />
-    </button>
-  </SettingRow>
-{/each}
+<div class="setpart">
+  {#each sides as { side, label } (side)}
+    {const now = $derived(swipeChoice(prefs[side]))}
+    <SettingRow {label}>
+      <button class="btn" aria-haspopup="menu" aria-label="{label}: {now.text}" onclick={(event) => choose(event.currentTarget, side)}>
+        <Icon name={now.icon} /><span>{now.text}</span><Icon name="down" />
+      </button>
+    </SettingRow>
+  {/each}
+</div>

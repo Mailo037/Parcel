@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { extras, folders, main } from "$features";
+  import { extras, main, shownFolders } from "$features";
   import { accountMenu, addMailbox, helpMailbox, inTrouble, troubleText } from "$features/mailboxes";
   import { number, t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
@@ -13,7 +13,7 @@
   import Stamp from "$lib/ui/Stamp.svelte";
 
   const label = (text: string) => tipped(() => (sidebar.open ? null : text));
-  const shown = $derived(folders.filter((folder) => !folder.hidden?.(place.account) || place.folder === folder.id));
+  const shown = $derived(shownFolders(place.account));
 </script>
 
 <nav class="side" aria-label={t("nav.folders")}>

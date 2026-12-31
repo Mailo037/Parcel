@@ -21,9 +21,9 @@
   const extras = features.flatMap((feature) => feature.RowExtra ?? []);
   const current = $derived(folder(place.folder));
   const groups = $derived(grouped(box.rows));
-  /** The folders stand beside each other in the tab bar, so their lists do too. */
+  /** The folders stand beside each other in the tab bar, so their lists do too, but not when the title is turned. */
   let far = $state(0);
-  const way = () => (box.turn.way === 0 ? { y: 0.5 } : { x: box.turn.way });
+  const way = () => (box.turn.way === 0 ? { y: 0.5 } : { [place.axis]: box.turn.way });
 </script>
 
 <PullRefresh busy={box.refreshing} act={() => box.refresh()} bind:far />
