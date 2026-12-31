@@ -102,7 +102,7 @@ impl Worker<'_> {
         if first && !folder.everything && opened.exists > 0 {
             // Something to see before the whole folder is counted.
             let newest = Which::Last(opened.exists.saturating_sub(49).max(1));
-            if let Ok(heads) = wire::heads(&mut self.session, &newest, true, self.can).await? {
+            if let Ok(heads) = wire::heads(&mut self.session, &newest, Some(wire::START), self.can).await? {
                 self.add(&folder, heads, true, false).await?;
             }
         }
@@ -279,7 +279,11 @@ impl Worker<'_> {
         if self.at(&folder).await? != At::Open {
             return Ok(false);
         }
-        let start = kind != Kind::Older;
+        let start = match kind {
+            Kind::New => Some(wire::LONG_START),
+            Kind::Recent => Some(wire::START),
+            Kind::Older => None,
+        };
         let heads = match wire::heads(&mut self.session, &Which::Uids(uids.clone()), start, self.can).await? {
             Ok(heads) => heads,
             Err(refusal) => {
@@ -305,7 +309,7 @@ impl Worker<'_> {
             let id = folder.id;
             self.shared.db(move |tx| store::skip(tx, id, &silent)).await?;
         }
-        self.add(&folder, heads, start, kind == Kind::New).await?;
+        self.add(&folder, heads, start.is_some(), kind == Kind::New).await?;
         Ok(true)
     }
 
@@ -390,7 +394,8 @@ impl Worker<'_> {
                 continue;
             }
             for uids in uids.chunks(50) {
-                let Ok(heads) = wire::heads(&mut self.session, &Which::Uids(uids.to_vec()), true, self.can).await? else {
+                let Ok(heads) = wire::heads(&mut self.session, &Which::Uids(uids.to_vec()), Some(wire::START), self.can).await?
+                else {
                     continue;
                 };
                 self.shared
@@ -398,9 +403,10 @@ impl Worker<'_> {
                         for head in heads {
                             let envelope = content::envelope(&head.header, &head.start);
                             tx.prepare_cached(
-                                "UPDATE mails SET snippet = ?3, has_files = ?4, peeked = 1 WHERE folder = ?1 AND uid = ?2",
+                                "UPDATE mails SET snippet = ?3, has_files = ?4, code = CASE WHEN outgoing = 0 THEN ?5 END, peeked = 1
+                                 WHERE folder = ?1 AND uid = ?2",
                             )?
-                            .execute(params![id, head.uid, envelope.snippet, envelope.has_files])?;
+                            .execute(params![id, head.uid, envelope.snippet, envelope.has_files, envelope.code])?;
                         }
                         Ok(())
                     })

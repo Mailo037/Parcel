@@ -79,7 +79,7 @@ pub fn tidy(text: &str) -> String {
     out
 }
 
-fn is_padding(c: char) -> bool {
+pub fn is_padding(c: char) -> bool {
     is_joiner(c) || is_invisible(c)
 }
 

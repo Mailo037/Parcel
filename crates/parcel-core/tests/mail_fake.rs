@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
-use mail_support::{Boxes, Parcel, a_moment, number, pace, until};
+use mail_support::{Boxes, Parcel, a_moment, date, number, pace, until};
 use parcel_core::Db;
 use parcel_core::model::{AccountState, ErrorCode, FolderRole, View};
 use serde_json::json;
@@ -248,6 +248,63 @@ async fn the_connection_breaks_in_the_middle_of_a_download() {
     assert!(tries.load(Ordering::Relaxed) > 6);
     assert_eq!(parcel.letters(View::Inbox).await, (0..700).rev().collect::<Vec<_>>());
     assert!(parcel.arrived().is_empty());
+}
+
+/// A page as many services send it: 20 KB of styles, then the code.
+fn page_with_code(number: i64, from: &str) -> Vec<u8> {
+    let styles = ".box { color: #222222; width: 600px }\r\n".repeat(20 * 1024 / 39);
+    let text = "<p>Your verification code is</p><h1>482 913</h1><p>It is valid for 10 minutes.</p>";
+    format!(
+        "Date: {}\r\nMessage-ID: <{number}@y.example>\r\nFrom: {from}\r\nTo: bea@y.example\r\nSubject: Sign in\r\n\
+         MIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n\
+         <html><head><style>{styles}</style></head><body>{text}</body></html>\r\n",
+        date(number).replace('-', " ")
+    )
+    .into_bytes()
+}
+
+#[tokio::test]
+async fn codes_are_kept_with_their_mail() {
+    let fake = plain("IDLE MOVE UIDPLUS").await;
+    {
+        let mut world = fake.world();
+        world.put_mail("INBOX", 1, page_with_code(1, "shop@y.example"), "");
+        world.put_mail("Sent", 2, page_with_code(2, "ana@x.example"), "\\Seen");
+    }
+    let boxes = Boxes::new(&[("ana", fake.port)]);
+    let parcel = Parcel::open(&boxes).await;
+    parcel.settled().await;
+    assert_eq!(parcel.row(View::Inbox, 1).await.code, None, "only the first 8 KB of older mail are here");
+
+    // New mail has its code at once.
+    fake.change(|world| {
+        world.put_mail("INBOX", 3, page_with_code(3, "shop@y.example"), "");
+        world.put("INBOX", [4], "");
+    });
+    parcel.shows(View::Inbox, &[4, 3, 1]).await;
+    parcel.settled().await;
+    assert_eq!(parcel.row(View::Inbox, 3).await.code.as_deref(), Some("482913"));
+    assert_eq!(parcel.row(View::Inbox, 4).await.code, None);
+    assert!(fake.world().log.iter().any(|command| command.contains("BODY.PEEK[TEXT]<0.65536>")));
+
+    // Opening a mail reads all of it. The lists know the code from then on.
+    let id = parcel.id(View::Inbox, 1).await;
+    let mail = parcel.call("get", json!({ "id": id })).await.unwrap();
+    assert_eq!(mail["code"], "482913");
+    assert_eq!(parcel.row(View::Inbox, 1).await.code.as_deref(), Some("482913"));
+
+    // Nobody types in what they sent to others.
+    let id = parcel.id(View::Sent, 2).await;
+    let mail = parcel.call("get", json!({ "id": id })).await.unwrap();
+    assert_eq!(mail.get("code"), None);
+    assert_eq!(parcel.row(View::Sent, 2).await.code, None);
+    let written = page_with_code(5, "ana@x.example");
+    parcel.mail.store(&"ana".to_owned(), FolderRole::Sent, written, None).await.unwrap();
+    assert_eq!(parcel.row(View::Sent, 5).await.code, None);
+
+    // The code outlives a restart.
+    let parcel = Parcel::with(&boxes, parcel.close().await, pace()).await;
+    assert_eq!(parcel.row(View::Inbox, 3).await.code.as_deref(), Some("482913"));
 }
 
 #[tokio::test]

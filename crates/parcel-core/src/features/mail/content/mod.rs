@@ -1,5 +1,6 @@
 //! What is inside a mail. Pure functions: bytes in, clean data out. No network, no database.
 
+mod code;
 mod files;
 mod header;
 mod html;
@@ -41,6 +42,8 @@ pub struct Envelope {
     /// The first words of the text, at most 200 characters, without line breaks.
     pub snippet: String,
     pub has_files: bool,
+    /// What somebody has to type in somewhere else, for example to sign in. Ready to be copied.
+    pub code: Option<String>,
 }
 
 /// What the reader needs. Read from the whole mail.
@@ -58,7 +61,11 @@ pub fn envelope(header: &[u8], start: &[u8]) -> Envelope {
     raw.extend_from_slice(start);
     open(&raw, |mail| {
         let layout = Layout::of(mail);
-        Envelope { snippet: layout.snippet(), has_files: layout.probably_has_files(mail), ..header::read(mail) }
+        let mut envelope = header::read(mail);
+        envelope.snippet = layout.snippet();
+        envelope.has_files = layout.probably_has_files(mail);
+        envelope.code = layout.code(&envelope.subject, !start.ends_with(b"\n"));
+        envelope
     })
 }
 
@@ -68,6 +75,7 @@ pub fn content(raw: &[u8]) -> Content {
         let layout = Layout::of(mail);
         let mut envelope = header::read(mail);
         envelope.snippet = layout.snippet();
+        envelope.code = layout.code(&envelope.subject, false);
         let (body, shown) = layout.body(html::is_forwarded(&envelope.subject));
         let files: Vec<_> = layout.files.iter().filter(|part| !shown.contains(&part.id())).map(files::describe).collect();
         envelope.has_files = !files.is_empty();
@@ -135,16 +143,36 @@ impl<'m> Layout<'m> {
         if let Some(text) = self.plain_text() {
             return snippet::snippet(&text);
         }
-        let words = |style| {
-            let pages = self.html.iter().map(|part| match is_html(part) {
-                true => Page::beginning(&decoded_text(part)).text(style),
-                false => plain_text(part),
-            });
-            snippet::snippet(&pages.collect::<Vec<_>>().join("\n"))
-        };
+        let words = |style| snippet::snippet(&self.html_text(style));
         // A mail that is only pictures still has their descriptions.
         let read = || Some(words(TextStyle::Words)).filter(|words| !words.is_empty()).unwrap_or_else(|| words(TextStyle::Full));
         guarded(read).unwrap_or_else(|| snippet::snippet(&self.rough_text()))
+    }
+
+    /// The beginning of the HTML as text.
+    fn html_text(&self, style: TextStyle) -> String {
+        let pages = self.html.iter().map(|part| match is_html(part) {
+            true => Page::beginning(&decoded_text(part)).text(style),
+            false => plain_text(part),
+        });
+        pages.collect::<Vec<_>>().join("\n")
+    }
+
+    /// `is_cut` says that the end of the mail may be missing. Then the last word can be half a code.
+    fn code(&self, subject: &str, is_cut: bool) -> Option<String> {
+        let find = |text: &str, parts: &[MessagePart]| {
+            let is_cut = parts.last().is_some_and(|part| match part.parent() {
+                Some(_) => part.flags().contains(PartFlags::MISSING_DELIMITER),
+                None => is_cut,
+            });
+            code::find(subject, if is_cut { code::without_end(text) } else { text })
+        };
+        let plain = self.plain_text().and_then(|text| find(&text, &self.text));
+        if plain.is_some() || !self.has_html() {
+            return plain;
+        }
+        // The plain text of some mails only says that there is a code.
+        guarded(|| find(&self.html_text(TextStyle::Words), &self.html)).flatten()
     }
 
     /// The text, and the parts that are visible in it as pictures.

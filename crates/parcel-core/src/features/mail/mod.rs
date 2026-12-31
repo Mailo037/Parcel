@@ -88,20 +88,24 @@ impl MailFeature {
     /// An open mail. Loads its text from the provider when it is not here yet.
     pub async fn get(&self, id: MailId) -> ApiResult<Mail> {
         let missing = move || ApiError::not_found(format!("no such mail: {id}"));
-        self.shared.db(move |tx| lists::mail(tx, id)).await?.ok_or_else(missing)?;
+        let before = self.shared.db(move |tx| lists::mail(tx, id)).await?.ok_or_else(missing)?;
         let text = self.shared.text(id).await?;
         let content = spawn_blocking(move || load::read(&text)).await.map_err(ApiError::internal)?;
-        let (snippet, has_files) = (content.envelope.snippet.clone(), content.envelope.has_files);
+        let Envelope { snippet, has_files, code, cc, bcc, reply_to, .. } = content.envelope;
         let row = self.shared.db(move |tx| {
             // The whole mail knows better than its first words.
             tx.execute(
-                "UPDATE mails SET snippet = CASE WHEN peeked = 1 THEN snippet ELSE ?2 END, has_files = ?3, peeked = 1 WHERE id = ?1",
-                params![id, snippet, has_files],
+                "UPDATE mails SET snippet = CASE WHEN peeked = 1 THEN snippet ELSE ?2 END, has_files = ?3,
+                                  code = CASE WHEN outgoing = 0 THEN ?4 END, peeked = 1 WHERE id = ?1",
+                params![id, snippet, has_files, code],
             )?;
             lists::mail(tx, id)
         });
         let row = row.await?.ok_or_else(missing)?;
-        let Envelope { cc, bcc, reply_to, .. } = content.envelope;
+        if row.code != before.code {
+            // The beginning of the mail was not enough to find it. The lists show it, too.
+            self.shared.changed(&row.account).await;
+        }
         Ok(Mail { row, cc, bcc, reply_to, body: content.body, files: content.files })
     }
 

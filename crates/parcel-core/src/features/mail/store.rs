@@ -461,8 +461,8 @@ pub fn insert(tx: &Transaction<'_>, mail: &NewMail<'_>, envelope: &Envelope) -> 
         serde_json::to_string(&envelope.to).map_err(|error| rusqlite::Error::ToSqlConversionFailure(error.into()))?;
     tx.prepare_cached(
         "INSERT INTO mails (account, role, unread, starred, answered, folder, uid, server, key, gmail, refs, date, outgoing,
-                            from_name, from_address, recipients, subject, snippet, has_files, peeked, size)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)",
+                            from_name, from_address, recipients, subject, snippet, has_files, peeked, size, code)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
     )?
     .execute(params![
         mail.account,
@@ -485,7 +485,8 @@ pub fn insert(tx: &Transaction<'_>, mail: &NewMail<'_>, envelope: &Envelope) -> 
         envelope.snippet,
         envelope.has_files,
         mail.peeked,
-        mail.size
+        mail.size,
+        envelope.code.as_ref().filter(|_| !mail.outgoing)
     ])?;
     let id = tx.last_insert_rowid();
     for reference in &refs {

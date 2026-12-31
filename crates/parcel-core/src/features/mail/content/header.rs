@@ -14,7 +14,7 @@ const MAX_SUBJECT: usize = 1_000;
 const MAX_PEOPLE: usize = 2_000;
 const MAX_REFERENCES: usize = 200;
 
-/// Everything but the snippet and the files.
+/// Everything but the snippet, the files and the code.
 pub fn read(mail: MessageRef) -> Envelope {
     let from = people(mail.all_from().flat_map(|list| list.mailboxes().collect::<Vec<_>>()));
     let sender = || people(mail.sender().into_iter().flat_map(|list| list.mailboxes()));
@@ -50,6 +50,7 @@ pub fn read(mail: MessageRef) -> Envelope {
         references,
         snippet: String::new(),
         has_files: false,
+        code: None,
     }
 }
 

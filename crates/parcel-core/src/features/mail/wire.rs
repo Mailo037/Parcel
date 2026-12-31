@@ -233,17 +233,19 @@ pub enum Which {
 }
 
 /// How much of the text is loaded to find its first words.
-const START: u32 = 8192;
+pub const START: u32 = 8192;
+/// The same for new mail. Its code should be there at once, and that often comes after a lot of styles.
+pub const LONG_START: u32 = 65536;
 const FIELDS: &str = "BODY.PEEK[HEADER.FIELDS (DATE FROM TO CC REPLY-TO SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES \
                       MIME-VERSION CONTENT-TYPE CONTENT-TRANSFER-ENCODING)]";
 
-/// Loads what a list needs. `start` also loads the beginning of the text.
-pub async fn heads(session: &mut Session, which: &Which, start: bool, can: Can) -> ApiResult<Result<Vec<Head>, Refusal>> {
+/// Loads what a list needs. `start` is how much of the text comes along.
+pub async fn heads(session: &mut Session, which: &Which, start: Option<u32>, can: Can) -> ApiResult<Result<Vec<Head>, Refusal>> {
     let which = match which {
         Which::Last(from) => format!("FETCH {from}:*"),
         Which::Uids(uids) => format!("UID FETCH {}", set(uids)),
     };
-    let start = if start { format!(" BODY.PEEK[TEXT]<0.{START}>") } else { String::new() };
+    let start = start.map_or_else(String::new, |start| format!(" BODY.PEEK[TEXT]<0.{start}>"));
     let id = if can.gmail { " X-GM-MSGID" } else { "" };
     let command = format!("{which} (UID FLAGS INTERNALDATE RFC822.SIZE{id} {FIELDS}{start})");
     let mut heads = vec![];

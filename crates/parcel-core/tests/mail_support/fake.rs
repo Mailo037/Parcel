@@ -482,9 +482,12 @@ fn fetch(world: &mut World, folder: &'static str, set: &str, wanted: &str, by_ui
             }
         }
         let end = mail.raw.windows(4).position(|bytes| bytes == b"\r\n\r\n").unwrap() + 4;
+        // `BODY.PEEK[TEXT]<0.8192>` only asks for the beginning.
+        let start = wanted.split_once("[TEXT]<0.").and_then(|(_, rest)| rest.split_once('>')?.0.parse().ok());
+        let start = start.map_or(mail.raw.len(), |start: usize| mail.raw.len().min(end + start));
         for (name, shown, bytes) in [
             ("[HEADER.FIELDS (DATE)]", "BODY.PEEK[HEADER.FIELDS", &mail.raw[..end]),
-            ("[TEXT]<0>", "BODY.PEEK[TEXT]", &mail.raw[end..]),
+            ("[TEXT]<0>", "BODY.PEEK[TEXT]", &mail.raw[end..start]),
             ("[]<0>", "BODY.PEEK[]", &mail.raw[..]),
         ] {
             if wanted.contains(shown) {

@@ -16,7 +16,8 @@
 //!
 //! `role` is NULL when the mail shows nowhere: it is being erased, or it is lost.
 
-pub const STEPS: &[&str] = &["
+pub const STEPS: &[&str] = &[
+    "
 CREATE TABLE mail_boxes (account TEXT PRIMARY KEY) STRICT, WITHOUT ROWID;
 
 CREATE TABLE mail_folders (
@@ -142,4 +143,7 @@ CREATE TABLE mail_words (
   PRIMARY KEY (word, person)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX mail_words_person ON mail_words (person);
-"];
+",
+    // What has to be typed in somewhere else, see `content::code`. NULL when there is none, and for own mail.
+    "ALTER TABLE mails ADD COLUMN code TEXT;",
+];
