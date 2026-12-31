@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { host } from "$lib/api";
   import { t } from "$lib/i18n";
   import { notices } from "$lib/state/notices.svelte";
@@ -13,8 +14,30 @@
   let frame: HTMLIFrameElement;
   const own = $derived(hasOwnColours(html));
   const look = $derived(paperFor(own, screen.theme === "dark", looks.turned.has(id)));
-  const size = $derived(prefs.density === "compact" ? 15 : 16);
-  const srcdoc = $derived(buildDoc(html, { ...look, pictures: looks.pictures.has(id), size }));
+  const size = $derived(prefs.density === "compact" ? "15px" : "16px");
+  const srcdoc = $derived(buildDoc(html, { ...look, pictures: looks.pictures.has(id) }));
+
+  /** Takes over what depends on the view. The mail itself stays as it is, so nothing loads again. */
+  function suit(doc: Document) {
+    const root = doc.documentElement;
+    root.style.setProperty("--size", size);
+    // On white paper the text starts below the subject, as it does everywhere else.
+    root.style.setProperty("--side", getComputedStyle(frame).getPropertyValue("--side"));
+    delete root.dataset.full;
+    root.style.background = "";
+    const edge = look.paper === "open" ? null : edgeOf(doc);
+    if (edge === null) return;
+    root.dataset.full = "";
+    // Without this, white shines through at the round corners of the frame.
+    root.style.background = edge;
+  }
+
+  $effect(() => {
+    void size;
+    const doc = frame.contentDocument;
+    // Between two mails the frame has a document without anything in it.
+    if (doc?.documentElement?.dataset.seen) untrack(() => suit(doc));
+  });
 
   $effect(() => {
     void srcdoc;
@@ -32,17 +55,10 @@
       }
       const root = doc.documentElement;
       root.dataset.seen = "1";
-      // On white paper the text starts below the subject, as it does everywhere else.
-      root.style.setProperty("--side", getComputedStyle(frame).getPropertyValue("--side"));
       foldQuotes(doc, t("mail.quote_show"));
       if (!looks.pictures.has(id)) holdPlaces(doc);
       arrangeTexts(doc);
-      const edge = look.paper === "open" ? null : edgeOf(doc);
-      if (edge !== null) {
-        root.dataset.full = "";
-        // Without this, white shines through at the round corners of the frame.
-        root.style.background = edge;
-      }
+      untrack(() => suit(doc));
       for (const link of doc.querySelectorAll<HTMLAnchorElement>("a[href]")) {
         // The text of a link can lie about where it goes. The title says it.
         link.title = link.getAttribute("href")!;

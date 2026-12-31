@@ -64,7 +64,7 @@ Open `http://localhost:4600`. The code stands in the same window. `docker volume
 
 - A browser stays logged in for 30 days after its last visit.
 - After three wrong passwords there is a wait that grows with every further one, up to ten minutes. Guesses by strangers do not slow down a browser that was logged in before.
-- **Settings** has the buttons to change the password, to log out and to log out everywhere. Changing the password logs out every other browser.
+- **Security** in the settings has the form to change the password, and the buttons to log out here or everywhere. Changing the password logs out every other browser.
 - **Forgot the password?** This shows a new code. Your mailboxes and your mail stay as they are.
 
   ```

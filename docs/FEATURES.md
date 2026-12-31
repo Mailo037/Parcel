@@ -29,7 +29,7 @@ Mail leaves only through the outbox of the feature `schedule`. [SENDING.md](SEND
 
 1. Create `ui/src/features/<name>/` with
    - `api.ts`: one typed function per method, made with `call` from `$lib/api`,
-   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries, rows in the settings, buttons below a mail, the title bar, shortcuts,
+   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries, pages of the settings, buttons below a mail, the title bar, shortcuts,
    - `<name>.css` if it needs its own styles, with logical properties and tokens only,
    - `demo.ts`: exports `demo` with sample answers, so that `npm run demo` shows the feature.
 2. Add it to the list in `ui/src/features/index.ts`.
@@ -37,15 +37,16 @@ Mail leaves only through the outbox of the feature `schedule`. [SENDING.md](SEND
 
 What is there already:
 
-|                               |                                                                                                                               |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside. `SettingRow` is one line of the settings |
-| `$lib/ui/SnapSheet.svelte`    | The sheet of a phone page whose head goes away step by step. The shell puts every list into one, so a `List` brings only rows |
-| `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                              |
-| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press. The innermost wins, marked text keeps the browser's menu    |
-| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one and Tab stays inside         |
-| `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                       |
-| `$lib/state/place.svelte`     | The folder and the mailbox that are shown                                                                                     |
-| `$features/inbox/box.svelte`  | The list on screen and the open mail                                                                                          |
-| `$features/compose`           | `write` opens the window for a new mail or an answer, `resume` goes on with one                                               |
-| `$features/schedule`          | `when.ask` asks for a time, `whenInText` and `whenLabel` put one into words                                                   |
+|                               |                                                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside. `SettingsPart` is a part of a settings page, `SettingRow` one line of it |
+| `$lib/ui/SnapSheet.svelte`    | The sheet of a phone page whose head goes away step by step. The shell puts every list into one, so a `List` brings only rows                                 |
+| `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                                                              |
+| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press. The innermost wins, marked text keeps the browser's menu                                    |
+| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one and Tab stays inside                                         |
+| `$lib/state/settings.svelte`  | `show` opens the settings, also straight at a page or at an inner page, such as one mailbox                                                                   |
+| `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                                                       |
+| `$lib/state/place.svelte`     | The folder and the mailbox that are shown                                                                                                                     |
+| `$features/inbox/box.svelte`  | The list on screen and the open mail                                                                                                                          |
+| `$features/compose`           | `write` opens the window for a new mail or an answer, `resume` goes on with one                                                                               |
+| `$features/schedule`          | `when.ask` asks for a time, `whenInText` and `whenLabel` put one into words                                                                                   |

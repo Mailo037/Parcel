@@ -43,12 +43,12 @@
   padding: var(--s6) var(--s4) var(--s4);
 }
 .entry form,
-.login-change form {
+.login-change {
   display: grid;
   gap: var(--s4);
 }
 .entry form > p,
-.login-change form > p {
+.login-change > p {
   color: var(--ink2);
 }
 .login-send .btn {
@@ -70,8 +70,9 @@
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
 }
-.login-change form {
-  padding-block: var(--s2) var(--s4);
+[data-layout="desktop"] .login-change .btn {
+  width: auto;
+  margin-inline-start: auto;
 }
 [data-layout="phone"] .entry {
   align-items: stretch;

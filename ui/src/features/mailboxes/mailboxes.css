@@ -1,4 +1,4 @@
-/* The sheet that connects or changes a mailbox: a head, a part that scrolls when the window is small, and the buttons. */
+/* The sheet that connects a mailbox: a head, a part that scrolls when the window is small, and the buttons. */
 .conn {
   width: min(480px, calc(100% - 32px));
   max-height: calc(100% - 32px);
@@ -67,7 +67,8 @@
   font-size: var(--t-sm);
 }
 .step p.wrong,
-.conn p.wrong {
+.conn p.wrong,
+.editbox p.wrong {
   color: var(--danger);
   font-weight: 500;
 }
@@ -211,11 +212,14 @@ div.says .btn {
   display: grid;
   place-items: center;
   padding: var(--s3) var(--s2);
-  background: rgba(var(--rgb), 0.05);
+  background: var(--soft);
   transition: background var(--fast) var(--ease);
 }
 .stamps button:hover {
   background: var(--raise);
+}
+[data-theme="dark"] .stamps button:hover {
+  background: var(--raise2);
 }
 .stamps button[data-on="true"] {
   background: var(--raise2);
@@ -227,10 +231,10 @@ div.says .btn {
 .stamps button[data-on="true"] .stamp {
   transform: scale(1.12);
 }
-.rowacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
+.editbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
 }
 .print {
   display: grid;
@@ -489,11 +493,18 @@ button.mbnote .ic:first-child {
   min-height: 32px;
 }
 [data-layout="phone"] .steps .btn,
-[data-layout="phone"] .rowacts .btn,
+[data-layout="phone"] .editbox .acts .btn,
 [data-layout="phone"] .says .btn {
   flex: 1 1 auto;
+  justify-content: center;
   min-height: 48px;
   font-size: 15px;
+}
+[data-layout="phone"] .editbox .btn.main {
+  flex-basis: 100%;
+  order: -1;
+  min-height: 56px;
+  font-size: 16px;
 }
 [data-layout="phone"] .fan span {
   width: 64px;

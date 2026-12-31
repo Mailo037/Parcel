@@ -25,7 +25,7 @@ class Layers {
   push(close: () => void, el?: HTMLElement): () => void {
     const active = document.activeElement;
     // Opened from a menu that is folding away. The focus goes back to where the menu came from.
-    const before = active?.closest("[inert]") ? (this.#stack.at(-1)?.before ?? null) : active;
+    const before = active?.closest("[inert][data-open=false]") ? (this.#stack.at(-1)?.before ?? null) : active;
     const box = el?.closest('[role="dialog"], [role="alertdialog"], [role="menu"]') ?? el ?? null;
     const layer: Layer = { close, before, box };
     this.#stack.push(layer);

@@ -15,5 +15,14 @@ export const login: Feature = {
     entry.status = await loginStatus().catch(() => "open" as const);
     return entry.status === "open" ? null : LoginPage;
   },
-  Settings: LoginSettings,
+  settings: [
+    {
+      id: "login",
+      name: "login.settings",
+      icon: "screen",
+      order: 90,
+      hidden: () => host().platform !== "web",
+      Body: LoginSettings,
+    },
+  ],
 };

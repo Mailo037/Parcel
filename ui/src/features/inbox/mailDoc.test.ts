@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { arrangeTexts, buildDoc, foldQuotes, hasOwnColours, holdPlaces, paperFor, type Look, withPictures } from "./mailDoc";
 
-const look: Look = { paper: "card", dark: false, pictures: false, size: 16 };
+const look: Look = { paper: "card", dark: false, pictures: false };
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
 const policy = (doc: Document) => doc.querySelector('meta[http-equiv="Content-Security-Policy"]')!.getAttribute("content")!;
 

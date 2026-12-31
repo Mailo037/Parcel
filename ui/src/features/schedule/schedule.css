@@ -295,7 +295,6 @@
 .outbox .row:not([data-leaving="true"]),
 .outbox .prow:not([data-leaving="true"]) {
   overflow: clip;
-  overflow-clip-margin: 4px;
   transition:
     background var(--fast) var(--ease),
     height var(--slow) var(--ease),

@@ -30,7 +30,8 @@ it("gives the keyboard back to where it was, but never to something behind anoth
 });
 
 it("gives the focus back to where a menu came from after the sheet that it opened", () => {
-  document.body.innerHTML = '<button id="mailbox"></button><div id="menu"><button id="edit"></button></div><input id="name" />';
+  document.body.innerHTML =
+    '<button id="mailbox"></button><div id="menu" data-open="false"><button id="edit"></button></div><input id="name" />';
   const at = (id: string) => document.getElementById(id)!;
   at("mailbox").focus();
   const closeMenu = layers.push(() => {});

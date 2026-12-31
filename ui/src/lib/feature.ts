@@ -37,8 +37,8 @@ export interface Feature {
   PhoneHead?: Component;
   /** Sheets, menus and pages that lie on top. Always mounted, they open and close themselves. */
   Layers?: Component;
-  /** Rows of this feature in the settings. */
-  Settings?: Component;
+  /** Pages of this feature in the settings. */
+  settings?: SettingsPage[];
   /** Shortcuts of the desktop. They are off while somebody types or a sheet is open. */
   keys?: Record<string, () => void>;
 }
@@ -77,6 +77,25 @@ export interface Page {
   name: Key;
   icon: IconName;
   order: number;
+  Body: Component;
+}
+
+/**
+ * A page of the settings. Every subject has a page of its own, so none of them grows long.
+ * Its parts are `SettingsPart`, and a line that changes one thing is a `SettingRow`.
+ */
+export interface SettingsPage {
+  id: string;
+  name: Key;
+  icon: IconName;
+  /** Position in the list of pages. The appearance is 10, the security 90. */
+  order: number;
+  /** What is chosen right now. The phone shows it in the list of pages. */
+  value?: () => string;
+  /** A page without use on this device is left out. */
+  hidden?: () => boolean;
+  /** A part of the page stays in place, so it brings its own scroll area. */
+  own?: boolean;
   Body: Component;
 }
 
