@@ -567,6 +567,7 @@
   "about.web": "Web sitesi yeni sürümleri sunucusuyla birlikte alır",
   "about.manual": "Bu cihazda Parcel yeni sürümleri onu yüklediğiniz yerden alır",
   "about.whats_new": "{version} sürümündeki yenilikler",
+  "about.missed": "Kaçırdıklarınız",
   "about.more": "Daha fazla",
   "about.source": "Kaynak kodu",
   "about.source_text": "Parcel açık kaynaklıdır",

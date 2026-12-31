@@ -567,6 +567,7 @@
   "about.web": "Verkkosivusto saa uudet versiot palvelimensa mukana",
   "about.manual": "Tällä laitteella Parcel saa uudet versiot sieltä, mistä asensit sen",
   "about.whats_new": "Uutta versiossa {version}",
+  "about.missed": "Mitä jäi väliin",
   "about.more": "Lisää",
   "about.source": "Lähdekoodi",
   "about.source_text": "Parcel on avointa lähdekoodia",

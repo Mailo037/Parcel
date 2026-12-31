@@ -548,6 +548,7 @@
   "about.web": "웹사이트는 서버와 함께 새 버전을 받아요",
   "about.manual": "이 기기에서는 Parcel을 설치한 곳에서 새 버전을 받아요",
   "about.whats_new": "{version}의 새로운 기능",
+  "about.missed": "놓친 업데이트",
   "about.more": "더보기",
   "about.source": "소스 코드",
   "about.source_text": "Parcel은 오픈 소스예요",

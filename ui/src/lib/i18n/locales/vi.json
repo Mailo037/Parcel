@@ -548,6 +548,7 @@
   "about.web": "Trang web nhận phiên bản mới cùng với máy chủ của nó",
   "about.manual": "Trên thiết bị này, Parcel nhận phiên bản mới từ nơi bạn đã cài đặt",
   "about.whats_new": "Có gì mới trong {version}",
+  "about.missed": "Những gì bạn đã bỏ lỡ",
   "about.more": "Khác",
   "about.source": "Mã nguồn",
   "about.source_text": "Parcel là phần mềm nguồn mở",

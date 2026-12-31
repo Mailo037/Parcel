@@ -567,6 +567,7 @@
   "about.web": "Nettstedet får nye versjoner sammen med serveren sin",
   "about.manual": "På denne enheten får Parcel nye versjoner der du installerte den",
   "about.whats_new": "Nytt i {version}",
+  "about.missed": "Dette gikk du glipp av",
   "about.more": "Mer",
   "about.source": "Kildekode",
   "about.source_text": "Parcel har åpen kildekode",

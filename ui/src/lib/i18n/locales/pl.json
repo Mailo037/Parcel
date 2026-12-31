@@ -605,6 +605,7 @@
   "about.web": "Strona internetowa dostaje nowe wersje razem ze swoim serwerem",
   "about.manual": "Na tym urządzeniu Parcel dostaje nowe wersje tam, skąd go zainstalowano",
   "about.whats_new": "Nowości w {version}",
+  "about.missed": "Co Cię ominęło",
   "about.more": "Więcej",
   "about.source": "Kod źródłowy",
   "about.source_text": "Parcel ma otwarty kod źródłowy",

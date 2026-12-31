@@ -586,6 +586,7 @@
   "about.web": "האתר מקבל גרסאות חדשות יחד עם השרת שלו",
   "about.manual": "במכשיר הזה Parcel מקבל גרסאות חדשות מהמקום שבו התקנתם אותו",
   "about.whats_new": "מה חדש ב-{version}",
+  "about.missed": "מה פספסת",
   "about.more": "עוד",
   "about.source": "קוד מקור",
   "about.source_text": "Parcel הוא קוד פתוח",

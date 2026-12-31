@@ -25,6 +25,45 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+/* The versions skipped on the way to the newest, folded away below its notes. */
+.missed {
+  inline-size: 100%;
+  margin-block-start: var(--s2);
+  padding: var(--s3) var(--s4);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  background: var(--soft);
+  border-radius: var(--radius);
+  text-align: start;
+  color: var(--ink);
+}
+.missed:hover {
+  background: var(--raise);
+}
+.missed span {
+  flex: 1;
+  display: grid;
+}
+.missed small {
+  color: var(--ink2);
+}
+.missed .ic {
+  flex: none;
+  transition: rotate var(--glide);
+}
+.missed[aria-expanded="true"] .ic {
+  rotate: 180deg;
+}
+.missedlist {
+  display: grid;
+  gap: var(--s1);
+}
+.missedlist h4 {
+  margin-block-start: var(--s3);
+  font-weight: 600;
+  color: var(--ink2);
+}
 /* How much of a new version has arrived. */
 .setrow .bar {
   flex: 0 1 160px;
@@ -41,6 +80,7 @@
   transition: inline-size var(--glide);
 }
 @media (prefers-reduced-motion: reduce) {
+  .missed .ic,
   .setrow .bar i {
     transition: none;
   }

@@ -643,6 +643,7 @@
   "about.web": "يحصل الموقع على الإصدارات الجديدة مع خادمه",
   "about.manual": "على هذا الجهاز، يحصل Parcel على الإصدارات الجديدة من حيث ثبّتّه",
   "about.whats_new": "الجديد في {version}",
+  "about.missed": "ما فاتك",
   "about.more": "المزيد",
   "about.source": "الشيفرة المصدرية",
   "about.source_text": "Parcel مفتوح المصدر",

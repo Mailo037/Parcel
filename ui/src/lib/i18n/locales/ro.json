@@ -586,6 +586,7 @@
   "about.web": "Site-ul primește versiunile noi odată cu serverul său",
   "about.manual": "Pe acest dispozitiv, Parcel primește versiunile noi de acolo de unde l-ai instalat",
   "about.whats_new": "Noutăți în {version}",
+  "about.missed": "Ce ai ratat",
   "about.more": "Mai multe",
   "about.source": "Cod sursă",
   "about.source_text": "Parcel este open source",

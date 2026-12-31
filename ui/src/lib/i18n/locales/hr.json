@@ -586,6 +586,7 @@
   "about.web": "Web-stranica dobiva nove verzije zajedno sa svojim poslužiteljem",
   "about.manual": "Na ovom uređaju Parcel dobiva nove verzije ondje gdje ste ga instalirali",
   "about.whats_new": "Novo u verziji {version}",
+  "about.missed": "Što ste propustili",
   "about.more": "Više",
   "about.source": "Izvorni kôd",
   "about.source_text": "Parcel je otvorenog koda",

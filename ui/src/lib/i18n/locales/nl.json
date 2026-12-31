@@ -567,6 +567,7 @@
   "about.web": "De website krijgt nieuwe versies samen met zijn server",
   "about.manual": "Op dit apparaat krijgt Parcel nieuwe versies via de plek waar je het hebt geïnstalleerd",
   "about.whats_new": "Nieuw in {version}",
+  "about.missed": "Wat je hebt gemist",
   "about.more": "Meer",
   "about.source": "Broncode",
   "about.source_text": "Parcel is open source",

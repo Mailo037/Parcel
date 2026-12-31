@@ -567,6 +567,7 @@
   "about.web": "وب‌سایت نسخه‌های جدید را همراه با سرورش می‌گیرد",
   "about.manual": "روی این دستگاه، Parcel نسخه‌های جدید را از همان جایی می‌گیرد که آن را نصب کرده‌اید",
   "about.whats_new": "تازه‌های {version}",
+  "about.missed": "آنچه از دست دادید",
   "about.more": "بیشتر",
   "about.source": "کد منبع",
   "about.source_text": "Parcel متن‌باز است",

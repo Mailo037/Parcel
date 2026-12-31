@@ -548,6 +548,7 @@
   "about.web": "網站會隨其伺服器一起取得新版本",
   "about.manual": "在此裝置上，Parcel 會從你安裝它的地方取得新版本",
   "about.whats_new": "{version} 新功能",
+  "about.missed": "你錯過的內容",
   "about.more": "更多",
   "about.source": "原始碼",
   "about.source_text": "Parcel 是開放原始碼軟體",

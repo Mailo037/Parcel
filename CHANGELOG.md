@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- After a few versions were skipped, "About Parcel" shows what each of them brought, not only the newest. This works from the next version on.
+- After a few versions were skipped, "About Parcel" folds them away under "What you missed", below the notes of the newest, and each tells what it brought. This works from the next version on.
 - A release carries only the installer of its own version. 0.2.0 had those of 0.1.0 and 0.1.1 beside it for a few minutes, and Parcel for Windows could have fetched the old one.
 
 ## 0.2.0 - 2026-12-31

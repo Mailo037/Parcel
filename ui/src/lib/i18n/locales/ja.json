@@ -548,6 +548,7 @@
   "about.web": "ウェブサイトはサーバーと一緒に新しいバージョンになります",
   "about.manual": "このデバイスでは、Parcelをインストールした場所から新しいバージョンを入手します",
   "about.whats_new": "{version} の新機能",
+  "about.missed": "見逃した更新",
   "about.more": "その他",
   "about.source": "ソースコード",
   "about.source_text": "Parcelはオープンソースです",

@@ -586,6 +586,7 @@
   "about.web": "El lloc web rep les versions noves juntament amb el seu servidor",
   "about.manual": "En aquest dispositiu, Parcel rep les versions noves d’allà on l’has instal·lat",
   "about.whats_new": "Novetats de la {version}",
+  "about.missed": "El que t'has perdut",
   "about.more": "Més",
   "about.source": "Codi font",
   "about.source_text": "Parcel és de codi obert",

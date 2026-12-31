@@ -567,6 +567,7 @@
   "about.web": "वेबसाइट को नए वर्शन उसके सर्वर के साथ मिलते हैं",
   "about.manual": "इस डिवाइस पर Parcel को नए वर्शन वहीं से मिलते हैं जहां से आपने उसे इंस्टॉल किया",
   "about.whats_new": "{version} में नया",
+  "about.missed": "जो आपसे छूट गया",
   "about.more": "ज़्यादा",
   "about.source": "सोर्स कोड",
   "about.source_text": "Parcel ओपन सोर्स है",

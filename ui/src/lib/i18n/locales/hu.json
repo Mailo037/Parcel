@@ -567,6 +567,7 @@
   "about.web": "A weboldal a szerverével együtt kapja az új verziókat",
   "about.manual": "Ezen az eszközön a Parcel ott kapja az új verziókat, ahonnan telepítetted",
   "about.whats_new": "Újdonságok a(z) {version} verzióban",
+  "about.missed": "Amiről lemaradtál",
   "about.more": "Továbbiak",
   "about.source": "Forráskód",
   "about.source_text": "A Parcel nyílt forráskódú",

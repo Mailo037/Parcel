@@ -3,12 +3,16 @@
   import { dayDistance, fileSize, shortDate, t, time } from "$lib/i18n";
   import { errorText } from "$lib/state/notices.svelte";
   import Button from "$lib/ui/Button.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
   import Link from "$lib/ui/Link.svelte";
   import SettingRow from "$lib/ui/SettingRow.svelte";
   import SettingsPart from "$lib/ui/SettingsPart.svelte";
   import Toggle from "$lib/ui/Toggle.svelte";
   import { updates } from "./updates.svelte";
   import { SOURCE, notes } from "./words";
+
+  /** The versions that were skipped on the way to the newest are folded away until somebody asks for them. */
+  let missed = $state(false);
 
   /** Errors that tell the person something. Any other is a plain "that did not work". */
   const TOLD = new Set(["offline", "timeout", "rate_limited", "download_damaged", "storage"]);
@@ -82,14 +86,28 @@
     {/if}
   </SettingsPart>
 
-  <!-- Every version since the one that runs, so that whoever skipped some misses nothing. -->
-  {#each now.newer ? [now.newer, ...now.newer.earlier] : [] as release (release.version)}
-    {#if release.notes}
-      <SettingsPart name={t("about.whats_new", { version: release.version })}>
-        <p class="aboutnote">{notes(release.notes)}</p>
-      </SettingsPart>
-    {/if}
-  {/each}
+  {#if now.newer && (now.newer.notes || now.newer.earlier.length > 0)}
+    <SettingsPart name={t("about.whats_new", { version: now.newer.version })}>
+      {#if now.newer.notes}<p class="aboutnote">{notes(now.newer.notes)}</p>{/if}
+      {#if now.newer.earlier.length > 0}
+        <button type="button" class="missed" aria-expanded={missed} onclick={() => (missed = !missed)}>
+          <span>
+            <b>{t("about.missed")}</b>
+            <small>{now.newer.earlier.map((release) => release.version).join(", ")}</small>
+          </span>
+          <Icon name="down" />
+        </button>
+        <div class="unf" data-open={missed} inert={!missed}>
+          <div class="missedlist">
+            {#each now.newer.earlier as release (release.version)}
+              <h4>{t("about.whats_new", { version: release.version })}</h4>
+              <p class="aboutnote">{notes(release.notes)}</p>
+            {/each}
+          </div>
+        </div>
+      {/if}
+    </SettingsPart>
+  {/if}
 {/if}
 
 <SettingsPart name={t("about.more")}>

@@ -605,6 +605,7 @@
   "about.web": "Web dostává nové verze spolu se svým serverem",
   "about.manual": "Na tomto zařízení dostává Parcel nové verze tam, odkud jste ho nainstalovali",
   "about.whats_new": "Novinky ve verzi {version}",
+  "about.missed": "Co jste zmeškali",
   "about.more": "Více",
   "about.source": "Zdrojový kód",
   "about.source_text": "Parcel je open source",

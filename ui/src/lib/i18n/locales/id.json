@@ -548,6 +548,7 @@
   "about.web": "Situs web mendapat versi baru bersama servernya",
   "about.manual": "Di perangkat ini, Parcel mendapat versi baru dari tempat Anda memasangnya",
   "about.whats_new": "Baru di {version}",
+  "about.missed": "Yang terlewat",
   "about.more": "Lainnya",
   "about.source": "Kode sumber",
   "about.source_text": "Parcel adalah open source",

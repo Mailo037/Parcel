@@ -548,6 +548,7 @@
   "about.web": "เว็บไซต์จะได้เวอร์ชันใหม่พร้อมกับเซิร์ฟเวอร์",
   "about.manual": "บนอุปกรณ์นี้ Parcel จะได้เวอร์ชันใหม่จากที่ที่คุณติดตั้ง",
   "about.whats_new": "มีอะไรใหม่ใน {version}",
+  "about.missed": "สิ่งที่คุณพลาดไป",
   "about.more": "เพิ่มเติม",
   "about.source": "ซอร์สโค้ด",
   "about.source_text": "Parcel เป็นโอเพนซอร์ส",

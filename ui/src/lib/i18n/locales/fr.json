@@ -586,6 +586,7 @@
   "about.web": "Le site web reçoit les nouvelles versions avec son serveur",
   "about.manual": "Sur cet appareil, Parcel reçoit les nouvelles versions là où vous l’avez installé",
   "about.whats_new": "Nouveautés de la {version}",
+  "about.missed": "Ce que vous avez manqué",
   "about.more": "Plus",
   "about.source": "Code source",
   "about.source_text": "Parcel est open source",
