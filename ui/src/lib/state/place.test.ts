@@ -30,3 +30,21 @@ it("knows which way the last step went", () => {
   place.go("bin");
   expect(place.way).toBe(-1);
 });
+
+it("knows when nobody saw what was there before", () => {
+  place.go("starred");
+  expect(place.unseen).toBe(false);
+  place.page = "boxes";
+  place.go("inbox");
+  expect(place.unseen).toBe(true);
+  place.only("work");
+  expect(place.unseen).toBe(false);
+  // Tapping a mailbox on another page opens its inbox.
+  place.page = "boxes";
+  place.only("home");
+  place.go("inbox");
+  expect(place.unseen).toBe(true);
+  // The same place again changes nothing.
+  place.go("inbox");
+  expect(place.unseen).toBe(true);
+});

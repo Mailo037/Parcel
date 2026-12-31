@@ -1,4 +1,6 @@
+import { tick, untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
+import { direction } from "$lib/i18n";
 
 /** The four edges of a mark, inside of the box that it belongs to. */
 export interface Edges {
@@ -47,6 +49,10 @@ export const marked =
       const now = on?.offsetWidth ? edges(on, box) : undefined;
       if (now && last && (Object.keys(now) as (keyof Edges)[]).every((edge) => now[edge] === last![edge])) return;
       if (now) {
+        // Where the row of things starts and ends. It can be longer than its box.
+        const ends = [box.children[1], box.lastElementChild].map((child) => edges(child as HTMLElement, box));
+        mark.style.setProperty("--from", `${Math.min(...ends.map((end) => end.left))}px`);
+        mark.style.setProperty("--end", `${Math.max(...ends.map((end) => end.right))}px`);
         // From nowhere there is no way to show.
         mark.dataset.still = String(!glides || !last);
         puts(mark, now);
@@ -68,9 +74,13 @@ export const marked =
     more.observe(box, { childList: true });
     size.observe(box);
     watch();
+    let side = untrack(direction);
     $effect(() => {
       on();
-      look(true);
+      if (side === direction()) return look(true);
+      side = direction();
+      // Another language can turn the whole row around, and no size changes with that.
+      void tick().then(() => look(false));
     });
     return () => {
       size.disconnect();

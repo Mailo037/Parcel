@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { folders, main, pages } from "$features";
-  import { t } from "$lib/i18n";
+  import { direction, t } from "$lib/i18n";
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import { drags, FLICK, give } from "$lib/ui/drag";
@@ -109,6 +110,14 @@
     void place.folder;
     void place.page;
     slide();
+  });
+  // Another language can turn the bar around, and no size changes with that.
+  $effect(() => {
+    void direction();
+    void tick().then(() => {
+      dock?.removeAttribute("data-lit");
+      if (dock) slide();
+    });
   });
 </script>
 

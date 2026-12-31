@@ -96,7 +96,7 @@
   data-away={x !== 0}
   data-gone={busy}
   data-leaving={leaves}
-  in:unfolds={{ on: arrives }}
+  in:unfolds|global={{ on: arrives }}
   {@attach drag}
 >
   {#if used && action}

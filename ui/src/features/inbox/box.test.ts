@@ -275,6 +275,63 @@ it("brings a mail back that the engine did not want to move", async () => {
   expect(box.leaving.size).toBe(0);
 });
 
+it("goes on to the next mail at once, however quickly one after the other leaves", async () => {
+  expect(box.selected).toBe(700);
+  const first = box.move(box.mail!, "archive", "Archived");
+  expect([box.selected, box.pointed]).toEqual([699, 699]);
+  await vi.waitFor(() => expect(box.mail?.id).toBe(699));
+  expect(box.leaving.has(700)).toBe(true);
+  const second = box.move(box.mail!, "archive", "Archived");
+  expect([box.selected, box.pointed]).toEqual([698, 698]);
+  await Promise.all([first, second]);
+  expect(moves.map((move) => move.ids)).toEqual([[700], [699]]);
+  expect(ids()[0]).toBe(698);
+
+  // At the end of the list it goes up, over the ones that are leaving already.
+  const [upper, lower, last] = box.rows.slice(-3);
+  await box.show(lower!, false);
+  const both = [box.move(last!, "archive", "Archived"), box.move(lower!, "archive", "Archived")];
+  expect(box.selected).toBe(upper!.id);
+  await Promise.all(both);
+});
+
+it("does not take a mail out of the list it just came to", async () => {
+  const work = box.move(box.rows[0]!, "archive", "Archived");
+  place.go("archive");
+  await box.load();
+  expect(ids()).toEqual([700]);
+  expect(box.leaving.size).toBe(0);
+  await work;
+  expect(ids()).toEqual([700]);
+});
+
+it("opens a mail again that did not leave", async () => {
+  await box.show(box.rows[1]!, false);
+  answers["mail.move"] = vi.fn(answers["mail.move"]!).mockImplementationOnce(() => {
+    throw new CallError({ code: "offline" });
+  });
+  const work = box.move(box.rows[1]!, "archive", "Archived");
+  expect(box.selected).toBe(698);
+  await expect(work).rejects.toThrow();
+  await vi.waitFor(() => expect(box.mail?.id).toBe(699));
+});
+
+it("shows the last place also when mail changes while two of them load", async () => {
+  vi.useFakeTimers();
+  const slow = () => (wait = new Promise((done) => setTimeout(done, 300)));
+  slow();
+  place.go("starred");
+  void box.load();
+  void box.reload();
+  await vi.advanceTimersByTimeAsync(200);
+  slow();
+  place.go("inbox");
+  void box.load();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(box.ready).toBe(true);
+  expect(ids()[0]).toBe(700);
+});
+
 it("asks before it deletes, but not when a pull can be undone", async () => {
   box.remove(box.rows.slice(0, 3));
   expect(notices.question?.title).toBe("Delete 3 mails?");

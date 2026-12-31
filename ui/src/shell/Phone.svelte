@@ -37,7 +37,7 @@
     <header class="phd">
       <div class="pbar">
         <button class="ptitle" aria-expanded={choosing} aria-label={t("nav.choose_folder")} onclick={() => (choosing = true)}>
-          <h1><Turn id={place.folder} way={() => ({ x: place.way })}>{t(current.name)}<Icon name="down" /></Turn></h1>
+          <h1><Turn id={place.folder} way={() => (place.unseen ? null : { x: place.way })}>{t(current.name)}<Icon name="down" /></Turn></h1>
           {#if !none}<span>{account ? t("list.mailbox_status", { mailbox: account.name, status }) : status}</span>{/if}
         </button>
         {#if !none}{#each heads as Head, index (index)}<Head />{/each}{/if}

@@ -47,8 +47,10 @@ it("glides to what is on, and is there at once when only the layout changes", ()
     return start + buttons.indexOf(this) * wide;
   });
   const steps: string[] = [];
+  const ends: Record<string, string | null> = {};
   vi.spyOn(mark!.style, "setProperty").mockImplementation(function (this: CSSStyleDeclaration, name, value) {
     if (name === "--ml") steps.push(`${mark!.dataset.still === "true" ? "at once" : "glides"} ${value}`);
+    if (name === "--from" || name === "--end") ends[name] = value;
   });
 
   let on = $state(0);
@@ -60,6 +62,8 @@ it("glides to what is on, and is there at once when only the layout changes", ()
   flushSync();
   expect(steps).toEqual(["at once 0px"]);
   expect(mark!.dataset.show).toBe("true");
+  // It never swings over the ends of the row.
+  expect(ends).toEqual({ "--from": "0px", "--end": "100px" });
 
   buttons[0]!.dataset.on = "false";
   buttons[1]!.dataset.on = "true";

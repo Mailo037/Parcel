@@ -846,6 +846,7 @@ button.file:hover {
 .swipe {
   position: relative;
   overflow: hidden;
+  clip-path: inset(0);
   border-radius: var(--radius);
   touch-action: pan-y;
 }
@@ -1051,6 +1052,12 @@ button.file:hover {
 [data-layout="phone"] :is(.pop, .conn, .langs) {
   box-shadow: 0 64px 0 var(--skin, var(--panel)); /* allowed: no shadow, a piece more of the sheet */
 }
+/* These can be as high as the screen, and there is nothing to swing into. */
+[data-layout="phone"] :is(.conn, .langs)[data-open="true"] {
+  transition:
+    transform var(--glide),
+    visibility 0s;
+}
 [data-layout="phone"][data-theme="dark"] .pop {
   --skin: var(--raise);
 }
@@ -1079,6 +1086,9 @@ button.file:hover {
   transition:
     opacity var(--slow) var(--ease),
     visibility 0s var(--slow);
+}
+[data-layout="phone"] .catch[data-open="true"] {
+  transition-delay: 0s;
 }
 [data-layout="phone"] .ib {
   width: 44px;
@@ -1291,17 +1301,39 @@ mark {
     transition-duration: 90ms !important;
     transition-delay: 0s !important;
   }
-  /* What opens has to be visible at once, or the keyboard cannot move into it. */
+  /* What opens has to be visible at once, or the keyboard cannot move into it. It fades in where it stays. */
   [data-open="true"] {
-    transition-property: opacity, transform, grid-template-rows !important;
+    transition-property: opacity, grid-template-rows !important;
+  }
+  [data-open="false"] {
+    transition-property: opacity, visibility, grid-template-rows !important;
+  }
+  [data-layout="phone"] :is(.sheet, .pop, .pg)[data-open="false"] {
+    opacity: 0;
+  }
+  .plist {
+    transform: none !important;
+  }
+  .plist > .phd > *,
+  .plist > .sheetbox > .scroll {
+    translate: none !important;
+  }
+  .spot,
+  .pon {
+    transition-property: opacity, background !important;
+  }
+  [data-leaving="true"] {
+    transform: none !important;
+    transition-property: opacity !important;
+  }
+  .side,
+  .tic {
+    transition-property: none !important;
   }
   .swap .ic,
   [data-show],
   [data-out] {
     filter: none !important;
-  }
-  .step {
-    animation: none !important;
   }
   .spin {
     animation-duration: 3s;

@@ -33,14 +33,15 @@
         : t("list.in_mailbox", { folder: t(current.name), mailbox: account.name }),
   );
   const groups = $derived(grouped(box.rows));
-  let list: HTMLElement | undefined = $state();
+  let lists: HTMLElement;
   /** The folders stand below each other in the sidebar, so their lists do too. */
   const way = () => ({ y: box.turn.way || 0.5 });
 
   // A shortcut chose a row. It comes into view and gets the keyboard.
   $effect(() => {
-    if (box.pointed === null || !list) return;
-    const hit = list.querySelector<HTMLElement>(`[data-mail="${box.pointed}"] .hit`);
+    if (box.pointed === null) return;
+    // The list of another place can still be on its way out.
+    const hit = lists.querySelector<HTMLElement>(`.rows:not([inert]) [data-mail="${box.pointed}"] .hit`);
     hit?.focus({ preventScroll: true });
     hit?.parentElement?.scrollIntoView({ block: "nearest" });
     box.pointed = null;
@@ -51,7 +52,7 @@
     await box.show(row);
     if (event.detail > 0 || box.selected !== row.id) return;
     await tick();
-    document.querySelector<HTMLElement>(".read .letter")?.focus({ preventScroll: true });
+    document.querySelector<HTMLElement>(".read .letter:not([inert])")?.focus({ preventScroll: true });
   }
 </script>
 
@@ -77,11 +78,10 @@
     </IconButton>
   </div>
   <MailboxNote />
-  <div class="turns">
+  <div class="turns" bind:this={lists}>
     {#key box.turn}
       <div
         class="scroll rows"
-        bind:this={list}
         data-out={!box.ready}
         out:leaves={{ way }}
         {@attach comes(way, { parts: ".spot, section > *, .empty" })}
@@ -91,12 +91,17 @@
         <span class="spot" aria-hidden="true"></span>
         {#each groups as group (group.label)}
           <section>
-            <h2>{group.label}</h2>
+            <h2
+              in:unfolds={{ on: group.rows.every((row) => box.arrived.has(row.id)) }}
+              data-leaving={group.rows.every((row) => box.leaving.has(row.id))}
+            >
+              {group.label}
+            </h2>
             {#each group.rows as row (row.id)}
               {const mailbox = $derived(mailboxes.get(row.account))}
               <article
                 class="row"
-                in:unfolds={{ on: box.arrived.has(row.id) }}
+                in:unfolds|global={{ on: box.arrived.has(row.id) }}
                 data-on={row.id === box.selected}
                 data-un={row.unread}
                 data-leaving={box.leaving.has(row.id)}

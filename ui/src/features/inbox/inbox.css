@@ -29,6 +29,10 @@
   opacity: 0;
   transition: opacity 130ms var(--ease) 160ms;
 }
+/* The list of another folder, which nobody has seen yet. */
+.prows[data-out="unseen"] {
+  visibility: hidden;
+}
 .read[data-out="true"] > * {
   opacity: 0;
   transition-delay: 160ms;
@@ -80,6 +84,19 @@
 }
 .row[data-on="true"]:hover {
   background: none;
+}
+/* The name of a day goes with its last mail. */
+:is(.rows, .prows) h2[data-leaving="true"] {
+  interpolate-size: allow-keywords;
+  height: 0;
+  padding-block: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    height var(--glide),
+    padding var(--glide),
+    opacity 120ms var(--ease);
+  transition-duration: 320ms, 320ms, 120ms;
 }
 /* The row goes to the side, and the ones below it move up over it, a little too far and back. `box.svelte.ts` knows the time. */
 .row[data-leaving="true"] {

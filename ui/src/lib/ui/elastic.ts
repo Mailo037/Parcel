@@ -99,24 +99,34 @@ export const comes =
     }
   };
 
-/** What was there goes to the other side, quickly, so that nobody has to read two things at once. */
-export function leaves(el: HTMLElement, { way, far = 40 }: { way: () => Way; far?: number }) {
-  const [x, y] = place(el, way(), far).split(" ").map(parseFloat) as [number, number];
+const opacity = (el: Element) => parseFloat(getComputedStyle(el).opacity || "1");
+
+/** What was there goes to the other side, quickly, so that nobody has to read two things at once. No way at all: it is gone at once. */
+export function leaves(el: HTMLElement, { way, far = 40 }: { way: () => Way | null; far?: number }) {
+  const to = way();
+  const [x, y] = place(el, to ?? {}, far)
+    .split(" ")
+    .map(parseFloat) as [number, number];
   const moves = !still();
+  // A slow answer has let it fade already. It must not come back for its way out.
+  const seen = opacity(el) * opacity(el.parentElement!);
   return {
-    duration: drawn ? GONE : 0,
+    duration: drawn && to ? GONE : 0,
     easing: (part: number) => part * (2 - part),
-    css: (part: number) => `opacity: ${part};${moves ? ` translate: ${-x * (1 - part)}px ${-y * (1 - part)}px` : ""}`,
+    css: (part: number) => `opacity: ${part * seen};${moves ? ` translate: ${-x * (1 - part)}px ${-y * (1 - part)}px` : ""}`,
   };
 }
 
 /** The same for a single thing, such as a title. */
-export function arrives(el: HTMLElement, { way, far = 24 }: { way: () => Way; far?: number }) {
-  const [x, y] = place(el, way(), far).split(" ").map(parseFloat) as [number, number];
+export function arrives(el: HTMLElement, { way, far = 24 }: { way: () => Way | null; far?: number }) {
+  const from = way();
+  const [x, y] = place(el, from ?? {}, far)
+    .split(" ")
+    .map(parseFloat) as [number, number];
   const calm = still();
   const duration = calm ? FADE : lasts("spring");
   return {
-    duration: drawn ? duration : 0,
+    duration: drawn && from ? duration : 0,
     easing: calm ? undefined : ease("spring"),
     css: (_: number, rest: number) =>
       calm ? `opacity: ${1 - rest}` : `opacity: ${Math.min(1, 1.6 * (1 - rest))}; translate: ${x * rest}px ${y * rest}px`,
@@ -131,6 +141,8 @@ export function unfolds(el: HTMLElement, { on }: { on: boolean }) {
   return {
     duration: calm ? FADE : lasts("spring"),
     easing: calm ? undefined : ease("spring"),
-    css: (part: number, rest: number) => `opacity: ${Math.min(1, part)};${calm ? "" : ` margin-block-end: ${-height * rest}px`}`,
+    // Only as much of it can be seen as the row below leaves free.
+    css: (part: number, rest: number) =>
+      `opacity: ${Math.min(1, part)};${calm ? "" : ` margin-block-end: ${-height * rest}px; clip-path: inset(0 0 ${Math.max(0, rest) * 100}%)`}`,
   };
 }

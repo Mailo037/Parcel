@@ -3,8 +3,11 @@
   import Icon from "./Icon.svelte";
   import Spinner from "./Spinner.svelte";
 
-  /** Stands right before a list with the class `scroll`. The list is pulled down at its start, and `act` looks for something new. */
-  let { busy, act }: { busy: boolean; act: () => unknown } = $props();
+  /**
+   * Stands right before a list with the class `scroll`. The list is pulled down at its start, and `act` looks for
+   * something new. `far` tells the list how many pixels lower it has to hang now.
+   */
+  let { busy, act, far = $bindable(0) }: { busy: boolean; act: () => unknown; far?: number } = $props();
 
   /** So far the list has to come, never further than `MOST`, and here it waits while something is on its way. */
   const FAR = 64;
@@ -14,8 +17,11 @@
   let el: HTMLElement;
   let way = $state(0);
   let moving = $state(false);
-  const far = $derived(moving ? give(way, MOST) : busy ? REST : 0);
-  const armed = $derived(busy || far >= FAR);
+  const down = $derived(moving ? give(way, MOST) : busy ? REST : 0);
+  $effect(() => {
+    far = down;
+  });
+  const armed = $derived(busy || down >= FAR);
 
   $effect(() => {
     const box = el.parentElement!;
@@ -35,14 +41,8 @@
       },
     })(box) as () => void;
   });
-  $effect(() => {
-    // The list of another place can still be on its way out.
-    const { style } = el.parentElement!.querySelector<HTMLElement>(":scope > .scroll:not([inert])")!;
-    if (far > 0) style.setProperty("transform", `translateY(${far}px)`);
-    else style.removeProperty("transform");
-  });
 </script>
 
-<div class="fresh" bind:this={el} data-moving={moving} data-on={armed} style:--far={far / FAR} aria-hidden="true">
+<div class="fresh" bind:this={el} data-moving={moving} data-on={armed} style:--far={down / FAR} aria-hidden="true">
   {#if busy}<Spinner />{:else}<Icon name="refresh" />{/if}
 </div>

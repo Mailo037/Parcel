@@ -348,16 +348,28 @@ it("looks for something new when the list comes down far enough", () => {
   const list = box.querySelector<HTMLElement>(".scroll")!;
   const item = box.querySelector("button")!;
   const act = vi.fn();
-  const app = mount(PullRefresh, { target: box, anchor: list, props: { busy: false, act } });
+  let far = 0;
+  const props = {
+    busy: false,
+    act,
+    get far() {
+      return far;
+    },
+    set far(now) {
+      far = now;
+    },
+  };
+  const app = mount(PullRefresh, { target: box, anchor: list, props });
   end.push(() => void unmount(app));
   flushSync();
   const sign = box.querySelector<HTMLElement>(".fresh")!;
 
   pull(item, 0, 60);
-  expect(list.style.transform).toMatch(/^translateY\(3\d/);
+  expect(far).toBeGreaterThan(30);
+  expect(far).toBeLessThan(40);
   expect(sign.dataset.on).toBe("false");
   letGo(item, 0, 60);
-  expect(list.style.transform).toBe("");
+  expect(far).toBe(0);
   expect(act).not.toHaveBeenCalled();
 
   pull(item, 0, 180);

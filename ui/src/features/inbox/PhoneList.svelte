@@ -6,7 +6,7 @@
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import { prefs } from "$lib/state/prefs.svelte";
-  import { comes, leaves } from "$lib/ui/elastic";
+  import { comes, leaves, unfolds } from "$lib/ui/elastic";
   import Icon from "$lib/ui/Icon.svelte";
   import Initials from "$lib/ui/Initials.svelte";
   import PullRefresh from "$lib/ui/PullRefresh.svelte";
@@ -22,22 +22,29 @@
   const current = $derived(folder(place.folder));
   const groups = $derived(grouped(box.rows));
   /** The folders stand beside each other in the tab bar, so their lists do too. */
+  let far = $state(0);
   const way = () => (box.turn.way === 0 ? { y: 0.5 } : { x: box.turn.way });
 </script>
 
-<PullRefresh busy={box.refreshing} act={() => box.refresh()} />
+<PullRefresh busy={box.refreshing} act={() => box.refresh()} bind:far />
 {#key box.turn}
   <div
     class="scroll prows"
-    data-out={!box.ready}
-    out:leaves={{ way }}
+    style:transform={far > 0 ? `translateY(${far}px)` : null}
+    data-out={box.ready ? undefined : place.unseen ? "unseen" : true}
+    out:leaves={{ way: () => (place.unseen ? null : way()) }}
     {@attach comes(way, { parts: "section > *, .empty" })}
     {@attach fadeEdges}
   >
     <MailboxNote />
     {#each groups as group (group.label)}
       <section>
-        <h2>{group.label}</h2>
+        <h2
+          in:unfolds={{ on: group.rows.every((row) => box.arrived.has(row.id)) }}
+          data-leaving={group.rows.every((row) => box.leaving.has(row.id))}
+        >
+          {group.label}
+        </h2>
         {#each group.rows as row (row.id)}
           {const mailbox = $derived(mailboxes.get(row.account))}
           {const picked = $derived(box.picks.has(row.id))}

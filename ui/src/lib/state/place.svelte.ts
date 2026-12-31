@@ -5,6 +5,8 @@ class Place {
   #page = $state("mail");
   /** Which way the last step went: 1 further down or to the right, -1 back, 0 when there is no order. New things come from there. */
   way: -1 | 0 | 1 = 0;
+  /** The folder or the mailbox changed behind another page. What was there before must not show up any more. */
+  unseen = $state(false);
   /** The order in which folders, pages and mailboxes stand on the screen. */
   order: { folders: () => string[]; pages: () => string[]; accounts: () => string[] } = {
     folders: () => [],
@@ -17,8 +19,9 @@ class Place {
     return this.#folder;
   }
   set folder(id: string) {
-    // Behind another page nobody sees the folders change.
-    if (this.#page === "mail") this.#turn(this.order.folders(), this.#folder, id);
+    if (id === this.#folder) return;
+    this.unseen = this.#page !== "mail";
+    if (!this.unseen) this.#turn(this.order.folders(), this.#folder, id);
     this.#folder = id;
   }
 
@@ -27,6 +30,8 @@ class Place {
     return this.#account;
   }
   set account(id: string | null) {
+    if (id === this.#account) return;
+    this.unseen = this.#page !== "mail";
     this.#turn(["", ...this.order.accounts()], this.#account ?? "", id ?? "");
     this.#account = id;
   }

@@ -39,7 +39,9 @@
     --fb var(--fast);
 }
 .conn .grow > div {
-  display: flow-root;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   padding-inline: var(--s6);
 }
 .conn .acts {
@@ -68,17 +70,11 @@
   }
 }
 .step {
+  grid-area: 1 / 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
   padding-block: var(--s2);
-  animation: arrive var(--spring);
-}
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateX(calc(48px * var(--dir)));
-  }
 }
 .step p {
   color: var(--ink2);

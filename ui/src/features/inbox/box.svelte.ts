@@ -94,6 +94,7 @@ export class Box {
       this.next = page.next;
       this.failed = false;
       this.arrived = new Set();
+      this.leaving = new Set();
       this.turn = { way };
       if (!screen.phone) {
         const first = this.rows.find((row) => row.id === this.selected) ?? this.rows[0];
@@ -146,8 +147,8 @@ export class Box {
   async #catchUp(): Promise<void> {
     while (this.#stale) {
       this.#stale = false;
-      await this.#loading;
-      await this.#growing;
+      // The person can go on to other places meanwhile. Only the last one counts.
+      for (let loading; loading !== this.#loading; await this.#growing) await (loading = this.#loading);
       await this.#renew();
     }
   }
@@ -311,11 +312,7 @@ export class Box {
     this.#patch(ids, change);
     try {
       if (goes) {
-        await this.#fold(
-          new Set(ids),
-          () => markMail(ids, change),
-          () => this.#keyed,
-        );
+        await this.#fold(new Set(ids), () => markMail(ids, change), this.#keyed);
         notices.say(t("mail.star_removed"), () => void this.mark(mails, { starred: true }).then(() => this.reload()));
       } else await markMail(ids, change);
       void mailboxes.recount().catch(() => {});
@@ -392,34 +389,48 @@ export class Box {
     else await this.move(mail, "bin", t("mail.moved_to_bin")).catch((error: unknown) => notices.fail(error));
   }
 
-  /** Folds rows away while `act` runs, and brings them back when it fails. Answers which row is next to them. */
-  async #fold(
-    ids: ReadonlySet<number>,
-    act: () => Promise<unknown>,
-    aimed: () => MailRow | null = () => this.aimed,
-  ): Promise<MailRow | undefined> {
+  /** The row next to those that go, without the ones that are on their way already. */
+  #nextTo(ids: ReadonlySet<number>): MailRow | undefined {
+    const stays = ({ id }: MailRow) => !ids.has(id) && !this.leaving.has(id);
     const at = this.rows.findIndex((row) => ids.has(row.id));
-    const next = this.rows.slice(at + 1).find((row) => !ids.has(row.id)) ?? this.rows[at - 1];
+    return this.rows.slice(at + 1).find(stays) ?? this.rows.slice(0, Math.max(0, at)).findLast(stays);
+  }
+
+  /** Folds rows away while `act` runs, and brings them back when it fails. */
+  async #fold(ids: ReadonlySet<number>, act: () => Promise<unknown>, aimed: MailRow | null): Promise<void> {
+    // The keyboard goes on at once. Somebody quick already means the next row.
+    const next = this.#nextTo(ids);
+    if (next && ids.has(aimed?.id ?? 0)) this.pointed = next.id;
     this.leaving = new Set([...this.leaving, ...ids]);
+    const { turn } = this;
     try {
       await Promise.all([act(), new Promise((done) => setTimeout(done, LEAVE))]);
-      if (next && ids.has(aimed()?.id ?? 0)) this.pointed = next.id;
       for (const id of ids) this.#read.delete(id);
-      this.rows = this.rows.filter((row) => !ids.has(row.id));
+      // The person can be where the mail went by now. There it stays.
+      if (turn === this.turn) this.rows = this.rows.filter((row) => !ids.has(row.id));
     } finally {
       this.leaving = new Set([...this.leaving].filter((id) => !ids.has(id)));
       this.picks = new Set([...this.picks].filter((id) => !ids.has(id)));
     }
-    return next;
   }
 
-  /** Mail goes somewhere else. The desktop then opens the next one. */
+  /** Mail goes somewhere else. The desktop opens the next one meanwhile. */
   async #leave(mails: readonly MailRow[], act: () => Promise<unknown>): Promise<void> {
     const ids = new Set(mails.map((mail) => mail.id));
-    const next = await this.#fold(ids, act);
-    if (this.selected !== null && ids.has(this.selected)) {
-      if (screen.phone || !next) this.close();
-      else void this.show(next, false);
+    const { aimed } = this;
+    const open = mails.find((mail) => mail.id === this.selected);
+    const next = screen.phone ? undefined : this.#nextTo(ids);
+    if (open) {
+      if (next) void this.show(next, false);
+      else this.close();
+    }
+    const then = this.selected;
+    try {
+      await this.#fold(ids, act, aimed);
+    } catch (error) {
+      // It is still there. Whoever did not go on meanwhile gets it back.
+      if (open && this.selected === then) void this.show(open, false);
+      throw error;
     }
     void mailboxes.recount().catch(() => {});
   }
