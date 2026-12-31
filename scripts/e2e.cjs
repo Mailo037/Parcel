@@ -239,8 +239,8 @@ async function snoozing(page, mail, picture) {
   await row("Your tiles are ready").waitFor({ state: "detached" });
   const old = row("Neue Bücher");
   const id = Number(await old.getAttribute("data-mail"));
-  const until = Date.now() + 2500;
-  const call = { method: "mail.snooze", params: { ids: [id], until } };
+  const back = Date.now() + 2500;
+  const call = { method: "mail.snooze", params: { ids: [id], until: back } };
   equal(
     await page.evaluate(
       (call) =>
