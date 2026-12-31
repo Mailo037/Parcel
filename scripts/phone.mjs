@@ -538,7 +538,7 @@ async function fingers(mail, me, listed) {
     const look = () => document.querySelector(".fresh .spin") && (window.looked = true);
     new MutationObserver(look).observe(document.querySelector(".fresh"), { childList: true, subtree: true });
   })()`);
-  await drag(".prow", 0, 260, 400);
+  await drag(".prow", 0, 260, 250);
   check("pulling the list down looks for new mail", Boolean(await until(() => page("window.looked"), 5)));
   check("and it comes to an end", Boolean(await until(() => page(`!document.querySelector(".fresh .spin")`), 40)));
   check("no menu opens after a pull", (await state()).layers === 0);
