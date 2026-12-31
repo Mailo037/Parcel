@@ -55,6 +55,10 @@ jobs:
           key: ${{ runner.os }}-app-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ runner.os }}-app-
       - run: npm ci
+      # The cache brings the installers of earlier versions along, and the upload below takes every one it finds.
+      - name: Forget earlier installers
+        shell: bash
+        run: rm -rf target/release/bundle
       # In release mode, so that the installer below does not build every library again. A release leaves the tests
       # out: the push of the same commit ran this workflow with them already.
       - run: cargo test --locked --release -p parcel-app
