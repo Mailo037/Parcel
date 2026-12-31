@@ -10,6 +10,7 @@
 - Codes to sign in or to confirm something are found in every mail and are ready to be copied: in the list, above the text, on a card when they arrive, and in the notification.
 - On the phone, pull a mail to the left or right to archive or delete it. The settings offer other actions for each side.
 - Menus and sheets on the phone have a bar and can be pulled down. The mark in the tab bar can be dragged from tab to tab, and messages at the bottom can be pushed away.
+- Everything moves on springs: folders, mails, menus, sheets, marks and rows come from the side where they lie. With reduced motion they only fade.
 - Look for new mail at any time: pull the list down on the phone, or use the button above the list.
 - Long press on the phone: choose several mails at once, copy an address, open or copy a link, mark a whole folder as read from its tab.
 - Every mail shows all of its recipients. With many of them, a button unfolds the rest.

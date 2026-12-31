@@ -361,7 +361,8 @@ impl Worker<'_> {
             // Putting mail into the lists can lead to another folder.
             if since.elapsed() < self.shared.pace.haste && self.at(folder).await? == At::Open {
                 let which = Which::Uids(some.iter().map(|head| head.uid).collect());
-                for longer in wire::heads(&mut self.session, &which, Some(wire::LONG_START), self.can).await?.unwrap_or_default() {
+                let more = wire::heads(&mut self.session, &which, Some(wire::LONG_START), self.can).await?;
+                for longer in more.unwrap_or_default() {
                     if let Some(head) = some.iter_mut().find(|head| head.uid == longer.uid) {
                         *head = longer;
                     }

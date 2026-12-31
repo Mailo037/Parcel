@@ -10,7 +10,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first or with Undo, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
 - **Icons**: own rounded set, 1.75 px line, outline when off and filled when on.
-- **Motion**: 160 to 280 ms ease-out. Things fade, slide or fold out. Reduced motion is respected.
+- **Motion**: elastic. What comes swings in on a spring from the side where it lies, what goes is gone quickly. Nothing just pops up. See "How things move". Reduced motion is respected.
 - **Never**: gradients, shadows, outlines, capitals, dead text, or pills anywhere but in the phone's tab bar.
 
 ## What ties desktop and phone together
@@ -51,11 +51,29 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - A side where nothing is gives way a little, less and less.
 - Nothing works only this way. There is always a button, a menu or a key too. With reduced motion things still follow the finger, only the way back is short.
 
+## How things move
+
+- There are three springs, and `tokens.css` has them as `--glide`, `--spring` and `--bounce`, each with its time and its curve. Nothing makes up its own.
+
+  | Spring   | Time   | Over its goal | For                                                                     |
+  | -------- | ------ | ------------- | ----------------------------------------------------------------------- |
+  | `glide`  | 340 ms | not at all    | whole pages, because there would be a hole behind them                  |
+  | `spring` | 510 ms | about 7 %     | sheets, rows, titles and everything else with weight                    |
+  | `bounce` | 580 ms | about 16 %    | small things: marks, menus, switches, messages. It is there after 0.2 s |
+
+- The direction says where something lies. Starred stands to the right of the inbox in the tab bar and below it in the folders, so its mail comes from there, and the inbox comes back from the other side. A mail further down comes from below.
+- The old goes first, in 110 ms and out of the way, so that nobody has to read two things at once. The new comes in one row after the other, 18 ms apart, for the first 12 rows. The list can be used from the first moment.
+- The mark on the current folder, tab, mailbox or choice is one thing that moves. Its front edge is faster than its back edge, so it stretches on the way. It is squeezed at the wall of its box and never leaves it.
+- A list closes its gap with a swing when a mail leaves, and up to three new mails unfold in it. When more come at once, they are simply there.
+- What swings over its goal needs something behind its edge: sheets go on below the edge of the screen.
+- Closing takes 160 to 280 ms and never swings. Hover and focus take 160 ms.
+- When only the size of the window changes, nothing moves. With reduced motion things fade and stay where they are.
+
 ## Codes
 
 - A code from a mail is one tap away wherever it shows. One tap copies it, and the sign turns into a tick for two seconds.
 - In a list it takes the place of the first words, for one day. In an open mail it stands above the text and the whole field is the button.
-- When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read or deleted anywhere, and after 5 minutes. It waits while a menu is open.
+- When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read, archived or deleted anywhere, and after 5 minutes. It waits while a menu is open.
 - Six and eight digits are shown in two halves. The copy has no space.
 - When Parcel is not sure, it shows no code: a wrong one is worse than none. Vouchers, order numbers and receipts are no codes.
 - The code of older mail may only show up once the mail is opened, because lists load just the beginning of it.
@@ -86,7 +104,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 - Spacing: 4, 8, 12, 16, 24, 32 px.
 - Sizes: touch targets at least 44 px, main buttons on the phone 56 px.
-- Tab bar: 64 px high, `--radius-bar` 32 px, 14 px above the bottom edge or just above the system's safe area (`--dock`), 12 px from the sides, at most 460 px wide. Write is a 52 px square with `--radius`, 8 px beside it. The mark of the current tab glides to the next one in 280 ms. The list runs underneath and fades out before the edge.
+- Tab bar: 64 px high, `--radius-bar` 32 px, 14 px above the bottom edge or just above the system's safe area (`--dock`), 12 px from the sides, at most 460 px wide. Write is a 52 px square with `--radius`, 8 px beside it. The mark of the current tab swings to the next one. The list runs underneath and fades out before the edge.
 - Text contrast: calculated at 4.5:1 or more for the text levels used for reading, on panels and on paper colours.
 
 ## Two views: Spacious and Compact

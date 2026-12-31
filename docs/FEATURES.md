@@ -40,9 +40,12 @@ What is there already:
 | `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                                                  |
 | `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press. The innermost wins, marked text keeps the browser's menu                        |
 | `$lib/ui/drag`                | `drags` lets something follow a finger or the mouse. `away` and `PullRefresh` beside it are built with it                                         |
+| `$lib/ui/elastic`             | The springs. `comes` lets the rows of a new list swing in, `arrives` and `leaves` are for one thing, `unfolds` for a row that is new in a list    |
+| `$lib/ui/marks.svelte`        | `marked` lets the mark on the current one of several things glide. The first child of the box is `<span class="spot">`                            |
+| `$lib/ui/Turn`                | Exchanges words as a whole, such as a title                                                                                                       |
 | `$lib/copy`                   | `copy` puts a text into the clipboard and says so, on every platform                                                                              |
 | `$lib/links`                  | Opens links, and the menu of a link                                                                                                               |
 | `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one                                                  |
 | `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                                           |
-| `$lib/state/place.svelte`     | The folder and the mailbox that are shown                                                                                                         |
+| `$lib/state/place.svelte`     | The folder and the mailbox that are shown, and which way the last step went. New things come from there                                           |
 | `$features/inbox/box.svelte`  | The list on screen and the open mail                                                                                                              |
