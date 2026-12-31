@@ -39,13 +39,15 @@ impl FolderRole {
     }
 }
 
-/// What a list shows: one folder across all mailboxes, or every starred mail outside the bin and spam.
+/// What a list shows: one folder across all mailboxes, every starred mail outside the bin and spam, or the mail
+/// that comes back later. That one is missing in its own folder meanwhile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export, export_to = "types.gen.ts")]
 pub enum View {
     Inbox,
     Starred,
+    Snoozed,
     Drafts,
     Sent,
     Archive,
@@ -87,6 +89,14 @@ pub struct MailRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub code: Option<String>,
+    /// When it comes back to the inbox. Until then it is missing in the list of its folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub snoozed: Option<i64>,
+    /// When it came back. In the inbox it stands at this time and not at its `date`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub back: Option<i64>,
 }
 
 /// Parameters of `mail.list`.
@@ -136,7 +146,7 @@ pub struct SearchMail {
     pub limit: Option<u32>,
 }
 
-/// Newest mail first.
+/// Newest mail first. In `snoozed` the one that comes back next is the first.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "types.gen.ts")]
 pub struct MailPage {
@@ -219,13 +229,27 @@ pub struct MarkMail {
     pub starred: Option<bool>,
 }
 
-/// Parameters of `mail.move`. Undo is the same call with the old folder.
+/// Parameters of `mail.move`. Undo is the same call with the old folder. Snoozed mail that is moved does not
+/// come back any more, also when it is moved to the folder that it is in.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "types.gen.ts")]
 pub struct MoveMail {
     #[ts(type = "Array<number>")]
     pub ids: Vec<MailId>,
     pub to: FolderRole,
+}
+
+/// Parameters of `mail.snooze`: received mail from the inbox or the archive goes out of sight and comes back to the
+/// top of the inbox as unread mail. The server knows nothing of it before that.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "types.gen.ts")]
+pub struct SnoozeMail {
+    #[ts(type = "Array<number>")]
+    pub ids: Vec<MailId>,
+    /// Milliseconds since 1970. Left out, the mail is where it was before, as if nothing had happened.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub until: Option<i64>,
 }
 
 /// Parameters of `mail.erase`: deletes mail in the bin or in spam for good.
@@ -312,6 +336,8 @@ mod tests {
                 answered: false,
                 has_files: false,
                 code: None,
+                snoozed: None,
+                back: None,
             },
             cc: vec![],
             bcc: vec![],

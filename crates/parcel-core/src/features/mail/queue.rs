@@ -2,7 +2,8 @@
 //!
 //! The queue only says which mails differ from the server, in the order of the changes. What has to happen
 //! follows from the mail itself when its turn comes. So a move that was taken back before it was sent
-//! leaves nothing to do, and one that was taken back later is simply moved back.
+//! leaves nothing to do, and one that was taken back later is simply moved back. When it was taken back
+//! while nobody knew whether it had worked, the server is asked first.
 
 use parcel_model::{FolderRole, MailId};
 use rusqlite::{OptionalExtension, Result, Transaction, params};
@@ -18,7 +19,8 @@ const HOUR: i64 = 3_600_000;
 /// How many mails go into one command.
 const GROUP: usize = 200;
 
-/// Puts a mail into the queue when the server has something else, and takes it out when it does not.
+/// Puts a mail into the queue when the server has something else, and takes it out when it does not. It stays as long
+/// as nobody knows what the last command did, see [`Action::Check`].
 pub fn settle(tx: &Transaction<'_>, id: MailId) -> Result<()> {
     let open: bool = tx
         .prepare_cached(
@@ -31,7 +33,7 @@ pub fn settle(tx: &Transaction<'_>, id: MailId) -> Result<()> {
         tx.prepare_cached("INSERT OR IGNORE INTO mail_queue (mail, account) SELECT id, account FROM mails WHERE id = ?1")?
             .execute([id])?;
     } else {
-        tx.prepare_cached("DELETE FROM mail_queue WHERE mail = ?1")?.execute([id])?;
+        tx.prepare_cached("DELETE FROM mail_queue WHERE mail = ?1 AND sent = 0")?.execute([id])?;
     }
     Ok(())
 }
@@ -54,6 +56,11 @@ pub enum Action {
         to: FolderRole,
     },
     Erase {
+        folder: i64,
+    },
+    /// The person took a change back before its answer came, and the connection was lost. The mail is where it should be,
+    /// unless that change worked after all.
+    Check {
         folder: i64,
     },
 }
@@ -86,13 +93,14 @@ pub struct Step {
 pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Result<Option<Step>> {
     let mut query = tx.prepare_cached(
         "SELECT q.mail, q.tries, q.sent, m.role, m.folder, m.uid, m.key, m.server,
-                m.unread | (m.starred << 1) | (m.answered << 2), f.role, q.due, q.since
+                m.unread | (m.starred << 1) | (m.answered << 2), f.role, q.due, q.since, q.aim IS NOT NULL, q.marks
          FROM mail_queue q JOIN mails m ON m.id = q.mail LEFT JOIN mail_folders f ON f.id = m.folder
          WHERE q.account = ?1 AND q.due <= ?2 AND (m.uid IS NOT NULL OR m.folder IS NULL)
          ORDER BY q.due, q.seq LIMIT 1000",
     )?;
     let mut rows = query.query(params![account, now])?;
     let mut step: Option<Step> = None;
+    let mut idle: Vec<MailId> = vec![];
     while let Some(row) = rows.next()? {
         let sent: bool = row.get(2)?;
         let role = |column: usize| -> Result<Option<FolderRole>> {
@@ -100,14 +108,23 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
         };
         let (want, have) = (role(3)?, role(9)?);
         let (from, to) = (Flags::from_bits(row.get(7)?), Flags::from_bits(row.get(8)?));
+        // A command that is repeated does no harm. Only what the person took back meanwhile has to be looked at first.
+        let unmarked = row.get::<_, i64>(13)? & !(from.bits() ^ to.bits()) != 0;
+        let unmoved = want == have && (from == to || row.get(12)?);
         let action = match (row.get::<_, Option<i64>>(4)?, want) {
             (None, to) => Action::Upload { to },
+            (Some(folder), Some(_)) if sent && (unmarked || unmoved) => Action::Check { folder },
             // Gmail only deletes what is in the bin or in spam. Everywhere else it takes away a label.
             (Some(folder), None) if gmail && !matches!(have, Some(FolderRole::Bin | FolderRole::Spam)) => {
                 Action::Move { folder, to: FolderRole::Bin }
             }
             (Some(folder), None) => Action::Erase { folder },
             (Some(folder), Some(_)) if from != to => Action::Flag { folder, from, to },
+            // The server refused a change that the person took back meanwhile.
+            (Some(_), Some(_)) if want == have => {
+                idle.push(row.get(0)?);
+                continue;
+            }
             (Some(folder), Some(to)) => Action::Move { folder, to },
         };
         let job = Job {
@@ -141,8 +158,24 @@ pub fn next(tx: &Transaction<'_>, account: &str, gmail: bool, now: i64) -> Resul
             Some(_) => {}
         }
     }
-    for job in step.iter().filter(|step| !matches!(step.action, Action::Upload { .. })).flat_map(|step| &step.jobs) {
-        unsure(tx, job.mail)?;
+    for id in idle {
+        settle(tx, id)?;
+    }
+    if let Some(Step { action, jobs, .. }) = &step {
+        let (aim, marks) = match action {
+            Action::Upload { .. } => return Ok(step),
+            Action::Move { to, .. } => (Some(to.as_str()), 0),
+            Action::Flag { from, to, .. } => (None, from.bits() ^ to.bits()),
+            Action::Erase { .. } | Action::Check { .. } => (None, 0),
+        };
+        // What was on its way before still counts, because nobody knows what became of it.
+        let mut send = tx.prepare_cached(
+            "UPDATE mail_queue SET aim = CASE WHEN sent = 0 OR aim IS NULL THEN ?2 WHEN aim <> ?2 THEN '' ELSE aim END,
+                                   marks = iif(sent = 1, marks, 0) | ?3, sent = 1 WHERE mail = ?1",
+        )?;
+        for job in jobs {
+            send.execute(params![job.mail, aim, marks])?;
+        }
     }
     Ok(step)
 }
@@ -169,6 +202,26 @@ pub fn flagged(tx: &Transaction<'_>, id: MailId, now: Flags) -> Result<()> {
         settle(tx, id)?;
     }
     Ok(())
+}
+
+/// The marks that a mail has at the server after a command that may have worked. What that command was about stays as the
+/// person wants it, and everything else comes from the server. Answers whether that changed something here.
+pub fn checked(tx: &Transaction<'_>, id: MailId, now: Flags) -> Result<bool> {
+    let (local, before, marks): (i64, i64, i64) = tx
+        .prepare_cached(
+            "SELECT m.unread | (m.starred << 1) | (m.answered << 2), m.server, q.marks
+             FROM mails m JOIN mail_queue q ON q.mail = m.id WHERE m.id = ?1",
+        )?
+        .query_row([id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+    let merged = Flags::from_bits(Flags::merge(local, before, now.bits()) & !marks | local & marks);
+    tx.prepare_cached("UPDATE mails SET unread = ?2, starred = ?3, answered = ?4 WHERE id = ?1")?.execute(params![
+        id,
+        merged.unread,
+        merged.starred,
+        merged.answered
+    ])?;
+    flagged(tx, id, now)?;
+    Ok(merged.bits() != local)
 }
 
 /// The mails are deleted. Without `for_good` the server keeps them, only marked.

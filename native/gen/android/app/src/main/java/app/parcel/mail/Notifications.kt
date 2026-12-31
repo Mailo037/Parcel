@@ -65,9 +65,10 @@ object Notifications {
 
   /**
    * Mail that this process has announced already, or that arrived while the person was looking. Window and background
-   * can report the same one. A new process needs no memory, because the engine reports every mail only once.
+   * can report the same one. A new process needs no memory, because the engine reports every mail only once. Snoozed
+   * mail is news again when it comes back, and then it has another date.
    */
-  private val told = HashSet<Long>()
+  private val told = HashSet<Pair<Long, Long>>()
 
   /** [news] is a list of `News` from `native/src/android.rs`. */
   @Synchronized
@@ -75,7 +76,7 @@ object Notifications {
     // Whoever is looking at Parcel sees new mail in the list.
     val quiet = MainActivity.inUse || !manager(context).areNotificationsEnabled()
     for (mailbox in news.objects()) {
-      val fresh = mailbox.getJSONArray("mails").objects().filter { told.add(it.getLong("id")) }
+      val fresh = mailbox.getJSONArray("mails").objects().filter { told.add(it.getLong("id") to it.getLong("date")) }
       if (fresh.isEmpty()) continue
       Log.i("Parcel", if (quiet) "new mail without a notification" else "new mail with a notification")
       if (!quiet) show(context, mailbox, fresh)

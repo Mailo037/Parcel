@@ -21,6 +21,12 @@ describe("picking a time", () => {
     expect(new Picker({ mode: "move", at: at(11, 8), answer }).at).toBe(at(13, 8));
   });
 
+  it("has no right away for mail that comes back later", () => {
+    const picker = new Picker({ mode: "snooze", at: null, answer });
+    expect([picker.at, picker.now]).toEqual([at(13, 8), false]);
+    expect(picker.quick.map(({ id }) => id)).toEqual(["afternoon", "evening", "tomorrow", "monday"]);
+  });
+
   it("keeps the time when the day changes, and never goes into the past", () => {
     const picker = new Picker({ mode: "move", at: at(14, 18, 30), answer });
     picker.pickDay(new Date(2027, 1, 3));

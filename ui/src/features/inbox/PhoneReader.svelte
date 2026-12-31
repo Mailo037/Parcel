@@ -11,14 +11,16 @@
   import Postmark from "$lib/ui/Postmark.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
   import Stamp from "$lib/ui/Stamp.svelte";
+  import ActionButtons from "./ActionButtons.svelte";
   import Address from "./Address.svelte";
   import { box } from "./box.svelte";
   import Files from "./Files.svelte";
   import MailBody from "./MailBody.svelte";
-  import { archiveOrReturn, mailMenu } from "./menu";
+  import { archiveOrReturn, mailMenu, received } from "./menu";
   import MorePeople from "./MorePeople.svelte";
   import { recipients } from "./people";
   import PersonButton from "./PersonButton.svelte";
+  import { inInbox } from "./rows";
 
   const mail = $derived(box.mail && box.mail.id === box.selected ? box.mail : null);
   const mailbox = $derived(mail ? mailboxes.get(mail.account) : undefined);
@@ -55,11 +57,12 @@
     <IconButton look="pib" icon="back" label={t("common.back")} onclick={() => (box.reading = false)} />
     <span class="gap"></span>
     {#if mail}
-      {#if mail.folder !== "drafts" && mail.folder !== "sent"}
+      <ActionButtons mails={[mail]} look="pib" />
+      {#if received(mail)}
         <IconButton
           look="pib"
-          icon={mail.folder === "inbox" ? "archive" : "inbox"}
-          label={mail.folder === "inbox" ? t("mail.archive") : t("mail.move_to_inbox")}
+          icon={inInbox(mail) ? "archive" : "inbox"}
+          label={inInbox(mail) ? t("mail.archive") : t("mail.move_to_inbox")}
           onclick={() => archiveOrReturn(mail)}
         />
       {/if}

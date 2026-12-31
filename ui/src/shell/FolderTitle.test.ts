@@ -111,9 +111,9 @@ it("comes to a finger that rests, and opens what is in the middle", () => {
   time += 400;
   vi.advanceTimersByTime(20);
   flushSync();
-  expect(aimed()).toBe("Drafts");
+  expect(aimed()).toBe("Snoozed");
   send("pointerup", -124, 10);
-  expect(place.folder).toBe("drafts");
+  expect(place.folder).toBe("snoozed");
 });
 
 it("only takes it back when the finger goes quickly to where it came from", () => {

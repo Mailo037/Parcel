@@ -10,18 +10,22 @@ export interface QuickChoice {
   at: number;
 }
 
-/** The suggestions. They count in calendar days, so a day with a clock change does no harm. */
-export function quickChoices(now = Date.now()): QuickChoice[] {
+/**
+ * The suggestions. They count in calendar days, so a day with a clock change does no harm. Mail that is snoozed should
+ * be out of the way for a while, so an hour is too short for it, and the evening is worth a suggestion of its own.
+ */
+export function quickChoices(now = Date.now(), snoozing = false): QuickChoice[] {
   const today = new Date(now);
   const on = (days: number, hour: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, hour).getTime();
   const untilMonday = (8 - today.getDay()) % 7 || 7;
-  const later: QuickChoice[] = [
+  const all: QuickChoice[] = [
     { id: "afternoon", at: on(0, 14) },
     { id: "evening", at: on(0, 18) },
   ];
+  const later = all.filter((choice) => choice.at - now >= AHEAD);
+  const hour = Math.ceil((now + 60 * MINUTE) / (5 * MINUTE)) * 5 * MINUTE;
   return [
-    { id: "hour", at: Math.ceil((now + 60 * MINUTE) / (5 * MINUTE)) * 5 * MINUTE },
-    ...later.filter((choice) => choice.at - now >= AHEAD).slice(0, 1),
+    ...(snoozing ? later : [{ id: "hour" as const, at: hour }, ...later.slice(0, 1)]),
     { id: "tomorrow", at: on(1, 8) },
     // On Sunday this is tomorrow already.
     ...(untilMonday > 1 ? [{ id: "monday" as const, at: on(untilMonday, 8) }] : []),

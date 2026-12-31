@@ -4,7 +4,7 @@ import { place } from "$lib/state/place.svelte";
 import { screen } from "$lib/state/screen.svelte";
 import { untrack } from "svelte";
 import { box, type Lens } from "$features/inbox/box.svelte";
-import type { Group } from "$features/inbox/rows";
+import { waits, type Group } from "$features/inbox/rows";
 import { searchMail } from "./api";
 import SearchHead from "./SearchHead.svelte";
 
@@ -34,11 +34,13 @@ export function terms(words: string): string[] {
   return all;
 }
 
-/** Results by folder, in the order of the folders, newest first in each. */
+/** Results by folder, in the order of the folders, newest first in each. Snoozed mail is missing in its own, so it has a group. */
 export function byFolder(rows: readonly MailRow[]): Group[] {
-  return FOLDERS.map((folder) => ({ label: t(`folder.${folder}`), rows: rows.filter((row) => row.folder === folder) })).filter(
-    (group) => group.rows.length > 0,
-  );
+  const [inbox, ...others] = FOLDERS.map((folder) => ({
+    label: t(`folder.${folder}`),
+    rows: rows.filter((row) => row.folder === folder && !waits(row)),
+  }));
+  return [inbox!, { label: t("folder.snoozed"), rows: rows.filter(waits) }, ...others].filter((group) => group.rows.length > 0);
 }
 
 /** The newest search first, each one once, at most `KEEP`. */
@@ -160,7 +162,7 @@ class Search {
           : Promise.resolve({ mails: [] }),
       groups: byFolder,
       Head: SearchHead,
-      leaves: (to) => to === "bin",
+      leaves: ({ folder }) => folder === "bin",
     };
     box.lens = lens;
   }

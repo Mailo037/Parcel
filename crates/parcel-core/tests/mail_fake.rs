@@ -13,7 +13,7 @@ use mail_support::{Boxes, Parcel, a_moment, date, number, pace, until};
 use parcel_core::Db;
 use parcel_core::features::mail::Pace;
 use parcel_core::model::{AccountState, ErrorCode, FolderRole, View};
-use serde_json::json;
+use serde_json::{Value, json};
 use server::{Fake, Twist, plain};
 
 const ALL: &str = "[Gmail]/All Mail";
@@ -110,6 +110,53 @@ async fn gmail_shows_every_mail_once() {
     assert_eq!(rows(&parcel).await, 9);
     let world = fake.world();
     assert_eq!(world.commands("STORE") + world.commands("EXPUNGE"), 0);
+}
+
+/// Somebody writes to themselves, so the mail is in the inbox and in sent mail.
+async fn own_note() -> (Fake, Parcel) {
+    let fake = gmail().await;
+    {
+        let mut world = fake.world();
+        world.put("INBOX", [0, 1, 2, 5], "\\Seen");
+        let uid = world.uid("INBOX", 5);
+        world.copy("INBOX", uid, SENT);
+    }
+    let parcel = Parcel::open(&Boxes::new(&[("ana", fake.port)])).await;
+    parcel.settled().await;
+    assert_eq!((parcel.letters(View::Inbox).await, parcel.letters(View::Sent).await), (vec![5, 2, 1, 0], vec![5]));
+    (fake, parcel)
+}
+
+#[tokio::test]
+async fn a_note_to_oneself_shows_once_in_the_inbox() {
+    let (fake, parcel) = own_note().await;
+    fake.world().remove(SENT, 5);
+    parcel.call("refresh", json!({})).await.unwrap();
+    // The lost row is still there when everything gets new numbers.
+    until("the copy is gone", async || parcel.letters(View::Sent).await.is_empty()).await;
+    fake.count_anew(ALL);
+    for _ in 0..3 {
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+    }
+    assert_eq!((parcel.letters(View::Inbox).await, parcel.letters(View::Archive).await), (vec![5, 2, 1, 0], vec![]));
+}
+
+#[tokio::test]
+async fn a_note_to_oneself_stays_in_sent_mail() {
+    let (fake, parcel) = own_note().await;
+    let id = parcel.id(View::Inbox, 5).await;
+    parcel.move_to(id, "archive").await;
+    parcel.settled().await;
+    parcel.call("refresh", json!({})).await.unwrap();
+    parcel.settled().await;
+    assert_eq!((parcel.letters(View::Inbox).await, parcel.letters(View::Sent).await), (vec![2, 1, 0], vec![5]));
+    assert_eq!(fake.world().letters("INBOX"), [0, 1, 2]);
+    assert_eq!(fake.world().letters(SENT), [5]);
+    parcel.move_to(id, "inbox").await;
+    parcel.settled().await;
+    assert_eq!((parcel.letters(View::Inbox).await, parcel.letters(View::Sent).await), (vec![5, 2, 1, 0], vec![5]));
+    assert_eq!(fake.world().letters(SENT), [5]);
 }
 
 #[tokio::test]
@@ -460,6 +507,234 @@ async fn nobody_knows_whether_it_worked() {
             assert_eq!(rows(&parcel).await, 3);
         }
     }
+}
+
+#[tokio::test]
+async fn a_similar_message_id_is_another_mail() {
+    let fake = plain("IDLE UIDPLUS").await;
+    fake.world().put("INBOX", 0..3, "");
+    let boxes = Boxes::new(&[("ana", fake.port)]);
+    let parcel = Parcel::open(&boxes).await;
+    parcel.settled().await;
+    let id = parcel.id(View::Inbox, 1).await;
+    let door = lose_the_answer(&fake, "UID COPY", false);
+    parcel.move_to(id, "archive").await;
+    until("trouble", async || boxes.state("ana") == Some(AccountState::Offline)).await;
+    // Its Message-ID ends like the one of the mail that is on its way.
+    fake.world().put("Archive", [11], "\\Seen");
+    door.store(true, Ordering::Relaxed);
+    parcel.settled().await;
+    parcel.call("refresh", json!({})).await.unwrap();
+    parcel.settled().await;
+    assert_eq!(fake.world().letters("Archive"), [11, 1]);
+    assert_eq!(parcel.letters(View::Archive).await, [11, 1]);
+}
+
+/// The answer to the next command like this is lost, and with it the connection. It stays away until somebody opens the door.
+fn lose_the_answer(fake: &Fake, start: &'static str, carried_out: bool) -> Arc<AtomicBool> {
+    let door = Arc::new(AtomicBool::new(false));
+    let (open, mut lost) = (door.clone(), false);
+    fake.script(move |command| match () {
+        () if lost && !open.load(Ordering::Relaxed) => Twist::Lose,
+        () if !lost && command.starts_with(start) => {
+            lost = true;
+            if carried_out { Twist::LoseAnswer } else { Twist::Lose }
+        }
+        () => Twist::Normal,
+    });
+    door
+}
+
+#[tokio::test]
+async fn what_a_person_took_back_stays_taken_back() {
+    for (gmail_like, to, carried_out, read) in [
+        (false, "bin", true, false),
+        (false, "bin", false, false),
+        (false, "archive", true, true),
+        (true, "bin", true, false),
+        (true, "archive", true, true),
+    ] {
+        let case = format!("gmail {gmail_like}, to {to}, carried out {carried_out}, read {read}");
+        let fake = if gmail_like { gmail().await } else { plain("IDLE MOVE UIDPLUS").await };
+        fake.world().put("INBOX", 0..3, "");
+        let boxes = Boxes::new(&[("ana", fake.port)]);
+        let parcel = Parcel::open(&boxes).await;
+        parcel.settled().await;
+        let id = parcel.id(View::Inbox, 1).await;
+        let door = lose_the_answer(&fake, "UID MOVE", carried_out);
+        parcel.move_to(id, to).await;
+        until("trouble", async || boxes.state("ana") == Some(AccountState::Offline)).await;
+        assert_eq!(fake.world().letters("INBOX") == [0, 2], carried_out, "{case}");
+        parcel.move_to(id, "inbox").await;
+        if read {
+            parcel.call("mark", json!({ "ids": [id], "unread": false })).await.unwrap();
+        }
+        door.store(true, Ordering::Relaxed);
+        parcel.settled().await;
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+        assert_eq!(parcel.id(View::Inbox, 1).await, id, "{case}");
+        assert_eq!(parcel.letters(View::Inbox).await, [2, 1, 0], "{case}");
+        let world = fake.world();
+        let mut there = world.letters("INBOX");
+        there.sort_unstable();
+        assert_eq!(there, [0, 1, 2], "{case}");
+        assert_eq!(world.flags_of("INBOX", 1).contains("Seen"), read, "{case}");
+        assert!(world.letters(if gmail_like { TRASH } else { "Trash" }).is_empty(), "{case}");
+    }
+}
+
+#[tokio::test]
+async fn the_last_wish_counts_after_a_lost_answer() {
+    for gmail_like in [false, true] {
+        let fake = if gmail_like { gmail().await } else { plain("IDLE MOVE UIDPLUS").await };
+        fake.world().put("INBOX", 0..3, "");
+        let boxes = Boxes::new(&[("ana", fake.port)]);
+        let parcel = Parcel::open(&boxes).await;
+        parcel.settled().await;
+        let id = parcel.id(View::Inbox, 1).await;
+        let door = lose_the_answer(&fake, "UID MOVE", true);
+        parcel.move_to(id, "archive").await;
+        until("trouble", async || boxes.state("ana") == Some(AccountState::Offline)).await;
+        parcel.move_to(id, "bin").await;
+        door.store(true, Ordering::Relaxed);
+        parcel.settled().await;
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+        assert_eq!(parcel.id(View::Bin, 1).await, id, "gmail {gmail_like}");
+        assert_eq!((parcel.letters(View::Inbox).await, parcel.letters(View::Archive).await), (vec![2, 0], vec![]));
+        assert_eq!(fake.world().letters(if gmail_like { TRASH } else { "Trash" }), [1], "gmail {gmail_like}");
+    }
+}
+
+#[tokio::test]
+async fn a_mark_that_was_taken_back_stays_taken_back() {
+    for carried_out in [true, false] {
+        let fake = plain("IDLE MOVE UIDPLUS").await;
+        fake.world().put("INBOX", 0..3, "");
+        let boxes = Boxes::new(&[("ana", fake.port)]);
+        let parcel = Parcel::open(&boxes).await;
+        parcel.settled().await;
+        let id = parcel.id(View::Inbox, 1).await;
+        let door = lose_the_answer(&fake, "UID STORE", carried_out);
+        parcel.call("mark", json!({ "ids": [id], "unread": false })).await.unwrap();
+        until("trouble", async || boxes.state("ana") == Some(AccountState::Offline)).await;
+        parcel.call("mark", json!({ "ids": [id], "unread": true })).await.unwrap();
+        door.store(true, Ordering::Relaxed);
+        parcel.settled().await;
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+        assert!(parcel.row(View::Inbox, 1).await.unread, "{carried_out}");
+        assert_eq!(fake.world().flags_of("INBOX", 1), "", "{carried_out}");
+    }
+}
+
+/// Reads or archives a mail here while the connection breaks. Then somebody moves it on another device.
+#[tokio::test]
+async fn a_lost_answer_undoes_nothing_from_another_device() {
+    for (gmail_like, command, carried_out, there) in [
+        (false, "UID STORE", true, "Archive"),
+        (false, "UID STORE", false, "Archive"),
+        (false, "UID STORE", false, "Trash"),
+        (true, "UID STORE", true, "Archive"),
+        (false, "UID MOVE", true, "Trash"),
+        (false, "UID MOVE", false, "Trash"),
+    ] {
+        let case = format!("gmail {gmail_like}, {command}, carried out {carried_out}, to {there}");
+        let fake = if gmail_like { gmail().await } else { plain("IDLE MOVE UIDPLUS").await };
+        fake.world().put("INBOX", 0..3, "");
+        let boxes = Boxes::new(&[("ana", fake.port)]);
+        let parcel = Parcel::open(&boxes).await;
+        parcel.settled().await;
+        let id = parcel.id(View::Inbox, 1).await;
+        let door = lose_the_answer(&fake, command, carried_out);
+        let moves = command == "UID MOVE";
+        if moves {
+            parcel.move_to(id, "archive").await;
+        } else {
+            parcel.call("mark", json!({ "ids": [id], "unread": false })).await.unwrap();
+        }
+        until("trouble", async || boxes.state("ana") == Some(AccountState::Offline)).await;
+        match gmail_like {
+            true => fake.world().remove("INBOX", 1),
+            false => fake.world().shift(if moves && carried_out { "Archive" } else { "INBOX" }, 1, there),
+        }
+        door.store(true, Ordering::Relaxed);
+        parcel.settled().await;
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+        let view = if there == "Trash" { View::Bin } else { View::Archive };
+        assert_eq!(parcel.letters(view).await, [1], "{case}");
+        assert_eq!(parcel.letters(View::Inbox).await, [2, 0], "{case}");
+        assert_eq!(fake.world().letters("INBOX"), [0, 2], "{case}");
+        assert!(gmail_like || fake.world().letters(there) == [1], "{case}");
+    }
+}
+
+/// Marks a mail here while the connection breaks. Then it gets another mark on another device.
+#[tokio::test]
+async fn a_lost_answer_keeps_the_marks_of_another_device() {
+    let (read, star) = (json!({ "unread": false }), json!({ "starred": true }));
+    let (unread, no_star) = (json!({ "unread": true }), json!({ "starred": false }));
+    for (mine, back, carried_out, theirs, wanted) in [
+        (&star, None, false, "\\Seen", "\\Flagged \\Seen"),
+        (&read, None, false, "\\Flagged", "\\Flagged \\Seen"),
+        (&read, None, false, "\\Answered", "\\Answered \\Seen"),
+        // Taken back here before the connection is there again.
+        (&read, Some(&unread), false, "\\Flagged", "\\Flagged"),
+        (&read, Some(&unread), true, "\\Flagged \\Seen", "\\Flagged"),
+        (&star, Some(&no_star), true, "\\Flagged \\Seen", "\\Seen"),
+    ] {
+        let case = format!("{mine}, back {back:?}, there {theirs}");
+        let fake = plain("IDLE MOVE UIDPLUS").await;
+        fake.world().put("INBOX", 0..3, "");
+        let boxes = Boxes::new(&[("ana", fake.port)]);
+        let parcel = Parcel::open(&boxes).await;
+        parcel.settled().await;
+        let id = parcel.id(View::Inbox, 1).await;
+        let door = lose_the_answer(&fake, "UID STORE", carried_out);
+        let mark = async |change: &Value| {
+            let mut params = change.clone();
+            params["ids"] = json!([id]);
+            parcel.call("mark", params).await.unwrap();
+        };
+        mark(mine).await;
+        until("trouble", async || boxes.state("ana") == Some(AccountState::Offline)).await;
+        if let Some(back) = back {
+            mark(back).await;
+        }
+        fake.world().set_flags("INBOX", 1, theirs);
+        door.store(true, Ordering::Relaxed);
+        parcel.settled().await;
+        parcel.call("refresh", json!({})).await.unwrap();
+        parcel.settled().await;
+        assert_eq!(fake.world().flags_of("INBOX", 1), wanted, "{case}");
+        let row = parcel.row(View::Inbox, 1).await;
+        assert_eq!((!row.unread, row.starred), (wanted.contains("Seen"), wanted.contains("Flagged")), "{case}");
+    }
+}
+
+/// A mark was taken back and the mail moved on, all before the connection is there again.
+#[tokio::test]
+async fn a_mark_that_was_taken_back_stays_so_in_the_next_folder() {
+    let fake = plain("IDLE MOVE UIDPLUS").await;
+    fake.world().put("INBOX", 0..3, "");
+    let boxes = Boxes::new(&[("ana", fake.port)]);
+    let parcel = Parcel::open(&boxes).await;
+    parcel.settled().await;
+    let id = parcel.id(View::Inbox, 1).await;
+    let door = lose_the_answer(&fake, "UID STORE", true);
+    parcel.call("mark", json!({ "ids": [id], "unread": false })).await.unwrap();
+    until("trouble", async || boxes.state("ana") == Some(AccountState::Offline)).await;
+    parcel.call("mark", json!({ "ids": [id], "unread": true })).await.unwrap();
+    parcel.move_to(id, "archive").await;
+    door.store(true, Ordering::Relaxed);
+    parcel.settled().await;
+    parcel.call("refresh", json!({})).await.unwrap();
+    parcel.settled().await;
+    assert!(parcel.row(View::Archive, 1).await.unread);
+    assert_eq!(fake.world().letters("Archive"), [1]);
+    assert_eq!(fake.world().flags_of("Archive", 1), "");
 }
 
 #[tokio::test]

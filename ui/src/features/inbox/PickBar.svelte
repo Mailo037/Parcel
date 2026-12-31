@@ -4,8 +4,10 @@
   import { layers } from "$lib/state/layers.svelte";
   import { notices } from "$lib/state/notices.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import ActionButtons from "./ActionButtons.svelte";
   import { box } from "./box.svelte";
   import { movable } from "./menu";
+  import { inInbox } from "./rows";
 
   /** What can be done with several chosen mails. It takes the place of the tab bar, where the thumb already is. */
   let mails = $state.raw(box.picked);
@@ -15,7 +17,7 @@
   });
   const moving = $derived(mails.filter(movable));
   /** With mail from several folders, what still lies in the inbox decides. */
-  const fromInbox = $derived(moving.some((mail) => mail.folder === "inbox"));
+  const fromInbox = $derived(moving.some(inInbox));
   const unread = $derived(mails.some((mail) => mail.unread));
   const starred = $derived(mails.every((mail) => mail.starred));
 
@@ -38,6 +40,7 @@
   <div class="pickbar">
     <IconButton look="pib" icon="x" label={t("common.cancel")} onclick={() => box.pickNone()} />
     <b role="status" aria-label={t("mail.selected", { n: mails.length })}>{number(mails.length)}</b>
+    <ActionButtons {mails} look="pib" />
     {#if moving.length > 0}
       <IconButton
         look="pib"

@@ -185,4 +185,25 @@ SELECT m.id, concat_ws(' ', m.from_name, m.from_address, m.subject, m.snippet,
                                            FROM json_each(m.recipients)) END)
 FROM mails m;
 ",
+    // Snoozing, see `snooze`. And what is on its way to the server, see `queue::next`.
+    "
+-- When the mail comes back to the inbox. Until then it is missing in the list of its folder, and `role` still is the
+-- folder that it is in, so that the server has nothing to do.
+ALTER TABLE mails ADD COLUMN snoozed INTEGER;
+-- That folder. `role` alone cannot tell where a lost mail was.
+ALTER TABLE mails ADD COLUMN waits_in TEXT;
+-- When it came back. The inbox sorts by this time instead of `date`.
+ALTER TABLE mails ADD COLUMN back INTEGER;
+CREATE INDEX mails_snoozed ON mails (snoozed, id) WHERE snoozed IS NOT NULL;
+CREATE INDEX mails_back ON mails (role, back, id) WHERE back IS NOT NULL;
+-- Whoever moves it, here or on another device, is done with waiting. A lost mail has no role and waits on when it turns
+-- up in the same folder again.
+CREATE TRIGGER mails_awake AFTER UPDATE OF role ON mails WHEN new.snoozed IS NOT NULL AND new.role <> new.waits_in
+BEGIN
+  UPDATE mails SET snoozed = NULL WHERE id = new.id;
+END;
+-- While `sent` is 1: the folder that a command moves the mail to, or '' for several, and the marks that it changes.
+ALTER TABLE mail_queue ADD COLUMN aim TEXT;
+ALTER TABLE mail_queue ADD COLUMN marks INTEGER NOT NULL DEFAULT 0;
+",
 ];

@@ -72,7 +72,7 @@ it("takes the mark along with the finger, and opens the tab when it lets go", ()
   expect(place.folder).toBe("inbox");
   expect(tabs[0]!.getAttribute("aria-current")).toBe("page");
   send("pointerup", 146);
-  expect(place.folder).toBe("starred");
+  expect(place.folder).toBe("scheduled");
   // The tabs stand beside each other, so the list comes from the side.
   expect(place.axis).toBe("x");
   expect(mark()).toBe(100);
@@ -99,7 +99,7 @@ it("goes on by one tab with a flick", () => {
   send("pointermove", 66, 20);
   send("pointermove", 96, 20);
   send("pointerup", 96, 20);
-  expect(place.folder).toBe("starred");
+  expect(place.folder).toBe("scheduled");
 });
 
 it("comes to a finger that takes hold of another tab", () => {
@@ -108,7 +108,7 @@ it("comes to a finger that takes hold of another tab", () => {
   expect(dock.dataset.drag).toBe("catch");
   expect(lit()).toBe(1);
   send("pointerup", 134);
-  expect(place.folder).toBe("starred");
+  expect(place.folder).toBe("scheduled");
 });
 
 it("stays where it was when the system takes the finger or a menu is open", () => {

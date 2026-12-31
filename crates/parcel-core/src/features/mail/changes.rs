@@ -55,11 +55,12 @@ pub fn mark_answered(tx: &Transaction<'_>, id: MailId) -> Result<Touched> {
 pub fn shift(tx: &Transaction<'_>, ids: &[MailId], to: FolderRole) -> Result<Touched> {
     let mut touched = Touched::new();
     for id in ids {
-        let Some((account, role)) = shown(tx, *id)? else { continue };
-        if role == to {
+        let Some((account, _)) = shown(tx, *id)? else { continue };
+        // A mail that waits is done with it, also when it stays in its folder.
+        let moved = "UPDATE mails SET role = ?2, snoozed = NULL WHERE id = ?1 AND (role <> ?2 OR snoozed IS NOT NULL)";
+        if tx.prepare_cached(moved)?.execute(params![id, to.as_str()])? == 0 {
             continue;
         }
-        tx.prepare_cached("UPDATE mails SET role = ?2 WHERE id = ?1")?.execute(params![id, to.as_str()])?;
         settle(tx, *id)?;
         touched.insert(account);
     }

@@ -12,12 +12,13 @@ import {
 } from "$lib/api";
 import { emit, type Demo } from "$lib/api/demo";
 import { accounts, onLoaded, samples } from "$features/mailboxes/demo";
+import { inInbox, inOrder, waits } from "./rows";
 import { LATE, SAMPLES, type SampleMail } from "./samples";
 
-const VIEWS: View[] = ["inbox", "starred", "drafts", "sent", "archive", "spam", "bin"];
+const VIEWS: View[] = ["inbox", "starred", "snoozed", "drafts", "sent", "archive", "spam", "bin"];
 const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
 
-function when(days: number, clock: string): number {
+export function when(days: number, clock: string): number {
   const [hour = 0, minute = 0] = clock.split(":").map(Number);
   const now = new Date();
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour, minute).getTime();
@@ -27,7 +28,7 @@ function when(days: number, clock: string): number {
 
 export const mails: Mail[] = SAMPLES.map(toMail);
 
-function toMail(sample: SampleMail, index: number): Mail {
+export function toMail(sample: SampleMail, index: number): Mail {
   const own = samples.find((account) => account.id === sample.account)!;
   const me = { name: own.sender_name, address: own.address };
   const other = { name: sample.name, address: sample.address };
@@ -72,20 +73,22 @@ if (new URLSearchParams(location.search).has("code"))
 /** A mailbox that was just connected gets two mails of its own. */
 onLoaded.push((account) => {
   const me = { name: account.sender_name, address: account.address };
-  const first = mails.filter((mail) => ["home", "club"].includes(mail.account) && mail.folder === "inbox").slice(0, 2);
+  const first = mails.filter((mail) => ["home", "club"].includes(mail.account) && inInbox(mail)).slice(0, 2);
   for (const mail of first)
     mails.push({ ...structuredClone(mail), id: Math.max(...mails.map(({ id }) => id)) + 1, account: account.id, to: [me], unread: true });
   changed(mails.map((mail) => mail.id));
 });
 
-const has = (mail: Mail, view: View) =>
-  view === "starred" ? mail.starred && mail.folder !== "bin" && mail.folder !== "spam" : mail.folder === view;
+function has(mail: Mail, view: View): boolean {
+  if (view === "starred") return mail.starred && mail.folder !== "bin" && mail.folder !== "spam";
+  return view === "snoozed" ? waits(mail) : mail.folder === view && !waits(mail);
+}
 const live = (mail: Mail) => accounts.some((account) => account.id === mail.account);
 const row = ({ cc: _cc, bcc: _bcc, reply_to: _reply, body: _body, files: _files, ...rest }: Mail): MailRow => rest;
 
 export function changed(ids: number[]): void {
   for (const account of accounts)
-    account.unread = mails.filter((mail) => mail.account === account.id && mail.folder === "inbox" && mail.unread).length;
+    account.unread = mails.filter((mail) => mail.account === account.id && inInbox(mail) && mail.unread).length;
   for (const account of new Set(mails.filter((mail) => ids.includes(mail.id)).map((mail) => mail.account)))
     emit({ kind: "mail_changed", account });
   emit({ kind: "accounts_changed" });
@@ -100,7 +103,7 @@ export const demo: Demo = {
     "mail.list": ({ view, account, unread_only, cursor, limit = 60 }: ListMail): MailPage => {
       const all = inView(view, account)
         .filter((mail) => !unread_only || mail.unread)
-        .sort((a, b) => b.date - a.date || b.id - a.id);
+        .sort(inOrder(view));
       const from = Number(cursor ?? 0);
       const next = from + limit < all.length ? String(from + limit) : undefined;
       return { mails: all.slice(from, from + limit).map(row), next };
@@ -125,7 +128,10 @@ export const demo: Demo = {
       changed(ids);
     },
     "mail.move": ({ ids, to }: MoveMail) => {
-      for (const mail of mails.filter((entry) => ids.includes(entry.id))) mail.folder = to as FolderRole;
+      for (const mail of mails.filter((entry) => ids.includes(entry.id))) {
+        mail.folder = to as FolderRole;
+        delete mail.snoozed;
+      }
       changed(ids);
     },
     "mail.erase": ({ ids }: { ids: number[] }) => {

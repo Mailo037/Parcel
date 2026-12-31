@@ -26,11 +26,16 @@ What a feature gets from `Context`:
 
 Mail leaves only through the outbox of the feature `schedule`. [SENDING.md](SENDING.md) explains it.
 
+Snoozing is a thing of this Parcel only, because IMAP knows nothing like it:
+
+- Other mail programs, and Parcel on another device, still show a snoozed mail where it is. Coming back is a real change: from then on the mail is in the inbox and unread everywhere.
+- A snoozed mail that somebody moves with another device does not come back. Parcel has to know of the move for that. After a longer pause it looks at the inbox first, but not at the archive, and on a phone in the background the mail comes back before Parcel looks at anything.
+
 ## In the interface
 
 1. Create `ui/src/features/<name>/` with
    - `api.ts`: one typed function per method, made with `call` from `$lib/api`,
-   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries (also for a person in the head of a mail), pages of the settings, something small in the row of a mail, a field above its text, buttons below it, the title bar, the head of the phone and the row below its mailboxes, shortcuts,
+   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries (also for a person in the head of a mail), things to do with mail such as snoozing it, pages of the settings, something small in the row of a mail, a field above its text, buttons below it, the title bar, the head of the phone and the row below its mailboxes, shortcuts,
    - a page of the settings lists in `finds` the names of what stands on it, so that the search of the settings finds them,
    - `<name>.css` if it needs its own styles, with logical properties and tokens only,
    - `demo.ts`: exports `demo` with sample answers, so that `npm run demo` shows the feature.
@@ -49,6 +54,7 @@ What is there already:
 | `$lib/ui/elastic`             | The springs. `comes` lets the rows of a new list swing in, `arrives` and `leaves` are for one thing, `unfolds` for a row that is new in a list                                                   |
 | `$lib/ui/marks.svelte`        | `marked` lets the mark on the current one of several things glide. The first child of the box is `<span class="spot">`                                                                           |
 | `$lib/ui/Turn`                | Exchanges words as a whole, such as a title                                                                                                                                                      |
+| `$lib/ui/fits`                | Makes a line smaller when it is too long for its place, such as the name of a folder in another language                                                                                         |
 | `$lib/feel`                   | `feel` lets the phone answer with a short touch. Buttons, switches and choices already do it by themselves                                                                                       |
 | `$lib/copy`                   | `copy` puts a text into the clipboard and says so, on every platform                                                                                                                             |
 | `$lib/links`                  | Opens links, and the menu of a link                                                                                                                                                              |
@@ -57,6 +63,6 @@ What is there already:
 | `$lib/state/settings.svelte`  | `show` opens the settings, also straight at a page or at an inner page, such as one mailbox                                                                                                      |
 | `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                                                                                          |
 | `$lib/state/place.svelte`     | The folder and the mailbox that are shown, and which way the last step went. New things come from there                                                                                          |
-| `$features/inbox/box.svelte`  | The list on screen and the open mail. A `Lens` puts another list in place of the folder, as the search does                                                                                      |
+| `$features/inbox/box.svelte`  | The list on screen and the open mail. `change` does something to mail that leaves the list or stays in it, with Undo. A `Lens` puts another list in place of the folder, as the search does      |
 | `$features/compose`           | `write` opens the window for a new mail or an answer, `resume` goes on with one                                                                                                                  |
-| `$features/schedule`          | `when.ask` asks for a time, `whenInText` and `whenLabel` put one into words                                                                                                                      |
+| `$features/schedule`          | `when.ask` asks for a time to send mail or to bring it back, `whenInText` and `whenLabel` put one into words                                                                                     |

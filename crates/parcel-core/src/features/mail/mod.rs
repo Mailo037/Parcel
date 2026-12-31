@@ -5,6 +5,7 @@
 //! | `schema`  | The tables, and how a change and a sync live side by side               |
 //! | `lists`   | What the interface reads                                                |
 //! | `changes` | What a person does                                                      |
+//! | `snooze`  | Mail that comes back later                                              |
 //! | `queue`   | Which changes the server does not know yet                              |
 //! | `store`   | What the sync writes                                                    |
 //! | `keeper`  | One task for every mailbox                                              |
@@ -24,7 +25,7 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use parcel_model::{
     AccountId, ApiError, ApiResult, EraseMail, FolderRole, GetMail, ListMail, Mail, MailId, MailPage, MarkMail, MoveMail, Person,
-    RefreshMail, SearchMail, View, WholeView,
+    RefreshMail, SearchMail, SnoozeMail, View, WholeView,
 };
 use rusqlite::{OptionalExtension, params};
 use serde_json::Value;
@@ -45,6 +46,7 @@ mod queue;
 mod schema;
 mod search;
 mod send;
+mod snooze;
 mod store;
 mod sync;
 mod watch;
@@ -60,7 +62,8 @@ use wire::Flags;
 
 pub struct MailFeature {
     shared: Arc<Shared>,
-    keeper: Mutex<Option<JoinHandle<()>>>,
+    /// What runs as long as Parcel does.
+    work: Mutex<Vec<JoinHandle<()>>>,
 }
 
 impl MailFeature {
@@ -70,7 +73,7 @@ impl MailFeature {
 
     /// For tests, which do not want to wait.
     pub fn with_pace(context: Context, mailboxes: Arc<dyn Mailboxes>, pace: Pace) -> Arc<Self> {
-        Arc::new(Self { shared: Shared::new(context, mailboxes, pace), keeper: Mutex::default() })
+        Arc::new(Self { shared: Shared::new(context, mailboxes, pace), work: Mutex::default() })
     }
 
     pub async fn list(&self, params: ListMail) -> ApiResult<MailPage> {
@@ -247,6 +250,21 @@ impl MailFeature {
         Ok(())
     }
 
+    async fn snooze(&self, SnoozeMail { ids, until }: SnoozeMail) -> ApiResult<()> {
+        if until.is_some_and(|until| until <= now()) {
+            return Err(ApiError::bad_request("mail cannot come back at a time that is over"));
+        }
+        let result = self.shared.db(move |tx| {
+            if changes::all_gone(tx, &ids)? {
+                return Ok(Err(gone()));
+            }
+            snooze::set(tx, &ids, until).map(Ok)
+        });
+        self.shared.sent_later(result.await??).await;
+        self.shared.snoozed.notify_one();
+        Ok(())
+    }
+
     async fn erase_all(&self, EraseMail { ids }: EraseMail) -> ApiResult<()> {
         let result = self.shared.db(move |tx| {
             if changes::not_erasable(tx, &ids)? > 0 {
@@ -298,6 +316,7 @@ impl Feature for MailFeature {
             "get" => answer(self.get(read::<GetMail>(params)?.id).await?),
             "mark" => answer(self.mark(read(params)?).await?),
             "move" => answer(self.shift(read(params)?).await?),
+            "snooze" => answer(self.snooze(read(params)?).await?),
             "erase" => answer(self.erase_all(read(params)?).await?),
             "read_all" => answer(self.read_all(read(params)?).await?),
             "empty" => answer(self.empty(read(params)?).await?),
@@ -309,21 +328,31 @@ impl Feature for MailFeature {
 
     async fn start(&self) -> ApiResult<()> {
         let keeper = self.shared.clone().keep().await;
-        *self.keeper.lock().unwrap() = Some(keeper);
+        let returns = tokio::spawn(self.shared.clone().bring_back_in_time());
+        self.work.lock().unwrap().extend([keeper, returns]);
         Ok(())
     }
 
     async fn stop(&self) {
-        let keeper = self.keeper.lock().unwrap().take();
-        if let Some(keeper) = keeper {
-            keeper.abort();
-            let _ = keeper.await;
+        let work = std::mem::take(&mut *self.work.lock().unwrap());
+        for task in work {
+            task.abort();
+            let _ = task.await;
         }
         self.shared.stop().await;
     }
 
     async fn catch_up(&self) -> ApiResult<()> {
-        self.shared.look(None).await
+        // Mail comes back first. That needs no server, and the phone may end this before every server has answered.
+        let back = self.shared.bring_back().await;
+        let looked = self.shared.look(None).await;
+        // The time of some mail may have come meanwhile, or a lost one turned up again.
+        let later = self.shared.bring_back().await;
+        back.and(looked).and(later)
+    }
+
+    async fn wake_at(&self) -> ApiResult<Option<i64>> {
+        self.shared.next_back().await
     }
 
     async fn file(&self, mail: i64, part: u32) -> ApiResult<Option<FileContent>> {

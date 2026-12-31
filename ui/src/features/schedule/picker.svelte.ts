@@ -1,13 +1,13 @@
 import { dayDistance, time } from "$lib/i18n";
 import { addMonths, monthOf } from "./calendar";
-import { parseTime, quickChoices } from "./times";
+import { parseTime, quickChoices, type QuickChoice } from "./times";
 import type { WhenQuestion } from "./when.svelte";
 
 const HALF_HOUR = 30 * 60_000;
 
 /** What is picked while the question is open: a day in the calendar and a time in the field. */
 export class Picker {
-  readonly quick = quickChoices();
+  readonly quick: QuickChoice[];
   at = $state(0);
   /** What stands in the time field. It is only put into shape when the person is done typing. */
   text = $state("");
@@ -22,9 +22,11 @@ export class Picker {
   late = $state(false);
 
   constructor(question: WhenQuestion) {
+    const snoozing = question.mode === "snooze";
+    this.quick = quickChoices(Date.now(), snoozing);
     const known = question.at !== null && question.at > Date.now() ? question.at : null;
     this.pick(known ?? this.quick.find((choice) => choice.id === "tomorrow")!.at);
-    this.now = question.at === null;
+    this.now = question.at === null && !snoozing;
     this.remind = question.remind ?? false;
   }
 

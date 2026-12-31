@@ -21,6 +21,8 @@ export interface Feature {
   pages?: Page[];
   /** Buttons at the end of the sidebar and of the folder sheet, such as the settings. */
   extras?: Extra[];
+  /** What this feature can do with a mail, such as snoozing it. It shows wherever something can be done with mail. */
+  mailActions?: MailAction[];
   /** Entries for the menu of a mail. They come before the ones of the inbox. */
   mailMenu?: (mail: MailRow) => MenuItem[];
   /** Something small to use right in the row of a mail, such as a code to copy. It takes the place of the first words. */
@@ -72,6 +74,23 @@ export interface Folder {
   List?: Component;
   /** What the phone writes below the title, for example "Next leaves today, 14:00". */
   status?: (account: string | null) => string;
+}
+
+/**
+ * Something that can be done with a mail or with several at once. From this one description come the entry in the menu,
+ * the button above an open mail, the button in the bar for several mails, the choice for pulling a row aside, and the key.
+ */
+export interface MailAction {
+  id: string;
+  icon: IconName;
+  /** For exactly these mails, for example "Snooze" or "Snooze longer". Without any it is the name in the settings. */
+  name: (mails: readonly MailRow[]) => string;
+  /** False where it makes no sense, for example for own mail. */
+  fits: (mail: MailRow) => boolean;
+  /** `from` is the button that was pressed. Without one, what opens stands where there is room. */
+  act: (mails: readonly MailRow[], from: HTMLElement | null) => void;
+  /** Shortcut of the desktop, a small letter. */
+  key?: string;
 }
 
 export interface MainAction {

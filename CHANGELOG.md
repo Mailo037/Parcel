@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Snooze mail: it goes out of sight and comes back to the top of the inbox, unread, when you want it. On the desktop press `Z` or the clock above the mail, on the phone use the clock, the menu or a pull to the side. Until then it is in the folder "Snoozed", where it can come back earlier or wait longer. Only this Parcel knows about it, other mail programs still show the mail.
+- In the tab bar of the phone, "Snoozed" stands in the place of "Starred". Starred mail is in the folders behind the title.
+- A change whose answer got lost on a bad connection stays the way you left it, also when you took it back meanwhile.
+- With a mailbox that cannot move mail itself, no mail can get lost any more when the connection breaks in the middle of a move.
+- In Gmail, a mail to yourself shows only once in the inbox, and it stays in the sent mail when you archive it.
 - The Android app is made for ARM processors only, which nearly every phone and tablet has. This makes the download smaller and releases faster.
 
 ## 0.1.1 - 2026-12-31

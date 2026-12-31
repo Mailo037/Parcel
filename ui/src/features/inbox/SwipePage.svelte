@@ -1,22 +1,19 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
   import { menu } from "$lib/state/menu.svelte";
-  import { prefs, setPrefs, SWIPES, type SwipeChoice } from "$lib/state/prefs.svelte";
+  import { prefs, setPrefs } from "$lib/state/prefs.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import SettingRow from "$lib/ui/SettingRow.svelte";
-  import { swipeChoice } from "./swipes";
+  import { swipeChoice, swipeChoices } from "./swipes";
 
   const sides = $derived([
     { side: "swipeRight" as const, label: t("swipe.right") },
     { side: "swipeLeft" as const, label: t("swipe.left") },
   ]);
   const choose = (button: HTMLElement, side: "swipeRight" | "swipeLeft") => {
-    const item = (choice: SwipeChoice) => ({
-      ...swipeChoice(choice),
-      chosen: prefs[side] === choice,
-      act: () => setPrefs({ [side]: choice }),
-    });
-    menu.under(button, [SWIPES.map(item)]);
+    const now = swipeChoice(prefs[side]).id;
+    const items = swipeChoices().map(({ id, ...choice }) => ({ ...choice, chosen: id === now, act: () => setPrefs({ [side]: id }) }));
+    menu.under(button, [items]);
   };
 </script>
 

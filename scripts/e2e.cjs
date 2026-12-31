@@ -1,5 +1,5 @@
 // Runs the real website against a real mail server (Dovecot) and uses it in a browser, from the first visit to reading,
-// starring, archiving, new mail, writing and sending later. Usage: npm run e2e -- [folder for pictures]
+// starring, archiving, new mail, writing, sending later and snoozing. Usage: npm run e2e -- [folder for pictures]
 // Needs Linux with dovecot-imapd, the built interface and server (npm run build, cargo build -p parcel-server), and
 // Playwright: npm install --global playwright && npx playwright install chromium
 const { execSync, spawn } = require("node:child_process");
@@ -197,6 +197,100 @@ async function writing(page, mail, post, picture) {
   };
 }
 
+/** Snoozes mail, finds it and lets it come back. Returns what has to be true after the next start of the server. */
+async function snoozing(page, mail, picture) {
+  const row = (words) => page.locator(".row").filter({ hasText: words });
+  const folder = (name) =>
+    page
+      .locator(".side")
+      .getByRole("button", { name: new RegExp(`^${name}`) })
+      .click();
+  await folder("Inbox");
+  // Snoozed until tomorrow. The server does not hear of it.
+  const inbox = mail.files("ben@y.example").length;
+  await row("Your tiles are ready").click();
+  await page.locator(MAIL).getByText("Pick them up any day").waitFor();
+  await page.keyboard.press("z");
+  const when = page.getByRole("dialog", { name: "When should it come back?" });
+  await when.getByRole("button", { name: /^Tomorrow morning/ }).click();
+  await page.getByText(/^Back tomorrow/).waitFor();
+  await row("Your tiles are ready").waitFor({ state: "detached" });
+  await folder("Snoozed");
+  await row("Your tiles are ready").waitFor();
+  await picture("9a-snoozed");
+  equal(mail.files("ben@y.example").length, inbox, "a snoozed mail stays in the inbox of the provider");
+
+  // The search finds it from the inbox, where it is missing, and says where it is.
+  await folder("Inbox");
+  await row("Your tiles are ready").waitFor({ state: "detached" });
+  await page.keyboard.press("/");
+  await page.keyboard.type("tiles");
+  await row("Your tiles are ready").waitFor();
+  // The list from before can still be on its way out.
+  equal(
+    await page.locator(".list .rows:not([inert]) h2").allInnerTexts(),
+    ["Snoozed"],
+    "a search shows a snoozed mail in a group of its own",
+  );
+  await picture("9b-snoozed-found");
+  await page.keyboard.press("Escape");
+
+  // One that comes back while somebody looks at the inbox. Nobody waits for the next morning here.
+  await row("Your tiles are ready").waitFor({ state: "detached" });
+  const old = row("Neue Bücher");
+  const id = Number(await old.getAttribute("data-mail"));
+  const until = Date.now() + 2500;
+  const call = { method: "mail.snooze", params: { ids: [id], until } };
+  equal(
+    await page.evaluate(
+      (call) =>
+        window
+          .fetch("/api/call", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-parcel": "1" },
+            body: JSON.stringify(call),
+          })
+          .then(({ status }) => status),
+      call,
+    ),
+    200,
+    "a time a moment from now is taken",
+  );
+  await old.waitFor({ state: "detached" });
+  await old.waitFor({ timeout: 15_000 });
+  equal(
+    [await old.getAttribute("data-un"), await old.locator('.returned[data-show="true"]').count()],
+    ["true", 1],
+    "a snoozed mail comes back unread and with its sign",
+  );
+  // Only the list in front counts: one on its way out may still be there. It says what stood on top when it fails.
+  const tops = () =>
+    page
+      .locator(".list .rows:not([inert]) .row")
+      .evaluateAll((rows) => rows.slice(0, 3).map((row) => row.innerText.split("\n").join(" / ")));
+  try {
+    await until("the mail that came back on top of the inbox", async () => (await tops())[0]?.includes("Neue Bücher"), 5);
+  } catch (error) {
+    console.log("    on top:", await tops());
+    throw error;
+  }
+  console.log("ok  and stands on top of the inbox");
+  await picture("9c-returned");
+  return async () => {
+    await folder("Snoozed");
+    await row("Your tiles are ready").click();
+    await page
+      .locator(MAIL)
+      .getByText(/^Comes back tomorrow/)
+      .waitFor();
+    await page.locator(MAIL).getByRole("button", { name: "Bring back now" }).click();
+    await row("Your tiles are ready").waitFor({ state: "detached" });
+    await folder("Inbox");
+    await row("Your tiles are ready").waitFor();
+    console.log("ok  a snoozed mail waits on after a restart and comes back when asked to");
+  };
+}
+
 async function website() {
   const port = await freePort();
   const program = ["release", "debug"].map((kind) => path.join(root, "target", kind, "parcel-server")).filter(fs.existsSync);
@@ -386,7 +480,8 @@ async function run() {
   await row("Your sign-in code").locator(".hit").click();
   await page.locator(".codeblock").waitFor();
 
-  const after = await writing(page, mail, post, picture);
+  const planned = await writing(page, mail, post, picture);
+  const snoozed = await snoozing(page, mail, picture);
 
   // Another start of the server keeps the login, the mailboxes and the mail.
   const open = fs.statSync(`${work}/data/parcel.db`).size;
@@ -396,7 +491,8 @@ async function run() {
   mail.deliver("ana@x.example", plain("Tomás Oliveira <tomas@lake.example>", "Photos from the lake", "Here they are.", 0));
   await row("Photos from the lake").waitFor({ timeout: 40_000 });
   console.log("ok  an open page finds its way back after a restart");
-  await after();
+  await planned();
+  await snoozed();
   equal(open > 0, true, "there is a database");
   for (const file of fs.readdirSync(`${work}/data`)) {
     const bytes = fs.readFileSync(`${work}/data/${file}`);
@@ -404,7 +500,7 @@ async function run() {
   }
   console.log("ok  no password lies in the data folder");
   const log = fs.readFileSync(`${work}/server.log`, "utf8");
-  for (const secret of [PASSWORD, "correct horse battery", "Liebe Leserin", "second key", "Boathouse", "482913"]) {
+  for (const secret of [PASSWORD, "correct horse battery", "Liebe Leserin", "second key", "Boathouse", "482913", "tiles"]) {
     if (log.includes(secret)) throw new Error(`the log holds "${secret}"`);
   }
   console.log("ok  no password and no mail lies in the log, not even with every detail");

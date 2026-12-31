@@ -27,6 +27,13 @@ describe("search", () => {
   it("groups results by folder, in the order of the folders", () => {
     const groups = byFolder([row(1, "archive"), row(2, "inbox"), row(3, "archive"), row(4, "spam")]);
     expect(groups.map((group) => group.rows.map((mail) => mail.id))).toEqual([[2], [1, 3], [4]]);
+    // What is snoozed is missing in its folder, so it is not among the mail of that one here either.
+    const waiting = byFolder([row(1, "archive"), { ...row(2, "inbox"), snoozed: 5000 }, row(3, "inbox")]);
+    expect(waiting.map((group) => [group.label, group.rows.map((mail) => mail.id)])).toEqual([
+      ["Inbox", [3]],
+      ["Snoozed", [2]],
+      ["Archive", [1]],
+    ]);
   });
 
   it("remembers the newest search first, each once, and only a few", () => {

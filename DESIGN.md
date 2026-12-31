@@ -66,7 +66,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
   | `spring` | 510 ms | about 7 %     | sheets, rows, titles and everything else with weight                    |
   | `bounce` | 580 ms | about 16 %    | small things: marks, menus, switches, messages. It is there after 0.2 s |
 
-- The direction says where something lies. Starred stands to the right of the inbox in the tab bar and below it in the folders, so its mail comes from there, and the inbox comes back from the other side. What counts is where the finger chose it: from the tab bar the list comes from the side, from the folder sheet or the turning title from above or below, and the title goes the same way. A mail further down comes from below.
+- The direction says where something lies. Scheduled stands to the right of the inbox in the tab bar and below it in the folders, so its mail comes from there, and the inbox comes back from the other side. What counts is where the finger chose it: from the tab bar the list comes from the side, from the folder sheet or the turning title from above or below, and the title goes the same way. A mail further down comes from below.
 - The old goes first, in 110 ms and out of the way, so that nobody has to read two things at once. The new comes in one row after the other, 10 ms apart, for the first 12 rows, so that the sheet is never empty. The list can be used from the first moment.
 - The mark on the current folder, tab, mailbox or choice is one thing that moves. Its front edge is faster than its back edge, so it stretches on the way. It is squeezed at the ends of its row and never leaves it. It goes on smoothly while a slow phone builds the new list, because only its picture moves (`puts` in `marks.svelte`). When somebody goes through a list quickly, for example with `J` held down, it stays on the current one and does not swing.
 - A list closes its gap with a swing when a mail leaves, and up to three new mails unfold in it. When more come at once, they are simply there.
@@ -198,8 +198,18 @@ Spacious is the default. The app remembers the choice per device.
 - Before typing: recent searches and people.
 - Results are grouped by folder, newest first, with the match marked in the list. The open mail does not mark it yet.
 - Filters: Unread, Starred, With files. On the desktop they stand above the results, on the phone they are ticked in the menu of the filter button, which stays open and lights up while one is on. The selected mailbox limits the search too.
+- Everything that can be done with a mail works on a result. An archived or snoozed one goes to its new group, a deleted one leaves.
 - No match: one line, and a button that searches everywhere when a filter or mailbox was set.
 - Desktop keys: `/` starts a search, the arrow keys step through the results, Escape ends it.
+
+## Snooze
+
+- Snoozed mail goes out of sight and comes back to the top of the inbox at its time, unread, with a small clock in its row. Until then it is in the folder "Snoozed", sorted by what comes back next.
+- The times are those of "Send later" without "in one hour": this afternoon, this evening, tomorrow morning, Monday morning, and a calendar behind them. The button says when: "Snooze until tomorrow, 8:00".
+- An open mail that waits says in one line when it comes back, with "Bring back now" beside it. The clock becomes "Snooze longer".
+- `Z` snoozes on the desktop. On the phone it is in the head of the mail and in its menu, and a pull to the side can do it when the settings say so.
+- Moving a snoozed mail ends the waiting. Undo gives it back its time.
+- Only this Parcel knows about it. The mail stays where it is at the provider, so other mail programs still show it.
 
 ## Mail with its own look
 
@@ -220,6 +230,6 @@ Spacious is the default. The app remembers the choice per device.
 ## Languages
 
 - Sideways values are logical (`inset-inline-start`, `margin-inline-end`), so right-to-left languages mirror by themselves. Movements multiply with `--dir`.
-- Texts in other languages are up to 60 % longer. Labels may wrap or shrink, they never get cut without a way to read them.
+- Texts in other languages are up to 60 % longer. Labels may wrap or shrink, they never get cut without a way to read them. The name of a folder on the phone gets smaller when it is too long, and a tab keeps the room for its longest word.
 - Figtree covers Latin letters. Other scripts use the font of the system.
 - Dates, times, numbers and sizes come from `$lib/i18n` and follow the language.

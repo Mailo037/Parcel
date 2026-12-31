@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { tone } from "$lib/ui/stamps";
   import { fade } from "svelte/transition";
   import { features, folder } from "$features";
@@ -19,13 +20,25 @@
   import { box } from "./box.svelte";
   import ListEnd from "./ListEnd.svelte";
   import { mailMenu } from "./menu";
-  import { faceName, grouped, rowLabel, rowName, rowTime } from "./rows";
+  import { rowOf } from "./open";
+  import { cameBack, faceName, grouped, rowLabel, rowName, rowTime, spot, standsAt } from "./rows";
   import { swipeAction } from "./swipes";
 
   const extras = features.flatMap((feature) => feature.RowExtra ?? []);
   const current = $derived(folder(place.folder));
-  const groups = $derived(box.lens?.groups?.(box.rows) ?? grouped(box.rows));
+  const groups = $derived(box.lens?.groups?.(box.rows) ?? grouped(box.rows, box.shown, box.now));
   const marks = $derived(box.lens?.marks ?? []);
+
+  // Something goes on with this row. It gets the keyboard, after what lay above the list has given it back.
+  $effect(() => {
+    const pointed = box.pointed ?? box.held;
+    if (pointed === null) return;
+    void tick().then(() => {
+      rowOf(pointed)?.focus({ preventScroll: true });
+      box.pointed = box.held = null;
+    });
+  });
+
   /** The folders stand beside each other in the tab bar, so their lists do too, but not when the title is turned. */
   let far = $state(0);
   $effect(() => {
@@ -59,7 +72,7 @@
         >
           {group.label}
         </h2>
-        {#each group.rows as row (row.id)}
+        {#each group.rows as row (spot(row, box.shown))}
           {const mailbox = $derived(mailboxes.get(row.account))}
           {const picked = $derived(box.picks.has(row.id))}
           <Swipe
@@ -82,7 +95,7 @@
             >
               <button
                 class="hit"
-                aria-label={rowLabel(row)}
+                aria-label={rowLabel(row, box.shown, box.now)}
                 aria-pressed={box.picking ? picked : undefined}
                 onclick={() => (box.picking ? box.pick(row) : box.open(row))}
               ></button>
@@ -95,8 +108,9 @@
                 <div class="l1">
                   <strong dir="auto"><Marked text={rowName(row)} words={marks} /></strong>
                   <span class="ico" data-show={row.starred}><Icon name="star" /></span>
+                  <span class="ico returned" data-show={cameBack(row, box.shown)}><Icon name="clock" /></span>
                   <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span>
-                  <time datetime={new Date(row.date).toISOString()}>{rowTime(row)}</time>
+                  <time datetime={new Date(standsAt(row, box.shown)).toISOString()}>{rowTime(row, box.shown, box.now)}</time>
                 </div>
                 <div class="l2">
                   <span dir="auto"><Marked text={row.subject || t("list.no_subject")} words={row.subject ? marks : []} /></span><i

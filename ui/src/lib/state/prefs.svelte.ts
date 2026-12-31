@@ -2,9 +2,8 @@ import { recast } from "$lib/ui/recast";
 
 export type Theme = "system" | "light" | "dark";
 export type Density = "spacious" | "compact";
-/** What happens to a mail that is pulled aside on the phone. */
-export const SWIPES = ["archive", "delete", "read", "star", "none"] as const;
-export type SwipeChoice = (typeof SWIPES)[number];
+/** What happens to a mail that is pulled aside on the phone. `features/inbox/swipes.ts` knows the choices, a feature can bring its own. */
+export type SwipeChoice = string;
 
 interface Prefs {
   theme: Theme;
@@ -29,7 +28,7 @@ const defaults: Prefs = {
   feel: true,
   colors: true,
 };
-const swipe = (saved: SwipeChoice | undefined, other: SwipeChoice) => (saved && SWIPES.includes(saved) ? saved : other);
+const swipe = (saved: unknown, other: SwipeChoice) => (typeof saved === "string" && saved ? saved : other);
 
 function load(): Prefs {
   try {

@@ -226,6 +226,8 @@ impl Desk for FakeDesk {
                 answered: false,
                 has_files: mail.has_attachments(),
                 code: None,
+                snoozed: None,
+                back: None,
             },
             cc: people(mail.cc()),
             bcc: people(mail.bcc()),

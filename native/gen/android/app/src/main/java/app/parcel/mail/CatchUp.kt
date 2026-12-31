@@ -22,10 +22,10 @@ import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 /**
- * Fetches new mail and sends planned mail while nobody looks at Parcel.
+ * Fetches new mail, sends planned mail and brings snoozed mail back while nobody looks at Parcel.
  *
- * Android runs it about every fifteen minutes, which is the shortest time it allows. An alarm wakes Parcel for a
- * planned mail in between.
+ * Android runs it about every fifteen minutes, which is the shortest time it allows. An alarm wakes Parcel for
+ * planned and snoozed mail in between.
  */
 class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
   override fun doWork(): Result {
@@ -92,7 +92,7 @@ class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, 
       if (at < System.currentTimeMillis() + A_MOMENT) now(context, ExistingWorkPolicy.KEEP)
     }
 
-    /** Behind a run that is busy, because that one may have looked at the planned mail already. */
+    /** Behind a run that is busy, because that one may have looked at what is due already. */
     fun now(context: Context, policy: ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE) {
       val request = OneTimeWorkRequestBuilder<CatchUp>().setConstraints(online)
       // Before Android 12 this would need a notification of its own.
@@ -108,7 +108,7 @@ class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, 
 
     private fun alarms(context: Context) = context.getSystemService(AlarmManager::class.java)
 
-    /** Sets the alarm for the next planned mail. When its time is over already, the next routine run cares for it. */
+    /** Sets the alarm for the next planned or snoozed mail. When its time is over, the next routine run cares for it. */
     private fun wake(context: Context) {
       val at = notes(context).getLong(WAKE_AT, 0)
       val alarm = PendingIntent.getBroadcast(
@@ -123,7 +123,7 @@ class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, 
   }
 }
 
-/** A planned mail is due. */
+/** A planned mail has to go out, or a snoozed one comes back. */
 class Alarm : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     CatchUp.now(context)

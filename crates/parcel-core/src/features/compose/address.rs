@@ -116,6 +116,8 @@ mod tests {
                 answered: false,
                 has_files: false,
                 code: None,
+                snoozed: None,
+                back: None,
             },
             cc: cc.iter().map(|cc| person(cc)).collect(),
             bcc: vec![],

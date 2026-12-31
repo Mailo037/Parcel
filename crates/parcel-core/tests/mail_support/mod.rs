@@ -140,6 +140,8 @@ pub fn pace() -> Pace {
         refusal: Duration::from_millis(30),
         own_copy: Duration::from_millis(300),
         haste: Duration::from_secs(60),
+        greeting: Duration::from_millis(30),
+        glance: long,
     }
 }
 
@@ -221,8 +223,16 @@ impl Parcel {
 
     /// Every mail that was announced as new, once for each time.
     pub fn arrived(&self) -> Vec<MailId> {
-        let events = self.events.lock().unwrap();
-        events.iter().flat_map(|event| if let Event::MailArrived { ids, .. } = event { ids.clone() } else { vec![] }).collect()
+        self.arrivals().into_iter().flat_map(|(_, ids)| ids).collect()
+    }
+
+    /// The same, event by event.
+    pub fn arrivals(&self) -> Vec<(AccountId, Vec<MailId>)> {
+        let read = |event: &Event| match event {
+            Event::MailArrived { account, ids } => Some((account.clone(), ids.clone())),
+            _ => None,
+        };
+        self.events.lock().unwrap().iter().filter_map(read).collect()
     }
 
     /// Waits for the word about so many new mails. It comes a moment after the mails are in the lists.

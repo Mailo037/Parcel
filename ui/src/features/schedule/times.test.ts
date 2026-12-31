@@ -30,6 +30,19 @@ describe("suggestions", () => {
     expect(ids(at(2027, 0, 12, 17, 31))).toEqual(["hour", "tomorrow", "monday"]);
   });
 
+  it("offers the afternoon and the evening for mail that comes back, and no hour", () => {
+    const now = at(2027, 0, 12, 9, 41);
+    expect(quickChoices(now, true)).toEqual([
+      { id: "afternoon", at: at(2027, 0, 12, 14) },
+      { id: "evening", at: at(2027, 0, 12, 18) },
+      { id: "tomorrow", at: at(2027, 0, 13, 8) },
+      { id: "monday", at: at(2027, 0, 18, 8) },
+    ]);
+    const later = (hour: number) => quickChoices(at(2027, 0, 12, hour), true).map((choice) => choice.id);
+    expect(later(14)).toEqual(["evening", "tomorrow", "monday"]);
+    expect(later(18)).toEqual(["tomorrow", "monday"]);
+  });
+
   it("offers Monday only when it is not tomorrow", () => {
     expect(ids(at(2027, 0, 17, 9))).not.toContain("monday");
     expect(of(at(2027, 0, 16, 9), "monday")).toBe(at(2027, 0, 18, 8));

@@ -293,6 +293,47 @@ struct Guest {
     folder: Option<&'static str>,
 }
 
+/// The keys of a search one by one, without the quotes around a text.
+fn keys(command: &str) -> VecDeque<String> {
+    let (mut keys, mut letters) = (VecDeque::new(), command.chars().peekable());
+    while let Some(letter) = letters.next() {
+        match letter {
+            ' ' => {}
+            '"' => {
+                let mut text = String::new();
+                while let Some(letter) = letters.next().filter(|letter| *letter != '"') {
+                    text.push(if letter == '\\' { letters.next().unwrap() } else { letter });
+                }
+                keys.push_back(text);
+            }
+            _ => {
+                let mut word = String::from(letter);
+                while let Some(letter) = letters.next_if(|letter| *letter != ' ') {
+                    word.push(letter);
+                }
+                keys.push_back(word);
+            }
+        }
+    }
+    keys
+}
+
+/// Whether the next key is true for a mail. A server only looks for a part of the line.
+fn holds(keys: &mut VecDeque<String>, mail: &Mail, flags: &BTreeSet<String>) -> bool {
+    let mut next = || keys.pop_front().unwrap();
+    match next().as_str() {
+        "UNDELETED" => !flags.contains("\\Deleted"),
+        "HEADER" => {
+            let (start, text) = (format!("{}:", next().to_lowercase()), next().to_lowercase());
+            let raw = String::from_utf8_lossy(&mail.raw).to_lowercase();
+            let (header, _) = raw.split_once("\r\n\r\n").unwrap();
+            header.lines().any(|line| line.strip_prefix(&start).is_some_and(|line| line.contains(&text)))
+        }
+        "UID" => within(&next(), mail.uid, u32::MAX),
+        key => panic!("this server does not know {key}"),
+    }
+}
+
 impl Guest {
     async fn line(&mut self) -> Option<String> {
         let mut line = String::new();
@@ -432,14 +473,14 @@ impl Guest {
             }
             "FETCH" => return fetch(world, here, words[1], words[2], by_uid),
             "SEARCH" => {
-                let wanted = command.contains("HEADER").then(|| quoted(command));
-                let mails = &world.folders[world.at(here)].mails;
-                let found = mails.iter().filter(|mail| match &wanted {
-                    Some(id) => {
-                        let deleted = command.contains("UNDELETED") && world.flags[&mail.id].contains("\\Deleted");
-                        !deleted && String::from_utf8_lossy(&mail.raw).contains(&format!("<{id}>"))
+                let wanted = command.split_once("SEARCH ").unwrap().1;
+                let found = world.folders[world.at(here)].mails.iter().filter(|mail| {
+                    let mut keys = keys(wanted);
+                    let mut all = true;
+                    while !keys.is_empty() {
+                        all &= holds(&mut keys, mail, &world.flags[&mail.id]);
                     }
-                    None => within(words[2], mail.uid, u32::MAX),
+                    all
                 });
                 let uids: Vec<String> = found.map(|mail| mail.uid.to_string()).collect();
                 answer = format!("* SEARCH {}\r\n", uids.join(" ")).replace("SEARCH \r", "SEARCH\r");

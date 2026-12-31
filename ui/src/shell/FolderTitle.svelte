@@ -7,6 +7,7 @@
   import { place } from "$lib/state/place.svelte";
   import { drags, FLICK, give } from "$lib/ui/drag";
   import { lasts } from "$lib/ui/elastic";
+  import { fits } from "$lib/ui/fits";
   import Icon from "$lib/ui/Icon.svelte";
   import Turn from "$lib/ui/Turn.svelte";
 
@@ -95,7 +96,7 @@
   });
 </script>
 
-{#snippet name(text: string)}<span class="cut">{text}</span><Icon name="down" />{/snippet}
+{#snippet name(text: string)}<span class="cut" {@attach fits(text)}>{text}</span><Icon name="down" />{/snippet}
 
 <button
   class="ptitle"

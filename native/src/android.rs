@@ -144,6 +144,7 @@ struct Headline {
     from: String,
     subject: String,
     snippet: String,
+    /// When it arrived, or when it came back.
     date: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     code: Option<String>,
@@ -152,7 +153,8 @@ struct Headline {
 impl From<MailRow> for Headline {
     fn from(mail: MailRow) -> Self {
         let from = if mail.from.name.is_empty() { mail.from.address } else { mail.from.name };
-        Self { id: mail.id, from, subject: mail.subject, snippet: mail.snippet, date: mail.date, code: mail.code }
+        let date = mail.back.unwrap_or(mail.date);
+        Self { id: mail.id, from, subject: mail.subject, snippet: mail.snippet, date, code: mail.code }
     }
 }
 
@@ -329,7 +331,9 @@ pub fn follow(app: &AppHandle, engine: &Engine) {
                             tracing::warn!(%error, "no notification for new mail");
                         }
                     }
-                    Ok(Event::AccountsChanged | Event::Feature { .. }) | Err(RecvError::Lagged(_)) => break,
+                    // Mail that is snoozed, moved or deleted counts too.
+                    Ok(Event::AccountsChanged | Event::MailChanged { .. } | Event::Feature { .. })
+                    | Err(RecvError::Lagged(_)) => break,
                     Ok(_) => {}
                     Err(RecvError::Closed) => return,
                 }

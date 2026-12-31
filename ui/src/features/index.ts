@@ -11,9 +11,10 @@ import { phone } from "./phone";
 import { schedule } from "./schedule";
 import { search } from "./search";
 import { settings } from "./settings";
+import { snooze } from "./snooze";
 
 /** The only place that knows all features. Add or remove one here, nothing else has to change. */
-export const features: Feature[] = [code, inbox, search, compose, schedule, mailboxes, phone, settings, about, login];
+export const features: Feature[] = [code, inbox, search, compose, schedule, snooze, mailboxes, phone, settings, about, login];
 
 export const folders: Folder[] = features.flatMap((feature) => feature.folders ?? []).sort((a, b) => a.order - b.order);
 export const pages: Page[] = features.flatMap((feature) => feature.pages ?? []).sort((a, b) => a.order - b.order);
