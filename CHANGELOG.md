@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.3 - 2026-12-31
 
+- In the apps for Windows and Android a PDF from a mail opens in the app of the system for PDFs: from the menu of the file, or from the message after saving it. Other kinds of files do not open this way, so that a program from a stranger is never one tap away.
 - A new setting loads pictures from the web by themselves. Mail in spam still waits for a click, because a loaded picture tells the sender that the mail was opened.
 - The message after saving a picture or a text file from a mail has a button that shows it.
 

@@ -3181,7 +3181,7 @@ dependencies = [
 
 [[package]]
 name = "parcel-app"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "apple-native-keyring-store",
  "keyring-core",
@@ -3204,7 +3204,7 @@ dependencies = [
 
 [[package]]
 name = "parcel-core"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "ammonia",
  "async-imap",
@@ -3241,7 +3241,7 @@ dependencies = [
 
 [[package]]
 name = "parcel-model"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -3251,7 +3251,7 @@ dependencies = [
 
 [[package]]
 name = "parcel-server"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "argon2",
  "async-trait",
