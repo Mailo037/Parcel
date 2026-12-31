@@ -15,8 +15,6 @@
   /** It would lie right where the finger is about to choose something in a menu. */
   const shown = $derived(codes.open && !menu.open);
 
-  let card: HTMLElement;
-
   function read() {
     if (!mail) return;
     codes.close();
@@ -30,12 +28,9 @@
   data-open={shown}
   data-above={notices.toastOpen}
   inert={!shown}
-  bind:this={card}
   {@attach pullsAway({
     axis: "x",
     sides: [-1, 1],
-    at: (way) => `translate(calc(-50% + ${way}), 0)`,
-    fades: () => card,
     close: () => codes.close(),
   })}
 >

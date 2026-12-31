@@ -1,5 +1,5 @@
 import type { Attachment } from "svelte/attachments";
-import { dragging } from "$lib/ui/drag";
+import { takes, wants } from "$lib/ui/drag";
 import type { IconName } from "$lib/ui/icons";
 
 export interface MenuItem {
@@ -84,18 +84,23 @@ export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachme
       event.preventDefault();
       event.stopPropagation();
       clearTimeout(timer);
-      if (!held) show(event.clientX, event.clientY);
+      if (held) return;
+      takes(lose);
+      show(event.clientX, event.clientY);
     };
+    /** Something else has taken the finger. */
+    const lose = () => clearTimeout(timer);
     const down = (event: PointerEvent) => {
       held = false;
-      if (event.pointerType === "mouse" || taken === event || isText(event, el)) return;
+      if (event.pointerType === "mouse" || event.isPrimary === false || taken === event || isText(event, el)) return;
       taken = event;
+      wants(event, lose);
       x = event.clientX;
       y = event.clientY;
       clearTimeout(timer);
       timer = setTimeout(() => {
-        if (dragging()) return;
         held = true;
+        takes(lose);
         navigator.vibrate?.(12);
         show(x, y);
       }, HOLD);

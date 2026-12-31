@@ -44,7 +44,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 ## Things that hang on the finger
 
 - What can be moved follows the finger without any delay. Something happens only when the finger lets go: after a flick, or about a third of the way. Otherwise it goes back.
-- Everything that slides in from an edge has a bar there and is pulled back to that edge: menus and sheets down, the folders up. The dark ground gets lighter on the way. The finger may take hold anywhere, as long as nothing scrolls there. A question has no bar, because it wants an answer.
+- Menus, sheets and the folders have a bar at their edge and are pulled back to it: menus and sheets down, the folders up. Whole pages, such as an open mail, go back with their arrow. The dark ground gets lighter on the way. The finger may take hold anywhere, as long as nothing scrolls there. A question has no bar, because it wants an answer.
 - The mark in the tab bar can be dragged from tab to tab. The tab below it lights up and the phone ticks. It opens when the finger lets go.
 - Pulling a list down at its start looks for new mail. On the desktop a button in the head of the list does that.
 - A message at the bottom and the card with a code can be pushed away to either side.
@@ -57,6 +57,8 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - In a list it takes the place of the first words, for one day. In an open mail it stands above the text and the whole field is the button.
 - When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read or deleted anywhere, and after 5 minutes. It waits while a menu is open.
 - Six and eight digits are shown in two halves. The copy has no space.
+- When Parcel is not sure, it shows no code: a wrong one is worse than none. Vouchers, order numbers and receipts are no codes.
+- The code of older mail may only show up once the mail is opened, because lists load just the beginning of it.
 
 ## Tokens
 

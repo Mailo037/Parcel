@@ -34,6 +34,7 @@ beforeEach(() => {
 afterEach(() => {
   menu.close();
   gone();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -113,9 +114,20 @@ it("stays where it was when the system takes the finger or a menu is open", () =
   expect(place.folder).toBe("inbox");
   expect(mark()).toBe(0);
 
+  vi.useFakeTimers();
   send("pointerdown", 50);
-  menu.show([[{ text: "Star", icon: "star", act: () => {} }]], 0, 0);
+  vi.advanceTimersByTime(600);
+  expect(menu.open).toBe(true);
   send("pointermove", 166);
   expect(mark()).toBe(0);
   expect(dock.dataset.drag).toBeUndefined();
+});
+
+it("leaves nothing behind when it goes away under the finger", async () => {
+  vi.useFakeTimers();
+  send("pointerdown", 150);
+  send("pointermove", 134);
+  gone();
+  await vi.advanceTimersByTimeAsync(300);
+  gone = () => {};
 });

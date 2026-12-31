@@ -22,7 +22,6 @@
 
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { menu } from "$lib/state/menu.svelte";
   import { drags, give } from "./drag";
   import Icon from "./Icon.svelte";
 
@@ -50,8 +49,7 @@
 
   const drag = drags({
     axis: "x",
-    // A long press has opened the menu, or there is nothing to pull at.
-    may: () => !busy && !menu.open && (left !== undefined || right !== undefined),
+    may: () => !busy && (left !== undefined || right !== undefined),
     move(way) {
       const before = armed;
       if (!moving) far = Math.min(FARTHEST, el.offsetWidth * PART);

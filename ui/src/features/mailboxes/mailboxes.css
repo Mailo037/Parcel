@@ -55,6 +55,14 @@
   .conn .grow {
     flex: none;
   }
+  .conn > .grip {
+    position: sticky;
+    top: calc(var(--s6) * -1);
+    flex: none;
+    width: 100%;
+    margin-top: calc(var(--s6) * -1);
+    margin-inline-end: -100%;
+  }
 }
 .step {
   display: grid;

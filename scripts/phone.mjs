@@ -533,10 +533,15 @@ async function pasted() {
 
 /** Pulling a mail aside, and holding it. */
 async function fingers(mail, me, listed) {
-  await drag(".prows h2", 0, 260, 500);
-  const looking = () => page(`Boolean(document.querySelector(".fresh .spin"))`);
-  check("pulling the list down looks for new mail", Boolean(await until(looking, 2)));
-  check("and it comes to an end", Boolean(await until(async () => !(await looking()), 40)));
+  // The sign can be gone before this script is back.
+  await page(`(() => {
+    const look = () => document.querySelector(".fresh .spin") && (window.looked = true);
+    new MutationObserver(look).observe(document.querySelector(".fresh"), { childList: true, subtree: true });
+  })()`);
+  await drag(".prow", 0, 260, 400);
+  check("pulling the list down looks for new mail", Boolean(await until(() => page("window.looked"), 5)));
+  check("and it comes to an end", Boolean(await until(() => page(`!document.querySelector(".fresh .spin")`), 40)));
+  check("no menu opens after a pull", (await state()).layers === 0);
 
   const archived = () => mail.files(me, "Archive").length;
   const timetable = "Winter timetable";

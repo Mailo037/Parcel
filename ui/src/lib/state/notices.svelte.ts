@@ -28,6 +28,15 @@ class Notices {
     clearTimeout(this.#timer);
     this.toast = { text, undo };
     this.toastOpen = true;
+    this.go();
+  }
+
+  /** The message stays as long as somebody has it in the hand. */
+  hold(): void {
+    clearTimeout(this.#timer);
+  }
+  go(): void {
+    clearTimeout(this.#timer);
     this.#timer = setTimeout(() => this.close(), TOAST_TIME);
   }
 

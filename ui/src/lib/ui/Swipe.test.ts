@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.hoisted(() => {
   window.matchMedia ??= (() => ({ matches: false, addEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
-const { menu } = await import("$lib/state/menu.svelte");
+const { holds, menu } = await import("$lib/state/menu.svelte");
 const { default: Swipe } = await import("./Swipe.svelte");
 
 const children = createRawSnippet(() => ({ render: () => `<button>Mail</button>` }));
@@ -89,11 +89,14 @@ it("leaves scrolling, the long press and a lost finger alone", () => {
   finger("pointermove", 400, 40);
   expect(row.dataset.away).toBe("false");
 
+  const stop = holds(() => [[{ text: "Star", icon: "star", act: () => {} }]])(row.querySelector("button")!) as () => void;
   finger("pointerdown", 200);
-  menu.show([[{ text: "Star", icon: "star", act: () => {} }]], 0, 0);
+  vi.advanceTimersByTime(600);
+  expect(menu.open).toBe(true);
   finger("pointermove", 400);
   expect(row.dataset.away).toBe("false");
   menu.close();
+  stop();
 
   pull(200);
   finger("pointercancel", 400);

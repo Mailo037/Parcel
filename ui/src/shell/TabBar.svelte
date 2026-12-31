@@ -1,7 +1,7 @@
 <script lang="ts">
   import { folders, main, pages } from "$features";
   import { t } from "$lib/i18n";
-  import { holds, menu } from "$lib/state/menu.svelte";
+  import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import { drags, FLICK, give } from "$lib/ui/drag";
   import Icon from "$lib/ui/Icon.svelte";
@@ -46,6 +46,8 @@
   const CATCH = 160;
   let spots: { index: number; x: number; width: number; mid: number }[] = [];
   let mid = 0;
+  let caught: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(caught));
 
   /** Takes the mark along. Between two tabs it is as wide as the way from one to the other says. */
   function carry(to: number) {
@@ -68,7 +70,6 @@
   const drag = drags({
     axis: "x",
     may(_, first) {
-      if (menu.open) return false;
       const all = [...dock.querySelectorAll("button")];
       // From the left, so in a language that is read from the right the last tab is the first here.
       spots = all
@@ -80,7 +81,7 @@
       // Below the finger the mark moves on from where it is, otherwise it comes to the finger.
       mid = below ? mark.mid : finger;
       dock.dataset.drag = below ? "on" : "catch";
-      if (!below) setTimeout(() => dock.dataset.drag && (dock.dataset.drag = "on"), CATCH);
+      if (!below) caught = setTimeout(() => (dock.dataset.drag = "on"), CATCH);
       dock.setAttribute("data-lit", "");
       return spots.length > 1;
     },
@@ -91,6 +92,7 @@
       let to = lost ? from : spots.findIndex(({ index }) => index === aimed);
       // A flick goes on to the next tab, also when the mark has not come that far.
       if (to === from && Math.abs(speed) > FLICK) to = Math.max(0, Math.min(spots.length - 1, to + Math.sign(speed)));
+      clearTimeout(caught);
       delete dock.dataset.drag;
       aimed = null;
       const spot = spots[to];

@@ -13,7 +13,6 @@
   import Sheet from "$lib/ui/Sheet.svelte";
 
   let el: HTMLElement;
-  let toast: HTMLElement;
   const GAP = 8;
   let left = $state(0);
   let top = $state(0);
@@ -110,12 +109,10 @@
   class="toast"
   role="status"
   data-open={notices.toastOpen}
-  bind:this={toast}
   {@attach pullsAway({
     axis: "x",
     sides: [-1, 1],
-    at: (way) => `translate(calc(-50% + ${way}), 0)`,
-    fades: () => toast,
+    held: (on) => (on ? notices.hold() : notices.go()),
     close: () => notices.close(),
   })}
 >

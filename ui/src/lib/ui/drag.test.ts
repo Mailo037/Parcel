@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.hoisted(() => {
   window.matchMedia ??= (() => ({ matches: false, addEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
+const { pullsAway } = await import("./away");
 const { drags, give } = await import("./drag");
 const { holds, menu } = await import("$lib/state/menu.svelte");
 const { default: Grip } = await import("./Grip.svelte");
@@ -106,18 +107,48 @@ it("gives a finger to one thing at a time, and to no menu while it drags", () =>
   end.push(holds(() => [[{ text: "Star", icon: "star", act: () => {} }]])(inner) as () => void);
 
   send(inner, "pointerdown", 0, 0);
-  send(inner, "pointermove", 2, 6);
-  vi.advanceTimersByTime(600);
-  expect(menu.open).toBe(false);
-  send(inner, "pointermove", 90, 8);
+  send(inner, "pointermove", 2, 9);
+  send(inner, "pointermove", 90, 9);
   expect(up.move).toHaveBeenCalled();
   expect(aside.move).not.toHaveBeenCalled();
-  letGo(inner, 90, 8);
+  // The box has the finger now, so the row never hears that it is gone.
+  letGo(outer, 90, 9);
+  vi.advanceTimersByTime(600);
+  expect(menu.open).toBe(false);
 
-  pull(inner, 90, 8);
+  // A thumb that dips a little on its way to the side.
+  send(inner, "pointerdown", 0, 0);
+  for (const [x, y] of [
+    [1, 3],
+    [5, 5],
+    [14, 7],
+    [90, 11],
+  ] as const)
+    send(inner, "pointermove", x, y);
   expect(aside.move).toHaveBeenCalled();
   expect(up.end).toHaveBeenCalledOnce();
-  letGo(inner, 90, 8);
+  letGo(inner, 90, 11);
+
+  // The finger that opened a menu has done its work.
+  send(inner, "pointerdown", 0, 0);
+  vi.advanceTimersByTime(600);
+  expect(menu.open).toBe(true);
+  aside.move.mockClear();
+  for (const x of [20, 60, 120]) send(inner, "pointermove", x, 0);
+  expect(aside.move).not.toHaveBeenCalled();
+});
+
+it("ignores a second finger", () => {
+  const el = add("<div></div>");
+  const { move, end } = dragged(el, "x");
+  pull(el, 100, 0);
+  send(el, "pointerdown", 300, 0, { pointerId: 2, isPrimary: false });
+  send(el, "pointermove", 350, 0, { pointerId: 2, isPrimary: false });
+  send(el, "pointerup", 350, 0, { pointerId: 2, isPrimary: false });
+  expect(move).toHaveBeenCalledTimes(4);
+  expect(end).not.toHaveBeenCalled();
+  letGo(el, 100, 0);
+  expect(end).toHaveBeenCalledOnce();
 });
 
 it("is not a click where the finger lets go, but keeps the keyboard", () => {
@@ -134,6 +165,20 @@ it("is not a click where the finger lets go, but keeps the keyboard", () => {
   letGo(button, 80, 0);
   button.click();
   expect(click).toHaveBeenCalledOnce();
+});
+
+it("still is a click when the finger only slipped", () => {
+  const el = add("<div><button>Mail</button></div>");
+  const button = el.querySelector("button")!;
+  const click = vi.fn();
+  button.addEventListener("click", click);
+  dragged(el, "y");
+  for (const slip of [4, 9]) {
+    pull(button, 0, slip);
+    letGo(button, 0, slip);
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+  }
+  expect(click).toHaveBeenCalledTimes(2);
 });
 
 it("gives way less and less", () => {
@@ -208,6 +253,59 @@ it("leaves a sheet alone that goes up, scrolls, or has a mouse on its words", ()
   expect(onclose).toHaveBeenCalledOnce();
 });
 
+it("always moves a sheet that is held at its bar, also when it is scrolled", () => {
+  const { el, onclose, grip } = sheet();
+  el.style.overflowY = "auto";
+  Object.defineProperties(el, { scrollHeight: { value: 900 }, clientHeight: { value: 300 } });
+  el.scrollTop = 40;
+  pull(grip, 0, 300);
+  letGo(grip, 0, 300);
+  expect(onclose).toHaveBeenCalledOnce();
+});
+
+it("leaves no trace on a sheet when its bar goes away", () => {
+  const { el, dim, item } = sheet();
+  pull(item, 0, 116);
+  expect(el.style.transform).not.toBe("");
+  end.pop()!();
+  expect(el.style.transform + el.style.transition + dim.style.opacity).toBe("");
+  expect(el.dataset.pulled).toBeUndefined();
+});
+
+it("lets go of a sheet that somebody else closes", async () => {
+  const { el, onclose, item } = sheet();
+  pull(item, 0, 216);
+  el.dataset.open = "false";
+  await Promise.resolve();
+  expect(el.style.transform).toBe("");
+  send(item, "pointermove", 0, 300);
+  letGo(item, 0, 300);
+  expect(el.style.transform).toBe("");
+  expect(onclose).not.toHaveBeenCalled();
+});
+
+it("pushes a message to either side from where it lies", () => {
+  const el = add(`<aside data-open="true" style="transform: matrix(1, 0, 0, 1, 0, -64)"><p>Archived</p></aside>`);
+  const [close, held] = [vi.fn(), vi.fn()];
+  // The styles place it, not the element itself.
+  const place = el.style.transform;
+  vi.spyOn(window, "getComputedStyle").mockReturnValue({ transform: place } as CSSStyleDeclaration);
+  end.push(pullsAway({ axis: "x", sides: [-1, 1], close, held })(el) as () => void);
+  const words = el.querySelector("p")!;
+  pull(words, -64, 0, {}, 200);
+  expect(el.style.transform).toBe(`translateX(-48px) ${place}`);
+  expect(el.style.opacity).toBe("0.88");
+  expect(held.mock.calls).toEqual([[true]]);
+  letGo(words, -64, 0, 200);
+  expect(held.mock.calls).toEqual([[true], [false]]);
+  expect(close).not.toHaveBeenCalled();
+
+  pull(words, 300, 0);
+  letGo(words, 300, 0);
+  expect(close).toHaveBeenCalledOnce();
+  expect(el.style.transform).toBe(`translateX(100%) ${place}`);
+});
+
 it("brings a sheet back that has a reason to stay", async () => {
   const { el, onclose, item } = sheet();
   onclose.mockImplementation(() => "");
@@ -246,11 +344,6 @@ it("looks for something new when the list comes down far enough", () => {
 
   pull(item, 0, 180);
   expect(sign.dataset.on).toBe("true");
-  letGo(item, 0, 180);
-  expect(act).toHaveBeenCalledOnce();
-
-  menu.show([[{ text: "Star", icon: "star", act: () => {} }]], 0, 0);
-  pull(item, 0, 180);
   letGo(item, 0, 180);
   expect(act).toHaveBeenCalledOnce();
 });

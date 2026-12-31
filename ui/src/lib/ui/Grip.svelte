@@ -12,10 +12,9 @@
     return pullsAway({
       axis: "y",
       sides: [up ? -1 : 1],
-      at: (way) => `translateY(${way})`,
       // The dark ground lies right before its sheet.
       fades: () => sheet.previousElementSibling as HTMLElement,
-      may: (first) => (first.pointerType !== "mouse" || bar.contains(first.target as Node)) && atEdge(first, sheet, up),
+      may: (first) => first.target === bar || (first.pointerType !== "mouse" && atEdge(first, sheet, up)),
       close: () => onclose(),
     })(sheet) as () => void;
   });

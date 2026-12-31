@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { menu } from "$lib/state/menu.svelte";
   import { atEdge, drags, give } from "./drag";
   import Icon from "./Icon.svelte";
   import Spinner from "./Spinner.svelte";
@@ -22,7 +21,7 @@
     const box = el.parentElement!;
     return drags({
       axis: "y",
-      may: (way, first) => way > 0 && !busy && !menu.open && first.pointerType !== "mouse" && atEdge(first, box),
+      may: (way, first) => way > 0 && !busy && first.pointerType !== "mouse" && atEdge(first, box),
       move(to) {
         const before = armed;
         moving = true;
