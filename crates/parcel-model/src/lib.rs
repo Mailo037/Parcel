@@ -10,6 +10,7 @@ mod event;
 mod login;
 mod mail;
 mod schedule;
+mod updates;
 
 pub use account::*;
 pub use compose::*;
@@ -18,6 +19,7 @@ pub use event::*;
 pub use login::*;
 pub use mail::*;
 pub use schedule::*;
+pub use updates::*;
 
 /// One call from the interface: a method such as `mail.list` and its parameters.
 /// The same shape travels through Tauri (`invoke`) and HTTP (`POST /api/call`).

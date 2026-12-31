@@ -1,5 +1,15 @@
 import { SvelteSet } from "svelte/reactivity";
-import { CallError, host, type Account, type ApiError, type Discovery, type Provider, type SignInKind, type Stamp } from "$lib/api";
+import {
+  CallError,
+  host,
+  type Account,
+  type ApiError,
+  type Discovery,
+  type Provider,
+  type SignInKind,
+  type Color,
+  type Stamp,
+} from "$lib/api";
 import { t, type Key } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { errorText, notices } from "$lib/state/notices.svelte";
@@ -52,6 +62,7 @@ export class Connect {
   done = $state.raw<Account | null>(null);
   name = $state("");
   stamp = $state<Stamp>("other");
+  color = $state<Color>("blue");
 
   #turn = 0;
   #trusted: string | undefined;
@@ -373,6 +384,7 @@ export class Connect {
     this.done = connected;
     this.name = connected.name;
     this.stamp = connected.stamp;
+    this.color = connected.color;
     this.wrong = {};
     this.step = "done";
   }
@@ -380,12 +392,12 @@ export class Connect {
   async #keep(): Promise<void> {
     const { done } = this;
     const name = this.name.trim() || done?.name;
-    if (!done || (name === done.name && this.stamp === done.stamp)) return;
-    await updateAccount({ id: done.id, name, stamp: this.stamp });
-    this.done = { ...done, name: name!, stamp: this.stamp };
+    if (!done || (name === done.name && this.stamp === done.stamp && this.color === done.color)) return;
+    await updateAccount({ id: done.id, name, stamp: this.stamp, color: this.color });
+    this.done = { ...done, name: name!, stamp: this.stamp, color: this.color };
   }
 
-  /** Keeps name and stamp of the new mailbox, then closes or begins again. */
+  /** Keeps name, stamp and colour of the new mailbox, then closes or begins again. */
   async finish(another = false): Promise<void> {
     if (this.busy) return;
     await this.#work(async (turn) => {

@@ -14,6 +14,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.webkit.MimeTypeMap
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
@@ -50,12 +51,19 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
   /** The mail whose notification was tapped, until the interface asks for it. */
   private var tapped: Long? = Notifications.mailOf(activity, activity.intent)
 
+  /** The button of a widget that writes a new mail was tapped, until the interface asks for it. */
+  private var writing = Notifications.writes(activity.intent)
+
   init {
     this.activity.onEdges = { trigger("edges", edges()) }
     CopyCode.onCopied = { mail -> trigger("copied", JSObject().put("mail", mail)) }
   }
 
   override fun onNewIntent(intent: Intent) {
+    if (Notifications.writes(intent)) {
+      writing = true
+      return trigger("write", JSObject())
+    }
     tapped = Notifications.mailOf(activity, intent) ?: return
     trigger("tapped", JSObject())
   }
@@ -107,6 +115,7 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
   @Command
   fun words(invoke: Invoke) {
     notes(activity).edit { putString(WORDS, invoke.getArgs().toString()) }
+    Widgets.draw(activity)
     invoke.resolve()
   }
 
@@ -118,11 +127,42 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
     invoke.resolve(JSObject().put("told", Clipboard.told))
   }
 
+  /**
+   * A short touch of the phone, chosen by what happened. Android picks the strength, and gives none when the person
+   * turned touch feedback off in its settings.
+   */
+  @Command
+  fun feel(invoke: Invoke) {
+    val eleven = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+    val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+    val kind = when (invoke.getArgs().getString("kind")) {
+      "tap" -> HapticFeedbackConstants.KEYBOARD_TAP
+      "tick" -> if (modern) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.CLOCK_TICK
+      "snap" -> if (modern) HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE else HapticFeedbackConstants.CONTEXT_CLICK
+      "release" -> if (modern) HapticFeedbackConstants.GESTURE_THRESHOLD_DEACTIVATE else HapticFeedbackConstants.CLOCK_TICK
+      "hold" -> HapticFeedbackConstants.LONG_PRESS
+      "on" -> if (modern) HapticFeedbackConstants.TOGGLE_ON else HapticFeedbackConstants.CONTEXT_CLICK
+      "off" -> if (modern) HapticFeedbackConstants.TOGGLE_OFF else HapticFeedbackConstants.CLOCK_TICK
+      "done" -> if (eleven) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CONTEXT_CLICK
+      "wrong" -> if (eleven) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+      else -> null
+    }
+    if (kind != null) activity.window.decorView.performHapticFeedback(kind)
+    invoke.resolve()
+  }
+
   /** The mail whose notification was tapped, only once. */
   @Command
   fun tapped(invoke: Invoke) {
     invoke.resolve(JSObject().put("mail", tapped))
     tapped = null
+  }
+
+  /** Whether a widget asked for a new mail, only once. */
+  @Command
+  fun writing(invoke: Invoke) {
+    invoke.resolve(JSObject().put("write", writing))
+    writing = false
   }
 
   /** What Android allows. `ask` means that Parcel may still ask for it. */
@@ -202,6 +242,13 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
     invoke.resolve()
   }
 
+  /** What the widgets on the home screen show. */
+  @Command
+  fun glance(invoke: Invoke) {
+    Widgets.keep(activity, invoke.getArgs())
+    invoke.resolve()
+  }
+
   /**
    * Waits behind everything that Android has said before. A busy Parcel gets the commands of the engine first and
    * does not know yet that the person has left.
@@ -212,6 +259,19 @@ class PhonePlugin(activity: Activity) : Plugin(activity) {
     Handler(Looper.getMainLooper()).post {
       Notifications.show(activity, news)
       invoke.resolve()
+    }
+  }
+
+  /** Installs a new version of Parcel, see [Updates]. */
+  @Command
+  fun install(invoke: Invoke) {
+    val file = File(invoke.getArgs().getString("path"))
+    thread {
+      try {
+        invoke.resolve(JSObject().put("started", Updates.install(activity, file)))
+      } catch (error: Exception) {
+        invoke.reject(error.message ?: error.javaClass.simpleName)
+      }
     }
   }
 

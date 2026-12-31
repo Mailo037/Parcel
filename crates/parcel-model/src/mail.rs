@@ -110,6 +110,32 @@ pub struct ListMail {
     pub limit: Option<u32>,
 }
 
+/// Parameters of `mail.search`. The answer is a [`MailPage`] from every folder but the bin.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "types.gen.ts")]
+pub struct SearchMail {
+    /// Every word has to be somewhere in the names, addresses, subject, text or file names. Capitals and accents do not count.
+    pub words: String,
+    /// Left out means all mailboxes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub account: Option<AccountId>,
+    #[serde(default)]
+    pub unread_only: bool,
+    #[serde(default)]
+    pub starred_only: bool,
+    #[serde(default)]
+    pub with_files: bool,
+    /// `next` of the page before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cursor: Option<String>,
+    /// 1 to 200. Left out means 60.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub limit: Option<u32>,
+}
+
 /// Newest mail first.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "types.gen.ts")]

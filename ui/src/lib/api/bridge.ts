@@ -22,6 +22,12 @@ export interface Bridge {
     /** Tells now and after every change whether the window fills the screen. Returns a function that stops it. */
     watchMaximized?(listener: (maximized: boolean) => void): () => void;
   };
+  /**
+   * Installs the new version that the engine fetched, only in the apps for Windows and Android. Windows ends Parcel
+   * for it and starts it again. Android asks first. Answers false when Android first wants Parcel to be allowed to
+   * install apps.
+   */
+  installUpdate?(): Promise<boolean>;
   /** Only inside the Android app. */
   phone?: Phone;
 }
@@ -41,6 +47,13 @@ export interface Allowed {
   onTime: boolean;
 }
 
+/**
+ * What a touch of the phone says: a `tap` on a button, a `tick` from one step to the next, a `snap` when letting go
+ * would do something now and a `release` when it no longer would, a `hold` that opens a menu, a switch turned `on` or
+ * `off`, something `done`, something `wrong`.
+ */
+export type Feel = "tap" | "tick" | "snap" | "release" | "hold" | "on" | "off" | "done" | "wrong";
+
 /** What the interface needs from a phone. */
 export interface Phone {
   /** The back button calls this. With null it does what Android wants, which is to leave Parcel. */
@@ -51,12 +64,21 @@ export interface Phone {
   bars(look: { darkTop: boolean; darkBottom: boolean; theme: "system" | "light" | "dark" }): void;
   /** `secret` keeps the text out of the preview. Answers whether Android itself tells the person that something was copied. */
   copy(text: string, secret: boolean): Promise<boolean>;
+  /** A short touch of the phone. Android chooses its strength and leaves it out when the person turned touch feedback off. */
+  feel(kind: Feel): void;
   /** The first picture is drawn. Until then Android shows the icon of Parcel. */
   ready(): void;
   /** Text for the moments when the interface is not there. */
-  words(words: Record<"newMail" | "copyCode" | "copied" | "lockedTitle" | "lockedText" | "tryAgain" | "startOver", string>): void;
-  /** Somebody tapped the notification of a mail, maybe before Parcel had even started. */
+  words(
+    words: Record<
+      "newMail" | "copyCode" | "copied" | "lockedTitle" | "lockedText" | "tryAgain" | "startOver" | "inbox" | "write" | "allRead",
+      string
+    >,
+  ): void;
+  /** Somebody tapped the notification of a mail or a mail in a widget, maybe before Parcel had even started. */
   onTapped(listener: (mail: number) => void): void;
+  /** Somebody tapped the button of a widget that writes a new mail, maybe before Parcel had even started. */
+  onWrite(listener: () => void): void;
   /** Somebody copied the code of a mail from its notification. */
   onCopied(listener: (mail: number) => void): void;
   allowed(): Promise<Allowed>;

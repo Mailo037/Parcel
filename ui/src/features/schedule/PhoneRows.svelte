@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds } from "$lib/state/menu.svelte";
@@ -41,7 +42,7 @@
           <Swipe arrives={outbox.arrived.has(entry.key)} leaves={outbox.folded.has(entry.key)}>
             <article class="prow" data-key={entry.key} data-leaving={outbox.folded.has(entry.key)} {@attach holds(() => menuOf(entry))}>
               <button class="hit" aria-label={rowLabel(entry, outbox.now)} onclick={() => open(entry)}></button>
-              <Initials name={first?.name || first?.address || ""} tone={mailbox?.stamp ?? "other"} />
+              <Initials name={first?.name || first?.address || ""} tone={tone(mailbox)} />
               <div class="tx">
                 <div class="l1">
                   <strong dir="auto">{t("list.to", { name: names(entry.mail.to) })}</strong>
@@ -52,7 +53,7 @@
                 <div class="l2"><span dir="auto">{entry.mail.subject || t("list.no_subject")}</span></div>
                 <div class="l3" data-failed={failed(entry)}>
                   <span dir="auto">{rowNote(entry, outbox.now)}</span>
-                  {#if mailbox}<b class="tag paper" data-tone={mailbox.stamp}>{mailbox.name}</b>{/if}
+                  {#if mailbox}<b class="tag paper" data-tone={tone(mailbox)}>{mailbox.name}</b>{/if}
                 </div>
               </div>
             </article>

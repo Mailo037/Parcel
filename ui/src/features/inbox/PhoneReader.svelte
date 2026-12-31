@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import { features } from "$features";
   import type { Person } from "$lib/api";
   import { t } from "$lib/i18n";
@@ -81,7 +82,7 @@
           {@attach holds(() => mailMenu(mail))}
         >
           <h1 dir="auto">{mail.subject || t("list.no_subject")}</h1>
-          <div class="label paper" data-tone={mailbox?.stamp ?? "other"}>
+          <div class="label paper" data-tone={tone(mailbox)}>
             <div>
               <span>{t("mail.from")}</span>
               {@render who(mail.from)}
@@ -103,7 +104,9 @@
                 </MorePeople>
               </div>
             </div>
-            <div class="post"><span class="pst"><Stamp stamp={mailbox?.stamp ?? "other"} /></span><Postmark date={mail.date} /></div>
+            <div class="post">
+              <span class="pst"><Stamp stamp={mailbox?.stamp ?? "other"} of={mailbox} /></span><Postmark date={mail.date} />
+            </div>
           </div>
           {#if mail.files.length > 0}<div class="pfiles"><Files {mail} /></div>{/if}
           <MailBody {mail} />

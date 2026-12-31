@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds, menu } from "$lib/state/menu.svelte";
@@ -26,7 +27,7 @@
 <main class="sheetbox">
   <div class="scroll cards" {@attach fadeEdges}>
     {#each mailboxes.all as account (account.id)}
-      <div class="card paper" data-tone={account.stamp} {@attach holds(() => accountMenu(account))}>
+      <div class="card paper" data-tone={tone(account)} {@attach holds(() => accountMenu(account))}>
         <button
           class="hit"
           aria-label={account.name}
@@ -35,7 +36,7 @@
             place.go("inbox");
           }}
         ></button>
-        <span class="pst"><Stamp stamp={account.stamp} /></span>
+        <span class="pst"><Stamp stamp={account.stamp} of={account} /></span>
         <span>
           <b><bdi>{account.name}</bdi></b><em dir="ltr">{account.address}</em>
           {#if inTrouble(account)}

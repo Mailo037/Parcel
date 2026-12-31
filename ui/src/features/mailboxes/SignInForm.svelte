@@ -20,7 +20,13 @@
 
 {#if connect.note}<p class="says">{connect.note}</p>{/if}
 {#if connect.again}
-  <MailboxCard name={connect.again.name} address={connect.again.address} stamp={connect.again.stamp} />
+  <MailboxCard
+    name={connect.again.name}
+    address={connect.again.address}
+    provider={connect.again.provider}
+    stamp={connect.again.stamp}
+    color={connect.again.color}
+  />
 {/if}
 
 {#if kind === "app_password"}

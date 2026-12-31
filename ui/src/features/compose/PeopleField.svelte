@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import type { Snippet } from "svelte";
   import type { Person } from "$lib/api";
   import { t } from "$lib/i18n";
@@ -266,7 +267,7 @@
         onmousemove={() => (marked = index)}
         onclick={() => add([person])}
       >
-        <Initials name={personName(person)} tone={mailboxes.get(letter.account)?.stamp ?? "other"} />
+        <Initials name={personName(person)} tone={tone(mailboxes.get(letter.account))} />
         <span>
           <b><bdi>{personName(person)}</bdi></b>
           {#if person.name}<em>{person.address}</em>{/if}

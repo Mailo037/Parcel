@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use parcel_core::model::{Account, AccountState, Call, ErrorCode, Event, Security, ServerSettings, Stamp};
+use parcel_core::model::{Account, AccountState, Call, Color, ErrorCode, Event, Security, ServerSettings, Stamp};
 use parcel_core::{Config, Engine, MemorySecrets, OauthClients, Platform, SecretStore};
 use serde_json::{Value, json};
 
@@ -87,7 +87,7 @@ async fn a_mailbox_is_connected_and_still_there_after_a_restart() {
 }
 
 #[tokio::test]
-async fn names_and_stamps_are_shared_out() {
+async fn names_stamps_and_colors_are_shared_out() {
     let parcel = Parcel::on(Platform::Desktop).await;
     let users: Vec<_> = (0..6).map(|number| format!("ana{number}@studio.example")).collect();
     let imap = Imap::plain(&users.iter().map(|user| (user.as_str(), "x")).collect::<Vec<_>>()).await;
@@ -98,8 +98,9 @@ async fn names_and_stamps_are_shared_out() {
     let names: Vec<_> = list.iter().map(|account| account.name.as_str()).collect();
     assert_eq!(names, ["Studio", "Studio 2", "Studio 3", "Studio 4", "Studio 5", "Studio 6"]);
     let stamps: Vec<_> = list.iter().map(|account| account.stamp).collect();
-    assert_eq!(stamps[..5], Stamp::ALL);
-    assert_eq!(stamps[5], stamps[0]);
+    assert_eq!(stamps, Stamp::PICTURES[..6]);
+    let colors: Vec<_> = list.iter().map(|account| account.color).collect();
+    assert_eq!(colors, Color::ALL[..6]);
 }
 
 #[tokio::test]
@@ -222,9 +223,10 @@ async fn a_mailbox_can_be_renamed_and_removed() {
     let imap = Imap::plain(&[("ana@x.example", "x")]).await;
     let id = parcel.add("other", "ana@x.example", "x", &imap.servers("")).await.unwrap().id;
 
-    let change = json!({ "id": id, "name": " Work ", "sender_name": "Ana Bell\r\nBcc: x@x.example", "stamp": "club" });
+    let change =
+        json!({ "id": id, "name": " Work ", "sender_name": "Ana Bell\r\nBcc: x@x.example", "stamp": "club", "color": "rose" });
     let account: Account = serde_json::from_value(parcel.call("update", change).await.unwrap()).unwrap();
-    assert_eq!((account.name.as_str(), account.stamp), ("Work", Stamp::Club));
+    assert_eq!((account.name.as_str(), account.stamp, account.color), ("Work", Stamp::Club, Color::Rose));
     assert!(!account.sender_name.contains(['\r', '\n']) && account.sender_name.starts_with("Ana Bell"));
     parcel.call("update", json!({ "id": id, "sender_name": "" })).await.unwrap();
     let account = parcel.list().await.remove(0);

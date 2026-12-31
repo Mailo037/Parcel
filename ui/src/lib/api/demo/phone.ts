@@ -10,10 +10,12 @@ export function demoPhone(): Phone {
       return Promise.resolve();
     },
     bars() {},
+    feel() {},
     copy: (text) => navigator.clipboard.writeText(text).then(() => false),
     ready() {},
     words() {},
     onTapped() {},
+    onWrite() {},
     onCopied() {},
     allowed: () => Promise.resolve({ ...allowed }),
     askNotifications() {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { folder, shownFolders } from "$features";
   import type { Folder } from "$lib/feature";
+  import { feel } from "$lib/feel";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { place } from "$lib/state/place.svelte";
@@ -61,7 +62,7 @@
     const inside = Math.max(from - far, Math.min(from + far, to));
     const gone = Math.abs(inside - from);
     const aimed = from + Math.sign(inside - from) * (gone < 1 ? Number(gone >= ENOUGH) : Math.round(gone));
-    if (wheel?.held && wheel.to !== aimed) navigator.vibrate?.(8);
+    if (wheel?.held && wheel.to !== aimed) feel("tick");
     wheel = { at: inside + give(to - inside, OVER), to: aimed, held: true };
     // A finger that rests gives no more steps, but the wheel still has to come to where it is.
     cancelAnimationFrame(follows);
@@ -105,7 +106,7 @@
   {@attach turns}
 >
   <h1>
-    <Turn id={place.folder} way={() => (place.unseen || wheel ? null : { x: place.way })}>
+    <Turn id={place.folder} way={() => (place.unseen || wheel ? null : { [place.axis]: place.way })}>
       {@render name(t(folder(place.folder).name))}
     </Turn>
     {#if wheel}

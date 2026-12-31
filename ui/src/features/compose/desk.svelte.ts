@@ -1,5 +1,6 @@
 import { tick } from "svelte";
 import { CallError, type MailRow, type StartDraft } from "$lib/api";
+import { feel } from "$lib/feel";
 import { t } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { layers } from "$lib/state/layers.svelte";
@@ -282,6 +283,7 @@ class Desk {
     const at = letter.leavesAt;
     await planMail(letter.id, at);
     const mailbox = mailboxes.get(letter.account)?.name ?? "";
+    feel("done");
     notices.say(at === null ? t("compose.sent", { mailbox }) : t("compose.leaves", { when: whenInText(at) }), () => {
       // Right now, also when another mail is still on its way to the window. Its time runs out.
       const back = takeBack(letter.id);

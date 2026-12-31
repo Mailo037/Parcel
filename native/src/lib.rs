@@ -10,6 +10,7 @@ mod files;
 mod notify;
 #[cfg(desktop)]
 mod secrets;
+mod update;
 mod window;
 
 use std::path::PathBuf;
@@ -127,7 +128,7 @@ pub fn run() {
             window::open(app)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![platform, call, save_file, window::drawn])
+        .invoke_handler(tauri::generate_handler![platform, call, save_file, update::install_update, window::drawn])
         .build(tauri::generate_context!())
         .expect("the window of Parcel could not be created");
 

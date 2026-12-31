@@ -20,6 +20,7 @@ What a feature gets from `Context`:
 | `secrets`          | The store for passwords and tokens                                                                                 |
 | `platform`         | Desktop, Phone or Server                                                                                           |
 | `emit(event)`      | Tells the interface that something changed. A new feature uses `Event::Feature { name, data }`                     |
+| `data_dir`         | The folder of the database, for files of a feature such as a downloaded update. Empty in tests                     |
 
 `Accounts::access(id)` gives the servers of a mailbox and a working sign-in, with a renewed token if needed. Use it for IMAP and for SMTP.
 
@@ -29,7 +30,8 @@ Mail leaves only through the outbox of the feature `schedule`. [SENDING.md](SEND
 
 1. Create `ui/src/features/<name>/` with
    - `api.ts`: one typed function per method, made with `call` from `$lib/api`,
-   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries, pages of the settings, something small in the row of a mail, a field above its text, buttons below it, the title bar, shortcuts,
+   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries, pages of the settings, something small in the row of a mail, a field above its text, buttons below it, the title bar, the head of the phone and the row below its mailboxes, shortcuts,
+   - a page of the settings lists in `finds` the names of what stands on it, so that the search of the settings finds them,
    - `<name>.css` if it needs its own styles, with logical properties and tokens only,
    - `demo.ts`: exports `demo` with sample answers, so that `npm run demo` shows the feature.
 2. Add it to the list in `ui/src/features/index.ts`.
@@ -37,22 +39,24 @@ Mail leaves only through the outbox of the feature `schedule`. [SENDING.md](SEND
 
 What is there already:
 
-|                               |                                                                                                                                                                                   |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside, rows to pull aside. `SettingsPart` is a part of a settings page, `SettingRow` one line of it |
-| `$lib/ui/SnapSheet.svelte`    | The sheet of a phone page whose head goes away step by step. The shell puts every list into one, so a `List` brings only rows                                                     |
-| `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                                                                                  |
-| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press. The innermost wins, marked text keeps the browser's menu                                                        |
-| `$lib/ui/drag`                | `drags` lets something follow a finger or the mouse. `away` and `PullRefresh` beside it are built with it                                                                         |
-| `$lib/ui/elastic`             | The springs. `comes` lets the rows of a new list swing in, `arrives` and `leaves` are for one thing, `unfolds` for a row that is new in a list                                    |
-| `$lib/ui/marks.svelte`        | `marked` lets the mark on the current one of several things glide. The first child of the box is `<span class="spot">`                                                            |
-| `$lib/ui/Turn`                | Exchanges words as a whole, such as a title                                                                                                                                       |
-| `$lib/copy`                   | `copy` puts a text into the clipboard and says so, on every platform                                                                                                              |
-| `$lib/links`                  | Opens links, and the menu of a link                                                                                                                                               |
-| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one and Tab stays inside                                                             |
-| `$lib/state/settings.svelte`  | `show` opens the settings, also straight at a page or at an inner page, such as one mailbox                                                                                       |
-| `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                                                                           |
-| `$lib/state/place.svelte`     | The folder and the mailbox that are shown, and which way the last step went. New things come from there                                                                           |
-| `$features/inbox/box.svelte`  | The list on screen and the open mail                                                                                                                                              |
-| `$features/compose`           | `write` opens the window for a new mail or an answer, `resume` goes on with one                                                                                                   |
-| `$features/schedule`          | `when.ask` asks for a time, `whenInText` and `whenLabel` put one into words                                                                                                       |
+|                               |                                                                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside, rows to pull aside. `SettingsPart` is a part of a settings page, `SettingRow` one line of it                |
+| `$lib/ui/SnapSheet.svelte`    | The sheet of a phone page whose head goes away step by step. The shell puts every list into one, so a `List` brings only rows                                                                    |
+| `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                                                                                                 |
+| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press. The innermost wins, marked text keeps the browser's menu. An item with `checked` is turned on and off, and the menu stays open |
+| `$lib/ui/drag`                | `drags` lets something follow a finger or the mouse. `away` and `PullRefresh` beside it are built with it                                                                                        |
+| `$lib/ui/elastic`             | The springs. `comes` lets the rows of a new list swing in, `arrives` and `leaves` are for one thing, `unfolds` for a row that is new in a list                                                   |
+| `$lib/ui/marks.svelte`        | `marked` lets the mark on the current one of several things glide. The first child of the box is `<span class="spot">`                                                                           |
+| `$lib/ui/Turn`                | Exchanges words as a whole, such as a title                                                                                                                                                      |
+| `$lib/feel`                   | `feel` lets the phone answer with a short touch. Buttons, switches and choices already do it by themselves                                                                                       |
+| `$lib/copy`                   | `copy` puts a text into the clipboard and says so, on every platform                                                                                                                             |
+| `$lib/links`                  | Opens links, and the menu of a link                                                                                                                                                              |
+| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one and Tab stays inside                                                                            |
+| `$lib/ui/Marked.svelte`       | A text with the words of a search marked, without regard to capitals and accents                                                                                                                 |
+| `$lib/state/settings.svelte`  | `show` opens the settings, also straight at a page or at an inner page, such as one mailbox                                                                                                      |
+| `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                                                                                          |
+| `$lib/state/place.svelte`     | The folder and the mailbox that are shown, and which way the last step went. New things come from there                                                                                          |
+| `$features/inbox/box.svelte`  | The list on screen and the open mail. A `Lens` puts another list in place of the folder, as the search does                                                                                      |
+| `$features/compose`           | `write` opens the window for a new mail or an answer, `resume` goes on with one                                                                                                                  |
+| `$features/schedule`          | `when.ask` asks for a time, `whenInText` and `whenLabel` put one into words                                                                                                                      |

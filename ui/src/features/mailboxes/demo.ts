@@ -7,10 +7,12 @@ import type {
   OauthStart,
   Provider,
   SignInAgain,
+  Color,
   Stamp,
   UpdateAccount,
 } from "$lib/api";
 import { CallError } from "$lib/api";
+import { COLORS } from "$lib/ui/stamps";
 import { emit, type Demo } from "$lib/api/demo";
 
 /**
@@ -20,23 +22,24 @@ import { emit, type Demo } from "$lib/api/demo";
 const look = new URLSearchParams(location.search);
 const phone = look.get("platform") === "android";
 
-const mailbox = (id: Stamp, name: string, address: string, provider: string, trouble?: AccountState): Account => ({
+const mailbox = (id: Stamp, color: Color, name: string, address: string, provider: string, trouble?: AccountState): Account => ({
   id,
   name,
   address,
   sender_name: "Mara Lindholm",
   provider,
   stamp: id,
+  color,
   state: look.has("offline") ? { kind: "offline" } : look.has("trouble") && trouble ? trouble : { kind: "ready" },
   unread: 0,
 });
 
 /** The mailboxes that the sample mail belongs to. */
 export const samples: Account[] = [
-  mailbox("home", "Personal", "mara.l@gmail.example", "gmail"),
-  mailbox("private", "Private", "mara.lindholm@proton.example", "proton", { kind: "failed", code: "bridge_not_running" }),
-  mailbox("studio", "Studio", "hello@lindholm.example", "other"),
-  mailbox("club", "Rowing club", "mara.rowing@outlook.example", "outlook", { kind: "sign_in_needed" }),
+  mailbox("home", "blue", "Personal", "mara.l@gmail.example", "gmail"),
+  mailbox("private", "teal", "Private", "mara.lindholm@proton.example", "proton", { kind: "failed", code: "bridge_not_running" }),
+  mailbox("studio", "violet", "Studio", "hello@lindholm.example", "other"),
+  mailbox("club", "orange", "Rowing club", "mara.rowing@outlook.example", "outlook", { kind: "sign_in_needed" }),
 ];
 
 export const accounts: Account[] = look.has("empty")
@@ -99,7 +102,8 @@ function connect(provider: string, address: string): Account {
   if (accounts.some((entry) => entry.address === address)) throw new CallError({ code: "already_connected" });
   const name = providers.find((entry) => entry.id === provider)?.name ?? address.split("@")[1] ?? address;
   const free = samples.map((entry) => entry.stamp).find((stamp) => !accounts.some((entry) => entry.stamp === stamp)) ?? "other";
-  const account: Account = { ...mailbox(free, name, address, provider), id: `demo-${(added += 1)}`, state: { kind: "syncing" } };
+  const color = COLORS.find((one) => !accounts.some((entry) => entry.color === one)) ?? "blue";
+  const account: Account = { ...mailbox(free, color, name, address, provider), id: `demo-${(added += 1)}`, state: { kind: "syncing" } };
   accounts.push(account);
   emit({ kind: "accounts_changed" });
   setTimeout(() => {

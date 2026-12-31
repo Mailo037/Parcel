@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { canFeel } from "$lib/feel";
   import { t } from "$lib/i18n";
   import { prefs, setPrefs, type Density, type Theme } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import SettingsPart from "$lib/ui/SettingsPart.svelte";
+  import Toggle from "$lib/ui/Toggle.svelte";
   import Picture from "./Picture.svelte";
   import { THEMES, VIEWS } from "./looks";
 
@@ -18,6 +20,14 @@
 <SettingsPart name={t("view.name")}>
   {@render tiles(t("view.name"), VIEWS, prefs.density, useDensity, dense)}
 </SettingsPart>
+<SettingsPart name={t("settings.colors")}>
+  <Toggle on={prefs.colors} label={t("settings.colors_on")} onchange={(colors) => setPrefs({ colors })} />
+</SettingsPart>
+{#if canFeel()}
+  <SettingsPart name={t("settings.feel")}>
+    <Toggle on={prefs.feel} label={t("settings.feel_on")} onchange={(feel) => setPrefs({ feel })} />
+  </SettingsPart>
+{/if}
 
 {#snippet themed(theme: Theme)}
   {#if theme === "system"}

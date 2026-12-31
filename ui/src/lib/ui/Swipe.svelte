@@ -21,10 +21,12 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { type Snippet, tick } from "svelte";
+  import { feel } from "$lib/feel";
   import { drags, give } from "./drag";
   import { unfolds } from "./elastic";
   import Icon from "./Icon.svelte";
+  import { stir } from "./motion/live";
 
   interface Props {
     /** What happens when the row is pulled to the left, and to the right. The sides stay the same in every language. */
@@ -60,7 +62,9 @@
       moving = used = true;
       if (way !== 0) side = way < 0 ? "left" : "right";
       x = action ? way : give(way, DEAD);
-      if (armed && !before) navigator.vibrate?.(8);
+      if (armed !== before) feel(armed ? "snap" : "release");
+      // The part behind the row may come with this very step.
+      if (armed && !before) void tick().then(() => stir(el.querySelector(".under")));
     },
     end(_way, _speed, lost) {
       const now = armed && !lost ? action : undefined;

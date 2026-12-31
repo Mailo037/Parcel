@@ -8,11 +8,13 @@ The icons are in `ui/src/lib/ui/icons.ts`. They are drawn for Parcel, no other s
 - Icons that can be on have a second shape: a line when off, filled when on. The filling grows from the middle
 - Icons that point sideways are in the list of mirrored icons at the end of the file, for right-to-left languages
 
-Put a new icon next to the others and give it a motion, see below. Look at both in the gallery before you keep them. The app icon is `ui/public/icon.svg`. After a change run `npx tauri icon ui/public/icon.svg -o native/icons`.
+Put a new icon next to the others and give it a motion, see below. Look at both in the gallery before you keep them. The app icon is `ui/public/icon.svg`.
+
+Provider logos are the one exception: `ui/src/lib/ui/logos.ts` has one for every provider in `providers.json`, in one colour, with the brand's colour beside it. Most are paths from [Simple Icons](https://simpleicons.org) (CC0). Brands that Simple Icons does not have, or removed at the owner's request, are drawn for Parcel after the brand: a shape, or the word of the wordmark. `LogoMark` draws them: white on the brand's colour in the list of providers (dark on the few very light brands, marked `dark`), in the ink of the mailbox's colour on its stamp. A shape with a hole is drawn with the hole the other way round, because the paths fill by winding. The logos are trademarks of their owners and only name the provider. A new provider needs a logo too.
 
 ## How they move
 
-Icons move when somebody points at their button, reaches it with the keyboard or presses it. The parts move, not the picture: the lid of the bin swings up on its hinge, a ball of paper flies in, the can shakes. A click on the star fills it and throws sparks. When a new mail arrives, a letter falls into the inbox.
+Icons move when somebody points at their button, reaches it with the keyboard or presses it. A finger cannot point, so on a touch screen they move when it comes down on the button, unless the page starts to scroll within 60 ms. Where a finger reaches something without a click, `stir(place)` moves its icons: the tab below the mark of the tab bar, the sign behind a pulled row and the arrow above a list pulled down, once letting go would do it. The parts move, not the picture: the lid of the bin swings up on its hinge, a ball of paper flies in, the can shakes. A click on the star fills it and throws sparks. When a new mail arrives, a letter falls into the inbox.
 
 - **`ui/src/lib/ui/motion/motions.ts`** holds the motion of every icon. The type check fails for an icon without one.
 - **`path.ts`** turns the drawing into points and has the tools to move them: `move`, `turn`, `size`, `bend`, `cut`. The line is drawn along the moved points, so it keeps its thickness. No icon is scaled or skewed as a picture, only the one behind a pulled row and the one in the tab bar grow and shrink with their place.

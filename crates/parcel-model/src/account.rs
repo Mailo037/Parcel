@@ -18,6 +18,8 @@ pub struct Account {
     /// Id of an entry of `accounts.providers`, or "other".
     pub provider: String,
     pub stamp: Stamp,
+    /// The colour of the mailbox: its stamp, and the app while only its mail is shown.
+    pub color: Color,
     pub state: AccountState,
     /// Unread mail in the inbox.
     #[ts(type = "number")]
@@ -34,10 +36,56 @@ pub enum Stamp {
     Studio,
     Club,
     Other,
+    Work,
+    Family,
+    Travel,
+    /// The logo of the provider, or the initials of the mailbox when Parcel has no logo for it.
+    Logo,
+    /// The initials of the mailbox's name.
+    Letter,
 }
 
 impl Stamp {
-    pub const ALL: [Stamp; 5] = [Stamp::Home, Stamp::Private, Stamp::Studio, Stamp::Club, Stamp::Other];
+    /// The stamps with a picture, in the order new mailboxes get them.
+    pub const PICTURES: [Stamp; 8] =
+        [Stamp::Home, Stamp::Private, Stamp::Studio, Stamp::Club, Stamp::Other, Stamp::Work, Stamp::Family, Stamp::Travel];
+}
+
+/// The colour of a mailbox. The interface has a paper, a line and an ink for each, in light and dark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "types.gen.ts")]
+pub enum Color {
+    Blue,
+    Teal,
+    Violet,
+    Green,
+    Orange,
+    Rose,
+    Sky,
+    Amber,
+    Plum,
+    Red,
+    Lime,
+    Slate,
+}
+
+impl Color {
+    /// All colours, in the order new mailboxes get them.
+    pub const ALL: [Color; 12] = [
+        Color::Blue,
+        Color::Teal,
+        Color::Violet,
+        Color::Green,
+        Color::Orange,
+        Color::Rose,
+        Color::Sky,
+        Color::Amber,
+        Color::Plum,
+        Color::Red,
+        Color::Lime,
+        Color::Slate,
+    ];
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -251,6 +299,9 @@ pub struct UpdateAccount {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub stamp: Option<Stamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub color: Option<Color>,
 }
 
 /// Parameters of `accounts.remove`. The mail stays at the provider.

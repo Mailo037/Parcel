@@ -3,12 +3,14 @@
   import MailList from "$features/inbox/MailList.svelte";
   import Reader from "$features/inbox/Reader.svelte";
   import Welcome from "$features/mailboxes/Welcome.svelte";
+  import { box } from "$features/inbox/box.svelte";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { place } from "$lib/state/place.svelte";
   import Sidebar from "./Sidebar.svelte";
   import TopBar from "./TopBar.svelte";
 
-  const own = $derived(folder(place.folder).List);
+  // A lens, such as a search, shows mail from everywhere in the list of the inbox.
+  const own = $derived(box.lens ? undefined : folder(place.folder).List);
   const top = features.find((feature) => feature.TopBar)?.TopBar;
 </script>
 

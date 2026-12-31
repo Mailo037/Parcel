@@ -205,6 +205,27 @@ pub fn http_public() -> ApiResult<reqwest::Client> {
     web().no_proxy().dns_resolver(PublicOnly).build().map_err(ApiError::internal)
 }
 
+/// For large downloads, such as a new version of Parcel. Follows up to five redirects, but only to addresses that
+/// `allowed` accepts, and gives up when nothing arrives for 20 seconds instead of after a fixed time.
+pub fn http_download(allowed: fn(&reqwest::Url) -> bool) -> ApiResult<reqwest::Client> {
+    let redirects = reqwest::redirect::Policy::custom(move |attempt| {
+        if attempt.previous().len() >= 5 {
+            attempt.error("too many redirects")
+        } else if allowed(attempt.url()) {
+            attempt.follow()
+        } else {
+            attempt.error("a redirect to a strange address")
+        }
+    });
+    reqwest::Client::builder()
+        .tls_backend_preconfigured(config(public_verifier()))
+        .redirect(redirects)
+        .connect_timeout(CONNECT_LIMIT)
+        .read_timeout(CONNECT_LIMIT)
+        .build()
+        .map_err(ApiError::internal)
+}
+
 fn web() -> reqwest::ClientBuilder {
     reqwest::Client::builder()
         .tls_backend_preconfigured(config(public_verifier()))

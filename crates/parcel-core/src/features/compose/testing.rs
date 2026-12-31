@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use mail_parser::MessageParser;
 use parcel_model::{
-    Account, AccountId, AccountState, ApiError, ApiResult, Endpoint, FileKind, FolderRole, Mail, MailBody, MailFile, MailId,
-    MailRow, Person, Security, ServerSettings, Stamp,
+    Account, AccountId, AccountState, ApiError, ApiResult, Color, Endpoint, FileKind, FolderRole, Mail, MailBody, MailFile,
+    MailId, MailRow, Person, Security, ServerSettings, Stamp,
 };
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -58,6 +58,7 @@ pub fn account(id: &str, address: &str) -> Account {
         sender_name: "Mara Lindholm".into(),
         provider: "other".into(),
         stamp: Stamp::Studio,
+        color: Color::Violet,
         state: AccountState::Ready,
         unread: 0,
     }

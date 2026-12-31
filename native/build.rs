@@ -13,6 +13,7 @@ fn main() {
             "ask_notifications",
             "allow_servers",
             "copy",
+            "feel",
             "open_settings",
             "register_listener",
             "remove_listener",

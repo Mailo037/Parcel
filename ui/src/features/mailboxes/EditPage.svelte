@@ -7,6 +7,7 @@
   import { failText } from "./connect.svelte";
   import { edit } from "./editing.svelte";
   import MailboxCard from "./MailboxCard.svelte";
+  import ColorPicker from "./ColorPicker.svelte";
   import StampPicker from "./StampPicker.svelte";
 
   const { account } = $derived(edit);
@@ -30,7 +31,13 @@
       void edit.save();
     }}
   >
-    <MailboxCard name={edit.name || account.name} address={account.address} stamp={edit.stamp} />
+    <MailboxCard
+      name={edit.name || account.name}
+      address={account.address}
+      provider={account.provider}
+      stamp={edit.stamp}
+      color={edit.color}
+    />
     {#if trouble}
       <div class="says">
         <Icon name="alert" /><span>{trouble}</span>
@@ -48,7 +55,8 @@
         maxlength={120}
       />
     </div>
-    <StampPicker bind:value={edit.stamp} />
+    <StampPicker bind:value={edit.stamp} of={{ name: edit.name || account.name, provider: account.provider, color: edit.color }} />
+    <ColorPicker bind:value={edit.color} />
     {#if edit.wrong}<p class="wrong" role="alert">{edit.wrong}</p>{/if}
     <footer class="acts">
       <Button icon="bin" kind="warn" onclick={() => confirmRemove(account)}>{t("mailboxes.remove")}</Button>

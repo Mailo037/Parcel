@@ -11,6 +11,7 @@
   import { comes, leaves, unfolds } from "$lib/ui/elastic";
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import Marked from "$lib/ui/Marked.svelte";
   import { marked } from "$lib/ui/marks.svelte";
   import { settle } from "$lib/ui/recast";
   import { fadeEdges } from "$lib/ui/scroll";
@@ -27,13 +28,16 @@
   const current = $derived(folder(place.folder));
   const account = $derived(place.account ? mailboxes.get(place.account) : undefined);
   const title = $derived(
-    !account
-      ? t(current.name)
-      : place.folder === "inbox"
-        ? account.name
-        : t("list.in_mailbox", { folder: t(current.name), mailbox: account.name }),
+    box.lens
+      ? box.lens.title
+      : !account
+        ? t(current.name)
+        : place.folder === "inbox"
+          ? account.name
+          : t("list.in_mailbox", { folder: t(current.name), mailbox: account.name }),
   );
-  const groups = $derived(grouped(box.rows));
+  const groups = $derived(box.lens?.groups?.(box.rows) ?? grouped(box.rows));
+  const marks = $derived(box.lens?.marks ?? []);
   let lists: HTMLElement;
   /** The folders stand below each other in the sidebar, so their lists do too. */
   const way = () => ({ y: box.turn.way || 0.5 });
@@ -64,12 +68,14 @@
     <IconButton label={t("list.refresh")} onclick={() => box.refresh()}>
       {#if box.refreshing}<Spinner />{:else}<Icon name="refresh" />{/if}
     </IconButton>
-    <IconButton
-      icon="filter"
-      active={box.unreadOnly}
-      label={box.unreadOnly ? t("list.show_all") : t("list.unread_only")}
-      onclick={() => (box.unreadOnly = !box.unreadOnly)}
-    />
+    {#if !box.lens}
+      <IconButton
+        icon="filter"
+        active={box.unreadOnly}
+        label={box.unreadOnly ? t("list.show_all") : t("list.unread_only")}
+        onclick={() => (box.unreadOnly = !box.unreadOnly)}
+      />
+    {/if}
     <IconButton
       label={prefs.density === "compact" ? t("view.use_spacious") : t("view.use_compact")}
       onclick={() =>
@@ -79,6 +85,7 @@
     </IconButton>
   </div>
   <MailboxNote />
+  {#if box.lens?.Head}{const Head = $derived(box.lens.Head)}<Head />{/if}
   <div class="turns" bind:this={lists}>
     {#key box.turn}
       <div
@@ -113,23 +120,25 @@
                 ></button>
                 <div class="tx">
                   <div class="l1">
-                    <strong dir="auto">{rowName(row)}</strong>
+                    <strong dir="auto"><Marked text={rowName(row)} words={marks} /></strong>
                     <span class="ico" data-show={row.starred}><Icon name="star" /></span>
                     <span class="ico clip tight" data-show={row.has_files}><Icon name="clip" /></span>
                     <time datetime={new Date(row.date).toISOString()}>{rowTime(row)}</time>
                   </div>
-                  <div class="l2" dir="auto">{row.subject || t("list.no_subject")}</div>
+                  <div class="l2" dir="auto"><Marked text={row.subject || t("list.no_subject")} words={row.subject ? marks : []} /></div>
                   <div class="l3">
-                    <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span><span dir="auto">{row.snippet}</span>
+                    <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span><span dir="auto">
+                      <Marked text={row.snippet} words={marks} />
+                    </span>
                     {#each extras as Extra, index (index)}<Extra mail={row} />{/each}
                   </div>
                 </div>
-                {#if mailbox}<span class="st" title={mailbox.name}><Stamp stamp={mailbox.stamp} /></span>{/if}
+                {#if mailbox}<span class="st" title={mailbox.name}><Stamp stamp={mailbox.stamp} of={mailbox} /></span>{/if}
               </article>
             {/each}
           </section>
         {/each}
-        <ListEnd empty={box.unreadOnly ? t("empty.unread") : t(current.empty)} />
+        <ListEnd empty={box.lens?.empty ?? (box.unreadOnly ? t("empty.unread") : t(current.empty))} />
       </div>
     {/key}
   </div>

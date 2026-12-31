@@ -64,7 +64,7 @@
         if (desk.letter) desk.letter.account = account.id;
       }}
     >
-      <span class="st"><Stamp stamp={account.stamp} /></span>
+      <span class="st"><Stamp stamp={account.stamp} of={account} /></span>
       <span><b><bdi>{account.name}</bdi></b>{account.address}</span>
       <span class="tick" data-show={chosen}><Icon name="check" /></span>
     </button>

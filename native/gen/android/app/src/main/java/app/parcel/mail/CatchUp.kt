@@ -45,6 +45,7 @@ class CatchUp(context: Context, parameters: WorkerParameters) : Worker(context, 
       wake(applicationContext)
     }
     Notifications.show(applicationContext, report.getJSONArray("news"))
+    report.optJSONObject("glance")?.let { Widgets.keep(applicationContext, it) }
     return if (report.getBoolean("again")) later() else Result.success()
   }
 

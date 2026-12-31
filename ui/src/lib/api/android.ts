@@ -32,6 +32,8 @@ export function androidPhone(): Phone {
     },
     bars: (look) => void run("bars", look).catch(failed),
     copy: async (text, secret) => (await run<{ told: boolean }>("copy", { text, secret })).told,
+    // Without a word when it fails: it comes with every touch.
+    feel: (kind) => void run("feel", { kind }).catch(() => {}),
     ready: () => void run("ready").catch(failed),
     words: (words) => void run("words", words).catch(failed),
     onTapped(listener) {
@@ -41,6 +43,15 @@ export function androidPhone(): Phone {
         if (mail) listener(mail);
       };
       void addPluginListener("phone", "tapped", () => void fetch().catch(failed))
+        .then(fetch)
+        .catch(failed);
+    },
+    onWrite(listener) {
+      const fetch = async () => {
+        const { write } = await run<{ write: boolean }>("writing");
+        if (write) listener();
+      };
+      void addPluginListener("phone", "write", () => void fetch().catch(failed))
         .then(fetch)
         .catch(failed);
     },

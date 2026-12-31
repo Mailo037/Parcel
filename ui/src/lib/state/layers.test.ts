@@ -31,6 +31,20 @@ it("keeps a page below its sheets when it is drawn anew", () => {
   expect(layers.count).toBe(0);
 });
 
+it("keeps pages in the order they opened", () => {
+  const closed: string[] = [];
+  const search = layers.push(() => closed.push("search"), undefined, true);
+  const sheet = layers.push(() => closed.push("sheet"));
+  const mail = layers.push(() => closed.push("mail"), undefined, true);
+  layers.closeTop();
+  sheet();
+  layers.closeTop();
+  mail();
+  layers.closeTop();
+  search();
+  expect(closed).toEqual(["sheet", "mail", "search"]);
+});
+
 it("gives the keyboard back to where it was, but never to something behind another layer", async () => {
   document.body.innerHTML = `
     <button id="write"></button>

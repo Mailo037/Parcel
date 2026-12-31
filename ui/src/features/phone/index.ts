@@ -14,6 +14,7 @@ export const phone: Feature = {
       icon: "bell",
       order: 50,
       value: () => (access.now?.notifications === "on" ? "" : t("phone.notifications_off")),
+      finds: () => [t("phone.notifications"), t("phone.on_time")],
       hidden: () => access.now === null,
       Body: NotificationPage,
     },

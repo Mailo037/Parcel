@@ -1,4 +1,5 @@
 import type { Attachment } from "svelte/attachments";
+import { feel } from "$lib/feel";
 import { takes, wants } from "$lib/ui/drag";
 import type { IconName } from "$lib/ui/icons";
 
@@ -8,6 +9,8 @@ export interface MenuItem {
   danger?: boolean;
   /** One of several, and this is the one right now. Items that say so become a choice. */
   chosen?: boolean;
+  /** On or off, and several of a group can be on at once. A tap turns it over, and the menu stays open. */
+  checked?: boolean;
   act: () => void;
 }
 /** Items in groups. A line separates the groups. Dangerous things come last, in a group of their own. */
@@ -23,6 +26,8 @@ const DRIFT = 10;
 class Menu {
   open = $state(false);
   groups = $state.raw<MenuGroups>([]);
+  /** Counts the menus that opened. A new one gets new rows, one that only changes keeps them. */
+  opened = $state(0);
   head = $state.raw<MenuHead | undefined>();
   x = $state(0);
   y = $state(0);
@@ -36,6 +41,7 @@ class Menu {
     this.y = y;
     this.head = head;
     this.ends = ends;
+    this.opened++;
     this.open = true;
   }
 
@@ -44,6 +50,12 @@ class Menu {
     const box = button.getBoundingClientRect();
     const rtl = getComputedStyle(button).direction === "rtl";
     this.show(groups, rtl ? box.left : box.right, box.bottom + 6, { ends: !rtl });
+  }
+
+  /** Turns a checked item over, and the menu shows it at once. */
+  turn(item: MenuItem): void {
+    item.act();
+    this.groups = this.groups.map((group) => group.map((other) => (other === item ? { ...other, checked: !other.checked } : other)));
   }
 
   close(): void {
@@ -104,7 +116,7 @@ export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachme
       timer = setTimeout(() => {
         held = true;
         takes(lose);
-        navigator.vibrate?.(12);
+        feel("hold");
         show(x, y);
       }, HOLD);
     };

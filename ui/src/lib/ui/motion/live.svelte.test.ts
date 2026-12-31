@@ -2,7 +2,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Icon from "../Icon.svelte";
 import { ICONS, type IconName } from "../icons";
-import { greet, nudge, time } from "./live";
+import { greet, nudge, stir, time } from "./live";
 import { MOTIONS } from "./motions";
 import { read } from "./path";
 
@@ -68,6 +68,37 @@ describe("an icon on the screen", () => {
     over(target);
     wait(200);
     expect(paths()).not.toEqual(drawn("bin"));
+  });
+
+  it("moves when a finger comes down on it, but not when the finger only starts to scroll", () => {
+    const { target, paths } = show("bin");
+    const touch = (kind: string) =>
+      target.dispatchEvent(Object.assign(new Event(kind, { bubbles: true }), { pointerType: "touch", isPrimary: true }));
+    touch("pointerdown");
+    wait(20);
+    touch("pointercancel");
+    wait(150);
+    expect(paths()).toEqual(drawn("bin"));
+    touch("pointerdown");
+    wait(150);
+    expect(paths()).not.toEqual(drawn("bin"));
+    touch("pointerup");
+    target.click();
+    wait(3000);
+    expect(paths()).toEqual(drawn("bin"));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("moves where a finger reached something without a click, but not as a sign in a line of text", () => {
+    const place = document.body.appendChild(document.createElement("div"));
+    const { paths } = show("archive", undefined, place);
+    const sign = place.appendChild(document.createElement("span"));
+    sign.className = "ico";
+    const small = show("star", false, sign);
+    stir(place);
+    wait(150);
+    expect(paths()).not.toEqual(drawn("archive"));
+    expect(small.paths()).toEqual(drawn("star"));
   });
 
   it("keeps still for people who want less motion", () => {

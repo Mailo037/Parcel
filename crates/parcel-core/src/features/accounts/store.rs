@@ -1,12 +1,13 @@
 //! The table of the connected mailboxes. Passwords and tokens are not in here, they are in the secret store.
 
-use parcel_model::{Account, AccountId, AccountState, ServerSettings, Stamp, UpdateAccount};
+use parcel_model::{Account, AccountId, AccountState, Color, ServerSettings, Stamp, UpdateAccount};
 use rusqlite::types::Type;
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-pub(super) const MIGRATIONS: &[&str] = &["CREATE TABLE accounts (
+pub(super) const MIGRATIONS: &[&str] = &[
+    "CREATE TABLE accounts (
     -- Grows with every mailbox, so it is also the order of the list.
     place       INTEGER PRIMARY KEY AUTOINCREMENT,
     id          TEXT NOT NULL UNIQUE,
@@ -24,7 +25,18 @@ pub(super) const MIGRATIONS: &[&str] = &["CREATE TABLE accounts (
     oauth       INTEGER NOT NULL,
     -- Grows when the servers or the sign-in change.
     version     INTEGER NOT NULL
-) STRICT;"];
+) STRICT;",
+    // Every mailbox gets its own colour. Mailboxes that were there take the one that their stamp had.
+    r#"ALTER TABLE accounts ADD COLUMN color TEXT NOT NULL DEFAULT '"blue"';
+    UPDATE accounts SET color = CASE stamp
+        WHEN '"private"' THEN '"teal"'
+        WHEN '"studio"' THEN '"violet"'
+        WHEN '"club"' THEN '"slate"'
+        WHEN '"work"' THEN '"green"'
+        WHEN '"family"' THEN '"plum"'
+        WHEN '"travel"' THEN '"sky"'
+        ELSE '"blue"' END;"#,
+];
 
 pub(super) struct Mailbox {
     pub account: Account,
@@ -71,6 +83,7 @@ fn account(row: &Row<'_>) -> Result<Account> {
         sender_name: row.get("sender_name")?,
         provider: row.get("provider")?,
         stamp: json(row, "stamp")?,
+        color: json(row, "color")?,
         state: json(row, "state")?,
         unread: row.get("unread")?,
     })
@@ -101,7 +114,7 @@ pub(super) fn is_connected(tx: &Transaction<'_>, mailbox: &str) -> Result<bool> 
     tx.query_row("SELECT EXISTS (SELECT 1 FROM accounts WHERE mailbox = ?1)", [mailbox], |row| row.get(0))
 }
 
-/// Gives the new mailbox a free name and the stamp that is used least. Nothing when it is connected already.
+/// Gives the new mailbox a free name and the stamp and colour that are used least. Nothing when it is connected already.
 pub(super) fn insert(tx: &Transaction<'_>, new: &NewMailbox) -> Result<Option<Account>> {
     if is_connected(tx, &new.mailbox)? {
         return Ok(None);
@@ -113,11 +126,13 @@ pub(super) fn insert(tx: &Transaction<'_>, new: &NewMailbox) -> Result<Option<Ac
         .find(|name| !taken(name))
         .unwrap_or_default();
     let used = |stamp: Stamp| others.iter().filter(|other| other.stamp == stamp).count();
-    let stamp = Stamp::ALL.into_iter().min_by_key(|stamp| used(*stamp)).unwrap_or(Stamp::Other);
+    let stamp = Stamp::PICTURES.into_iter().min_by_key(|stamp| used(*stamp)).unwrap_or(Stamp::Other);
+    let painted = |color: Color| others.iter().filter(|other| other.color == color).count();
+    let color = Color::ALL.into_iter().min_by_key(|color| painted(*color)).unwrap_or(Color::Blue);
     tx.execute(
         "INSERT INTO accounts
-         (id, mailbox, address, name, sender_name, provider, stamp, state, unread, servers, certificate, oauth, version)
-         VALUES (?1, ?2, ?3, ?4, '', ?5, ?6, ?7, 0, ?8, ?9, ?10, 1)",
+         (id, mailbox, address, name, sender_name, provider, stamp, color, state, unread, servers, certificate, oauth, version)
+         VALUES (?1, ?2, ?3, ?4, '', ?5, ?6, ?7, ?8, 0, ?9, ?10, ?11, 1)",
         params![
             new.id,
             new.mailbox,
@@ -125,6 +140,7 @@ pub(super) fn insert(tx: &Transaction<'_>, new: &NewMailbox) -> Result<Option<Ac
             name,
             new.provider,
             text(&stamp)?,
+            text(&color)?,
             text(&AccountState::Syncing)?,
             text(&new.sign_in.servers)?,
             new.sign_in.certificate,
@@ -145,10 +161,12 @@ pub(super) fn set_sign_in(tx: &Transaction<'_>, id: &str, sign_in: &SignIn) -> R
 
 pub(super) fn update(tx: &Transaction<'_>, change: &UpdateAccount) -> Result<Option<Account>> {
     let stamp = change.stamp.as_ref().map(text).transpose()?;
+    let color = change.color.as_ref().map(text).transpose()?;
     tx.execute(
-        "UPDATE accounts SET name = coalesce(?2, name), sender_name = coalesce(?3, sender_name), stamp = coalesce(?4, stamp)
+        "UPDATE accounts SET name = coalesce(?2, name), sender_name = coalesce(?3, sender_name), stamp = coalesce(?4, stamp),
+         color = coalesce(?5, color)
          WHERE id = ?1",
-        params![change.id, change.name, change.sender_name, stamp],
+        params![change.id, change.name, change.sender_name, stamp, color],
     )?;
     Ok(get(tx, &change.id)?.map(|mailbox| mailbox.account))
 }

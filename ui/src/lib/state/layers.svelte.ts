@@ -6,6 +6,7 @@ interface Layer {
   before: Element | null;
   /** The whole window. A step inside of one, such as the calendar, may stand for only a part of it. */
   box: Element | null;
+  lowest: boolean;
 }
 
 /** Where the keyboard starts in a new layer. */
@@ -24,16 +25,17 @@ class Layers {
   /**
    * Registers an open layer and moves the keyboard into it. Returns what to do when it closes.
    * `lowest` is for a page that others open from. When the window turns and it is drawn anew, it stays below them.
+   * Pages among themselves keep their order: a mail opened from a search lies above the search.
    */
   push(close: () => void, el?: HTMLElement, lowest = false): () => void {
     const active = document.activeElement;
     // Opened from a menu that is folding away. The focus goes back to where the menu came from.
     const before = active?.closest("[inert][data-open=false]") ? (this.#stack.at(-1)?.before ?? null) : active;
     const box = el?.closest('[role="dialog"], [role="alertdialog"], [role="menu"]') ?? el ?? null;
-    const layer: Layer = { close, before, box };
-    const covered = lowest && this.#stack.length > 0;
-    if (lowest) this.#stack.unshift(layer);
-    else this.#stack.push(layer);
+    const layer: Layer = { close, before, box, lowest };
+    const at = lowest ? this.#stack.filter((other) => other.lowest).length : this.#stack.length;
+    const covered = at < this.#stack.length;
+    this.#stack.splice(at, 0, layer);
     this.count = this.#stack.length;
     if (el && !covered) void tick().then(() => first(el)?.focus({ preventScroll: true }));
     return () => {

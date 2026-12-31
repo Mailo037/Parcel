@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 - 2026-12-31
 
+- On the desktop the list of pages in the settings sits on its own card inside the window, without a seam down the middle.
+- The settings on the desktop can be searched: type in the field above the list of pages to find a page or a single setting, and it lights up when its page opens.
+- Every provider in the list shows its logo, white on the colour of its brand.
+- Every mailbox has its own colour, out of twelve, chosen when it is added and changed with its stamp. Stamps, initials and labels wear it; under Appearance they can take the colour of their picture again. While only one mailbox is shown, the whole app fades into its colour.
+- A mailbox can wear more stamps: a briefcase, a heart, a paper plane, the logo of its provider or its initials. Switching stamps no longer shows the new picture in the colours of the old one for a moment.
+- With only one mailbox, the phone shows no row of stamps above the list and the sidebar no "All mailboxes": both would show the same mail.
 - One inbox for all mailboxes, with folders for starred, drafts, sent, archive, spam and the bin. New mail shows up by itself.
 - Read, star, archive, delete and mark mail. Everything happens at once, also without a connection, and reaches the provider in the background. The last step can be undone.
 - Connect mailboxes: Gmail and iCloud with an app password, Outlook with a sign-in page, Proton Mail through its Bridge, every other mailbox with its password. Parcel finds the servers itself, and they can be entered by hand.
@@ -9,17 +15,23 @@
 - HTML mail with its own colours, also in the dark theme. Pictures from the web load only when you ask for them, and earlier mails are folded away. Very long mails show up to their end.
 - Codes to sign in or to confirm something are found in every mail and are ready to be copied: in the list, above the text, on a card when they arrive, and in the notification.
 - On the phone, pull a mail to the left or right to archive or delete it. The settings offer other actions for each side.
-- Menus and sheets on the phone have a bar and can be pulled down. The mark in the tab bar can be dragged from tab to tab, the name of the folder turns to the next one with a swipe up or down, and messages at the bottom can be pushed away.
-- Everything moves on springs: folders, mails, menus, sheets, marks and rows come from the side where they lie. With reduced motion they only fade.
+- Menus and sheets on the phone have a bar and can be pulled down. Their content no longer shifts aside for a scroll bar. The mark in the tab bar can be dragged from tab to tab, the name of the folder turns to the next one with a swipe up or down, and messages at the bottom can be pushed away.
+- No focus outlines anywhere, on the desktop, the phone and the website.
+- Everything moves on springs: folders, mails, menus, sheets, marks and rows come from the side where they lie. A folder chosen in the sheet behind the title on the phone comes from above or below, together with its name, because that is where it stands there. With reduced motion they only fade.
+- The phone answers every touch with a short vibration: buttons, switches and choices, the tabs and folders the mark passes, every step of the page head as it snaps away, the point where letting go of a pulled list, row or sheet does something, a long press, a sent mail and an error. It follows the touch feedback setting of Android and can be turned off under Appearance.
+- The stamps on the welcome page turn like a wheel when you swipe them: each one climbs the arc to the middle and snaps into place, with a tick on the phone.
 - Look for new mail at any time: pull the list down on the phone, or use the button above the list.
 - Long press on the phone: choose several mails at once, copy an address, open or copy a link, mark a whole folder as read from its tab.
 - Every mail shows all of its recipients. With many of them, a button unfolds the rest.
-- Every icon moves in its own way when you point at it or press it: the lid of the bin opens, the paper plane darts off, the bell rings. With reduced motion they keep still.
-- Settings for the language, the theme, the view and the mailboxes.
+- Every icon moves in its own way when you point at it or press it: the lid of the bin opens, the paper plane darts off, the bell rings. On the phone they move as soon as the finger touches them, when the mark of the tab bar reaches a tab, and when a pulled row or the list pulled down is far enough. With reduced motion they keep still.
+- Settings for the language, the theme, the view and the mailboxes. On the phone they open from the gear at the top right; the folder sheet behind the title holds only folders.
 - 35 languages, with a mirrored interface for Arabic, Hebrew and Persian. All except English were translated by a machine.
 - Parcel for Windows, with an installer and notifications. The key to your passwords lies in the Windows Credential Manager.
 - Parcel as a website on your own server: with a password, on every device in the browser. [docs/SERVER.md](docs/SERVER.md) shows how to set it up.
 - The Android app: passwords protected by the Android Keystore, new mail and planned mail while Parcel is closed, notifications for each mailbox, the back button, and room for the bars and the keyboard.
+- A widget for the Android home screen: the unread mail of all mailboxes with its count, a tap opens a mail, and a pen writes a new one. It can be as large as you like and follows the dark theme of the phone.
 - Writing mail: choose the sender, people from earlier mail, Cc and Bcc, files, answers and forwards, and drafts that save themselves.
 - On the phone, swiping up puts away what stands above a list or a new mail, step by step, until only the title is left.
 - Sending later: suggestions and a calendar, the folder "Scheduled", "Undo" for every mail, new tries after a lost connection, and a reminder when nobody replies.
+- Search all mail at once, on the desktop from the field in the title bar or with `/`, on the phone from the bar below the mailboxes. Parcel looks through names, addresses, subjects and the beginning of every mail, and through the whole text and the file names of mail it has loaded. Capitals and accents do not matter, and parts of words are found in every script. Results come by folder with the words marked, and can be narrowed down to unread, starred or mail with files, on the phone with the filter button beside the field. Recent searches and the people you write with most are one tap away.
+- Parcel updates itself: the apps for Windows and Android look for a new version twice a day, fetch it in the background and check it, and install it after one tap, without a detour to a web page. A new page "About Parcel" in the settings shows the version, what is new, a button to look now and a switch for fetching by itself. Parcel waits as long as GitHub asks and only asks again when something changed, so it stays within the limits of GitHub.

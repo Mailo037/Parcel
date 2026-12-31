@@ -16,6 +16,7 @@
   import MailboxCard from "./MailboxCard.svelte";
   import ProviderMark from "./ProviderMark.svelte";
   import SignInForm from "./SignInForm.svelte";
+  import ColorPicker from "./ColorPicker.svelte";
   import StampPicker from "./StampPicker.svelte";
 
   const WHY: Record<string, Key> = {
@@ -135,11 +136,21 @@
               {/if}
             {:else if connect.done}
               <p>{t("mailboxes.done_text")}</p>
-              <MailboxCard name={connect.name || connect.done.name} address={connect.done.address} stamp={connect.stamp} />
+              <MailboxCard
+                name={connect.name || connect.done.name}
+                address={connect.done.address}
+                provider={connect.done.provider}
+                stamp={connect.stamp}
+                color={connect.color}
+              />
               <div class="flds">
                 <Field label={t("mailboxes.name")} bind:value={connect.name} dir="auto" autocomplete="off" maxlength={60} />
               </div>
-              <StampPicker bind:value={connect.stamp} />
+              <StampPicker
+                bind:value={connect.stamp}
+                of={{ name: connect.name || connect.done.name, provider: connect.done.provider, color: connect.color }}
+              />
+              <ColorPicker bind:value={connect.color} />
               {#if connect.wrong.form}<p class="wrong" role="alert">{connect.wrong.form}</p>{/if}
             {/if}
           </div>

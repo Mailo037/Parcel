@@ -19,6 +19,7 @@
   let list: HTMLElement | undefined = $state();
   const current = $derived(folder(place.folder));
   const heads = features.flatMap((feature) => feature.PhoneHead ?? []);
+  const aboves = features.flatMap((feature) => feature.PhoneAbove ?? []);
   /** Nothing to filter, to count or to list yet. */
   const none = $derived(mailboxes.loaded && mailboxes.all.length === 0);
   const places = ["mail", ...pages.map((page) => page.id)];
@@ -37,15 +38,15 @@
     <header class="phd">
       <div class="pbar">
         <FolderTitle open={choosing} bare={none} onclick={() => (choosing = true)} />
-        {#if !none}{#each heads as Head, index (index)}<Head />{/each}{/if}
+        {#each heads as Head, index (index)}<Head />{/each}
       </div>
     </header>
     {#if none}
       <main class="sheetbox"><Welcome /></main>
     {:else}
       <SnapSheet role="main" bind:box={list}>
-        {#snippet above()}<MailboxStrip />{/snippet}
-        {#if current.List}{const List = $derived(current.List)}<List />{:else}<PhoneList />{/if}
+        {#snippet above()}<MailboxStrip />{#each aboves as Above, index (index)}<Above />{/each}{/snippet}
+        {#if current.List && !box.lens}{const List = $derived(current.List)}<List />{:else}<PhoneList />{/if}
       </SnapSheet>
     {/if}
   </section>

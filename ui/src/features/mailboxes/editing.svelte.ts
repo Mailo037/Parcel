@@ -1,4 +1,4 @@
-import { CallError, type Account, type Stamp } from "$lib/api";
+import { CallError, type Account, type Color, type Stamp } from "$lib/api";
 import { t } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
@@ -12,6 +12,7 @@ class EditMailbox {
   name = $state("");
   senderName = $state("");
   stamp = $state<Stamp>("other");
+  color = $state<Color>("blue");
   busy = $state(false);
   wrong = $state("");
 
@@ -26,6 +27,7 @@ class EditMailbox {
     this.name = account.name;
     this.senderName = account.sender_name;
     this.stamp = account.stamp;
+    this.color = account.color;
     this.busy = false;
     this.wrong = "";
     return true;
@@ -38,7 +40,7 @@ class EditMailbox {
     this.wrong = "";
     try {
       const name = this.name.trim() || account.name;
-      await updateAccount({ id: account.id, name, sender_name: this.senderName.trim(), stamp: this.stamp });
+      await updateAccount({ id: account.id, name, sender_name: this.senderName.trim(), stamp: this.stamp, color: this.color });
       this.leave(account);
     } catch (error) {
       this.wrong = failText(CallError.from(error));

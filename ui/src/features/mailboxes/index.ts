@@ -85,6 +85,7 @@ export const mailboxes: Feature = {
       icon: "all",
       order: 30,
       value: () => t("mailboxes.connected", { n: connected.all.length }),
+      finds: () => [t("mailboxes.add"), ...connected.all.flatMap(({ name, address }) => [name, address])],
       Body: MailboxSettings,
     },
   ],

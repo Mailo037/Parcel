@@ -19,6 +19,7 @@ pub mod accounts;
 pub mod compose;
 pub mod mail;
 pub mod schedule;
+pub mod updates;
 
 /// The only place that knows all features. The order is the start order.
 pub(crate) fn all(context: &Context) -> Vec<Arc<dyn Feature>> {
@@ -27,7 +28,7 @@ pub(crate) fn all(context: &Context) -> Vec<Arc<dyn Feature>> {
     let desk = Arc::new(compose::desk::Office { accounts: accounts.clone(), mail: mail.clone() });
     let compose = compose::Compose::new(context.clone(), desk.clone());
     let schedule = schedule::Schedule::new(context.clone(), compose.clone(), desk);
-    vec![accounts, mail, compose, schedule]
+    vec![accounts, mail, compose, schedule, updates::Updates::new(context.clone())]
 }
 
 #[async_trait]

@@ -14,7 +14,26 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// The key of the released app. `release.yml` writes this file, and Android only installs a new version over an old
+// one when both carry the same key. Without it the release build stays unsigned.
+val keystore = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
 android {
+    if (!keystore.isEmpty) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystore.getProperty("storeFile"))
+                storePassword = keystore.getProperty("storePassword")
+                keyAlias = keystore.getProperty("keyAlias")
+                keyPassword = keystore.getProperty("keyPassword")
+            }
+        }
+    }
     compileSdk = 37
     namespace = "app.parcel.mail"
     defaultConfig {
@@ -40,6 +59,9 @@ android {
             }
         }
         getByName("release") {
+            if (!keystore.isEmpty) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                enable = true
             }

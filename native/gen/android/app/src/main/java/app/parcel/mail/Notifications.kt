@@ -36,6 +36,7 @@ object Notifications {
   private const val MAIL = "mail:"
   private const val GROUP = "mailbox:"
   private const val STAMP = "stamp"
+  private const val WRITE = "write"
 
   private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
 
@@ -157,11 +158,25 @@ object Notifications {
     return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   }
 
-  private fun open(context: Context, mail: Long?): PendingIntent {
+  /** Opens Parcel, at a mail when there is one. Notifications and widgets use it. */
+  fun open(context: Context, mail: Long?): PendingIntent {
     val intent = Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra(STAMP, stamp(context))
     if (mail != null) intent.data = Uri.fromParts("parcel", "mail/$mail", null)
     return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   }
+
+  /** Opens Parcel with a new mail. Any app may ask for that, it shows nothing that was not there. */
+  fun write(context: Context): PendingIntent {
+    val intent = Intent(context, MainActivity::class.java)
+      .setAction(Intent.ACTION_VIEW)
+      .setData(Uri.fromParts("parcel", WRITE, null))
+    return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+  }
+
+  /** The button of a widget that writes a new mail was tapped. */
+  fun writes(intent: Intent): Boolean =
+    intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 &&
+      intent.data?.scheme == "parcel" && intent.data?.schemeSpecificPart == WRITE
 
   /** Every app can start the window of Parcel. Only the notifications of Parcel know this and can open a mail. */
   private fun stamp(context: Context): String = notes(context).getString(STAMP, null)

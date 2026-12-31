@@ -14,6 +14,8 @@
 
   const label = (text: string) => tipped(() => (sidebar.open ? null : text));
   const shown = $derived(shownFolders(place.account));
+  /** With one mailbox there is no choice between it and all of them. */
+  const lone = $derived(mailboxes.all.length === 1);
 </script>
 
 <nav class="side" aria-label={t("nav.folders")}>
@@ -48,26 +50,29 @@
     <h2><span class="lab">{t("mailboxes.title")}</span></h2>
     <div class="navset" {@attach marked(() => place.account)}>
       <span class="spot" aria-hidden="true"></span>
-      <button
-        class="nav"
-        data-on={place.account === null}
-        aria-label={t("mailboxes.all")}
-        onclick={() => place.only(null)}
-        {@attach label(t("mailboxes.all"))}
-      >
-        <span class="nic"><Icon name="all" /></span><span class="lab">{t("mailboxes.all")}</span>
-      </button>
+      <!-- With one mailbox, all mail is its mail: it stands alone and is always the one that is on. -->
+      {#if !lone}
+        <button
+          class="nav"
+          data-on={place.account === null}
+          aria-label={t("mailboxes.all")}
+          onclick={() => place.only(null)}
+          {@attach label(t("mailboxes.all"))}
+        >
+          <span class="nic"><Icon name="all" /></span><span class="lab">{t("mailboxes.all")}</span>
+        </button>
+      {/if}
       {#each mailboxes.all as account (account.id)}
         <div class="boxnav">
           <button
             class="nav"
-            data-on={place.account === account.id}
+            data-on={place.account === account.id || (lone && place.account === null)}
             aria-label={account.unread > 0 ? `${account.name}, ${t("list.unread", { n: account.unread })}` : account.name}
-            onclick={() => place.only(place.account === account.id ? null : account.id)}
+            onclick={() => place.only(lone || place.account === account.id ? null : account.id)}
             {@attach label(account.name)}
             {@attach holds(() => accountMenu(account))}
           >
-            <span class="nic"><Stamp stamp={account.stamp} /></span><span class="lab">{account.name}</span>
+            <span class="nic"><Stamp stamp={account.stamp} of={account} /></span><span class="lab">{account.name}</span>
             <span class="num" data-show={account.unread > 0 && !inTrouble(account)}>
               {account.unread > 0 ? number(account.unread) : ""}
             </span>

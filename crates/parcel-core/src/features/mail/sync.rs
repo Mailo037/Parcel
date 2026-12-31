@@ -9,13 +9,14 @@ use std::time::Duration;
 
 use parcel_model::{AccountState, ApiError, ApiResult, Event, FolderRole, MailId};
 use rusqlite::params;
+use tokio::task::spawn_blocking;
 use tokio::time::Instant;
 
 use super::keeper::now;
 use super::mailbox::{At, Worker};
 use super::store::{self, Batch, Fetched, Folder, Kind};
 use super::wire::{self, Head, Which};
-use super::{content, folders, load, queue};
+use super::{content, folders, load, queue, search};
 
 /// Without CONDSTORE the flags of so many of the newest mails are compared at every look, and of all
 /// others once a day.
@@ -505,7 +506,19 @@ impl Worker<'_> {
         if let Ok(Some(raw)) = wire::section(&mut self.session, uid, "", 0, length).await?
             && raw.len() < length as usize
         {
-            self.shared.db(move |tx| load::save(tx, id, &raw, false, now())).await?;
+            // Read away from the async threads, so that the text can be found by its words without being opened.
+            let (raw, words) = spawn_blocking(move || {
+                let words = search::words(&content::content(&raw));
+                (raw, words)
+            })
+            .await
+            .map_err(ApiError::internal)?;
+            self.shared
+                .db(move |tx| {
+                    load::save(tx, id, &raw, false, now())?;
+                    search::note(tx, id, &words)
+                })
+                .await?;
         }
         Ok(true)
     }

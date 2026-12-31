@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
+  import { feel } from "$lib/feel";
 
   interface Props {
     /** Stands on the head and goes away first. Every element in it is a step of its own. */
@@ -22,18 +23,43 @@
   let deep = $state(false);
 
   const follow: Attachment<HTMLElement> = (el) => {
+    /** A finger moves the page, or it still glides and snaps after one. Only then does a step tick, not when the page moves by itself. */
+    let hand = false;
+    let scrolled = false;
     const update = () => {
       const past = el.scrollTop - sheet.offsetTop;
       sheet.style.setProperty("--ft", `${Math.min(REACH, Math.max(0, past))}px`);
       sheet.style.setProperty("--fb", `${Math.min(REACH, Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop))}px`);
+      const steps = [...head.children].filter((step) => (step as HTMLElement).offsetTop + step.clientHeight <= el.scrollTop + 1).length;
+      // Every step of the head, and the sheet arriving at the top, is a notch under the finger.
+      if (hand && (steps !== gone || past > 1 !== deep)) feel("tick");
       deep = past > 1;
-      gone = [...head.children].filter((step) => (step as HTMLElement).offsetTop + step.clientHeight <= el.scrollTop + 1).length;
+      gone = steps;
     };
-    el.addEventListener("scroll", update, { passive: true });
+    const scroll = () => {
+      scrolled = true;
+      update();
+    };
+    const touch = () => {
+      hand = true;
+      scrolled = false;
+    };
+    // A tap that moved nothing leaves no hand behind.
+    const lift = () => {
+      if (!scrolled) hand = false;
+    };
+    const rest = () => (hand = false);
+    el.addEventListener("scroll", scroll, { passive: true });
+    el.addEventListener("touchstart", touch, { passive: true });
+    el.addEventListener("touchend", lift, { passive: true });
+    el.addEventListener("scrollend", rest);
     const size = new ResizeObserver(update);
     for (const part of [el, head, sheet]) size.observe(part);
     return () => {
-      el.removeEventListener("scroll", update);
+      el.removeEventListener("scroll", scroll);
+      el.removeEventListener("touchstart", touch);
+      el.removeEventListener("touchend", lift);
+      el.removeEventListener("scrollend", rest);
       size.disconnect();
     };
   };

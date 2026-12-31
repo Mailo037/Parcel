@@ -10,7 +10,8 @@ use async_trait::async_trait;
 use parcel_core::features::accounts::{Access, Proof};
 use parcel_core::features::mail::{MailFeature, Mailboxes, Pace};
 use parcel_core::model::{
-    Account, AccountId, AccountState, ApiError, ApiResult, Event, MailEvent, MailId, MailPage, MailRow, Stamp, View, ViewCount,
+    Account, AccountId, AccountState, ApiError, ApiResult, Color, Event, MailEvent, MailId, MailPage, MailRow, Stamp, View,
+    ViewCount,
 };
 use parcel_core::{Context, Db, Feature, MemorySecrets, OauthClients, Platform};
 use serde_json::{Value, json};
@@ -92,6 +93,7 @@ impl Mailboxes for Boxes {
                 sender_name: String::new(),
                 provider: "other".into(),
                 stamp: Stamp::Home,
+                color: Color::Blue,
                 state: AccountState::Offline,
                 unread: 0,
             },

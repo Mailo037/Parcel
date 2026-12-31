@@ -1,13 +1,11 @@
 <script lang="ts">
-  import { extras, shownFolders } from "$features";
+  import { shownFolders } from "$features";
   import { number, t } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
-  import { prefs, setPrefs } from "$lib/state/prefs.svelte";
   import Grip from "$lib/ui/Grip.svelte";
   import Icon from "$lib/ui/Icon.svelte";
-  import Segments from "$lib/ui/Segments.svelte";
 
   let { open, onclose }: { open: boolean; onclose: () => void } = $props();
   let el: HTMLElement;
@@ -27,7 +25,8 @@
       aria-current={place.folder === folder.id ? "page" : undefined}
       data-on={place.folder === folder.id}
       onclick={() => {
-        place.go(folder.id);
+        // The folders stand below each other here, so the list comes from above or below.
+        place.go(folder.id, "y");
         onclose();
       }}
       {@attach holds(() => folder.menu?.(place.account) ?? [])}
@@ -35,25 +34,5 @@
       <Icon name={folder.icon} /><span>{t(folder.name)}</span><span class="n">{count > 0 ? number(count) : ""}</span>
     </button>
   {/each}
-  {#each extras as extra (extra.id)}
-    <button
-      class="mi"
-      onclick={() => {
-        onclose();
-        extra.act();
-      }}
-    >
-      <Icon name={extra.icon} /><span>{t(extra.name)}</span>
-    </button>
-  {/each}
-  <Segments
-    label={t("view.name")}
-    value={prefs.density}
-    options={[
-      { id: "spacious", name: t("view.spacious"), icon: "roomy" },
-      { id: "compact", name: t("view.compact"), icon: "dense" },
-    ]}
-    onchange={(density) => setPrefs({ density })}
-  />
   <Grip up {onclose} />
 </div>

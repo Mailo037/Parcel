@@ -141,17 +141,6 @@ div.says .btn {
   flex: none;
   width: 30px;
 }
-.letters text {
-  fill: var(--k);
-  font-size: 22px;
-  font-weight: 700;
-  text-anchor: middle;
-  dominant-baseline: central;
-}
-.letters text[data-long="true"] {
-  font-size: 13px;
-  letter-spacing: -0.02em;
-}
 .step > .flds + .flds {
   margin-top: calc(var(--s2) * -1);
 }
@@ -248,6 +237,54 @@ div.says .btn {
 .stamps button[data-on="true"] .stamp {
   transform: scale(1.12);
 }
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.colors button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--m);
+  color: var(--w);
+  transition: transform var(--bounce);
+}
+/* A ring around the chosen colour. */
+.colors button::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--m);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--spring);
+}
+.colors button[data-on="true"]::after {
+  opacity: 1;
+  transform: none;
+}
+.colors button:hover {
+  transform: scale(1.08);
+}
+.colors .ic {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--bounce);
+}
+.colors button[data-on="true"] .ic {
+  opacity: 1;
+  transform: none;
+}
 .editbox {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -304,34 +341,30 @@ div.says .btn {
   color: var(--ink2);
   text-wrap: balance;
 }
+/* A wheel of stamps on an arc. A finger turns it; the one in the middle stands highest. */
 .fan {
-  display: flex;
-  justify-content: center;
+  --w: 76px;
+  position: relative;
+  width: calc(5 * (var(--w) - 18px) + 18px);
+  max-width: 100%;
+  height: calc(var(--w) * 1.2 + 16px);
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fan:active {
+  cursor: grabbing;
 }
 .fan span {
-  width: 76px;
-  margin-inline: -9px;
-  transform: rotate(calc(var(--turn) * var(--dir))) translateY(var(--drop));
-}
-.fan span:nth-child(1) {
-  --turn: -12deg;
-  --drop: 14px;
-}
-.fan span:nth-child(2) {
-  --turn: -6deg;
-  --drop: 4px;
-}
-.fan span:nth-child(3) {
-  --turn: 0deg;
-  --drop: 0px;
-}
-.fan span:nth-child(4) {
-  --turn: 6deg;
-  --drop: 4px;
-}
-.fan span:nth-child(5) {
-  --turn: 12deg;
-  --drop: 14px;
+  position: absolute;
+  top: 0;
+  inset-inline-start: 50%;
+  width: var(--w);
+  margin-inline-start: calc(var(--w) / -2);
+  opacity: var(--seen);
+  transform: translateX(calc(var(--at) * (var(--w) - 18px) * var(--dir))) translateY(calc(var(--at2) * 3.5px))
+    rotate(calc(var(--at) * 6deg * var(--dir)));
 }
 .sheetbox .welcome {
   height: 100%;
@@ -525,8 +558,8 @@ button.mbnote .ic:first-child {
   min-height: 56px;
   font-size: 16px;
 }
-[data-layout="phone"] .fan span {
-  width: 64px;
+[data-layout="phone"] .fan {
+  --w: 64px;
 }
 [data-layout="phone"][data-density="compact"] .cards {
   padding: var(--s3) var(--s4);
@@ -571,7 +604,7 @@ button.mbnote .ic:first-child {
   font-size: 13px;
 }
 @media (max-width: 350px) {
-  .fan span {
-    width: 54px;
+  .fan {
+    --w: 54px;
   }
 }

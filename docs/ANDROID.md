@@ -7,7 +7,7 @@ The interface and the mail engine are the same as everywhere. This page is about
 | `native/src/android.rs`                                                       | The Rust half: one engine for the window and for runs in the background |
 | `native/gen/android/app/src/main/java/app/parcel/mail`                        | The Kotlin half                                                         |
 | `ui/src/lib/api/android.ts`                                                   | What the interface can ask of the phone, as `host().phone`              |
-| `ui/src/shell/device.svelte.ts` and `back.svelte.ts`, `ui/src/features/phone` | Back button and bars, notifications and their rows in the settings      |
+| `ui/src/shell/device.svelte.ts` and `back.svelte.ts`, `ui/src/features/phone` | Back button and bars, notifications, taps from widgets, the settings    |
 | `native/tauri.android.conf.json`, `native/capabilities/mobile.json`           | Settings and permissions of Tauri for Android                           |
 
 `tauri android init` made `native/gen/android`. The files belong to this repository and are changed by hand. Do not run it again.
@@ -33,9 +33,25 @@ Each mailbox has its own channel, so the person can choose its sound or mute it 
 
 A mail with a code gets a button that copies it without opening Parcel (`CopyCode` in `Clipboard.kt`). Such a copy is marked as sensitive, so that Android leaves the code out of its preview.
 
+## The widget
+
+`Widgets.kt` draws the widget "Inbox" for the home screen: the number of unread mails in the inbox of all mailboxes, the newest of them, and a pen that writes a new mail. A tap on a mail opens it like its notification does. How many mails it shows depends on its height. Flat as one cell, it only shows its head.
+
+The engine says what it shows (`Glance` in `native/src/android.rs`): the window after every change in the inbox, `catch_up` after every run in the background. Kotlin notes it, because Android draws widgets while Parcel is closed. The texts come from `words` and are drawn again when the language changes. The colours in `res/values` and `res/values-night` are those of `tokens.css`.
+
+## Touch
+
+`feel` in `PhonePlugin.kt` gives every touch from `$lib/feel` to `performHapticFeedback`, with the newer kinds of Android 14 where they exist. So the setting of Android for touch feedback counts as well as the switch of Parcel, and no permission is needed. `navigator.vibrate` does nothing in the WebView.
+
 ## Servers at home
 
 From Android 17 on, the person has to agree before an app may reach a server in the home network. `host().phone?.allowServers(hosts)` asks when one of the servers is there, and does nothing for all others. The sheet that connects a mailbox calls it.
+
+## New versions
+
+The engine fetches the APK of a new release into the folder `updates` beside the database and checks its size and checksum. `install` in `PhonePlugin.kt` hands it to the installer of Android in `Updates.kt`, which asks the person and reports back to `UpdateAnswer`. The first time, Android wants Parcel to be allowed to install apps (`REQUEST_INSTALL_PACKAGES`): its page for that opens, and the person taps Install again.
+
+Android installs a new version only over one with the same key. The released app is signed in `release.yml` with the key from the secrets, see [BUILD.md](../BUILD.md). The debug app has another key, so it cannot update to a release: remove it once and install the released app.
 
 ## Bars and the keyboard
 

@@ -160,4 +160,29 @@ CREATE INDEX mail_queue_order ON mail_queue (account, due, seq);
 ",
     // What has to be typed in somewhere else, see `content::code`. NULL when there is none, and for own mail.
     "ALTER TABLE mails ADD COLUMN code TEXT;",
+    // What `search` looks through, see there. `mail_find` follows `mails` by itself, `mail_find_text` is written
+    // when the text of a mail was read. Pieces of three letters find words in every script, in their middle too.
+    "
+CREATE VIRTUAL TABLE mail_find USING fts5 (head, content = '', contentless_delete = 1, tokenize = 'trigram remove_diacritics 1');
+CREATE VIRTUAL TABLE mail_find_text USING fts5 (body, content = '', contentless_delete = 1, tokenize = 'trigram remove_diacritics 1');
+CREATE TRIGGER mail_find_new AFTER INSERT ON mails BEGIN
+  INSERT INTO mail_find (rowid, head) VALUES (new.id, concat_ws(' ', new.from_name, new.from_address, new.subject, new.snippet,
+    CASE WHEN json_valid(new.recipients) THEN (SELECT group_concat(concat_ws(' ', value ->> 'name', value ->> 'address'), ' ')
+                                               FROM json_each(new.recipients)) END));
+END;
+CREATE TRIGGER mail_find_change AFTER UPDATE OF from_name, from_address, recipients, subject, snippet ON mails BEGIN
+  INSERT OR REPLACE INTO mail_find (rowid, head) VALUES (new.id, concat_ws(' ', new.from_name, new.from_address, new.subject,
+    new.snippet, CASE WHEN json_valid(new.recipients) THEN (SELECT group_concat(concat_ws(' ', value ->> 'name', value ->> 'address'), ' ')
+                                                           FROM json_each(new.recipients)) END));
+END;
+CREATE TRIGGER mail_find_gone AFTER DELETE ON mails BEGIN
+  DELETE FROM mail_find WHERE rowid = old.id;
+  DELETE FROM mail_find_text WHERE rowid = old.id;
+END;
+INSERT INTO mail_find (rowid, head)
+SELECT m.id, concat_ws(' ', m.from_name, m.from_address, m.subject, m.snippet,
+  CASE WHEN json_valid(m.recipients) THEN (SELECT group_concat(concat_ws(' ', value ->> 'name', value ->> 'address'), ' ')
+                                           FROM json_each(m.recipients)) END)
+FROM mails m;
+",
 ];

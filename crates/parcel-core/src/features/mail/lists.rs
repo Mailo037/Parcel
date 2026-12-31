@@ -4,10 +4,10 @@ use parcel_model::{AccountId, ApiError, ApiResult, FolderRole, ListMail, MailId,
 use rusqlite::types::Value;
 use rusqlite::{OptionalExtension, Result, Row, Transaction, params_from_iter};
 
-const COLUMNS: &str = "m.id, m.account, m.role, m.from_name, m.from_address, m.recipients, m.outgoing, m.subject, m.snippet, \
+pub const COLUMNS: &str = "m.id, m.account, m.role, m.from_name, m.from_address, m.recipients, m.outgoing, m.subject, m.snippet, \
                        m.date, m.unread, m.starred, m.answered, m.has_files, m.code";
 
-fn read_row(row: &Row<'_>) -> Result<MailRow> {
+pub fn read_row(row: &Row<'_>) -> Result<MailRow> {
     let role: String = row.get(2)?;
     let recipients: String = row.get(5)?;
     Ok(MailRow {
@@ -86,14 +86,25 @@ fn page_sql(filter: &str, cursor: bool) -> String {
 
 /// One page, and the mails on it whose first words were never loaded.
 pub fn page(tx: &Transaction<'_>, params: &ListMail, cursor: Option<Cursor>) -> Result<(MailPage, Vec<(AccountId, MailId)>)> {
-    let limit = params.limit.unwrap_or(60).clamp(1, 200) as usize;
-    let (filter, mut values) = filter(params.view, params.account.as_ref(), params.unread_only);
+    let (filter, values) = filter(params.view, params.account.as_ref(), params.unread_only);
+    rows(tx, &filter, values, params.limit, cursor)
+}
+
+/// One page of the mails that `filter` lets through, newest first.
+pub fn rows(
+    tx: &Transaction<'_>,
+    filter: &str,
+    mut values: Vec<Value>,
+    limit: Option<u32>,
+    cursor: Option<Cursor>,
+) -> Result<(MailPage, Vec<(AccountId, MailId)>)> {
+    let limit = limit.unwrap_or(60).clamp(1, 200) as usize;
     if let Some(cursor) = cursor {
         values.extend([Value::from(cursor.date), Value::from(cursor.id)]);
     }
     values.push(Value::from(limit as i64 + 1));
     let mut bare = vec![];
-    let mut query = tx.prepare_cached(&page_sql(&filter, cursor.is_some()))?;
+    let mut query = tx.prepare_cached(&page_sql(filter, cursor.is_some()))?;
     let mut rows = query.query(params_from_iter(values))?;
     let mut page = MailPage::default();
     while let Some(row) = rows.next()? {

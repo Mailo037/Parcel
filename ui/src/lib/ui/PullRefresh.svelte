@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { feel } from "$lib/feel";
   import { atEdge, drags, give } from "./drag";
   import Icon from "./Icon.svelte";
+  import { stir } from "./motion/live";
   import Spinner from "./Spinner.svelte";
 
   /**
@@ -34,7 +36,8 @@
         const before = armed;
         moving = true;
         way = Math.max(0, to);
-        if (armed && !before) navigator.vibrate?.(8);
+        if (armed !== before) feel(armed ? "snap" : "release");
+        if (armed && !before) stir(el);
       },
       end(to) {
         moving = false;

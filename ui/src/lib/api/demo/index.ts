@@ -45,6 +45,7 @@ export async function demoBridge(): Promise<Bridge> {
       return Promise.resolve();
     },
     saveFile: () => wait(200),
+    installUpdate: platform === "windows" || platform === "android" ? () => wait(400).then(() => true) : undefined,
     window: platform === "windows" ? { minimize() {}, toggleMaximize() {}, close() {} } : undefined,
     phone: platform === "android" ? demoPhone() : undefined,
   };

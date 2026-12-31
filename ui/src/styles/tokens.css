@@ -9,6 +9,102 @@
   inherits: false;
   initial-value: 0px;
 }
+/* The colours that change with the theme and with the colour of a mailbox fade into each other. */
+@property --ground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --panel {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --bar {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --raise {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --raise2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --field {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --soft {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --accent-up {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --on-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --accent-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --mark {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --nav {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --nav-on {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --nav-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --head {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --head2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --on-head {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --on-head2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
 .app {
   --radius: 16px;
   --radius-sm: 8px;
@@ -33,6 +129,9 @@
   --t-lg: 16px;
   --t-h: 24px;
   --t-xl: 28px;
+  /* A logo on the colour of its brand, the same in both themes. */
+  --logo-light: #ffffff;
+  --logo-dark: #1a1a1a;
 }
 /* A small drawing of the app, such as the ones in the settings, can show the other theme. */
 :is(.app, .paint)[data-theme="light"] {
@@ -99,6 +198,43 @@
   --dim: rgba(4, 8, 18, 0.62);
   --veil: rgba(4, 8, 18, 0.4);
 }
+/* While only one mailbox is shown, the app takes its colour. --h and --c come from the colour of the mailbox. */
+.app[data-theme="light"][data-tint] {
+  --ground: oklch(0.87 calc(0.04 * var(--c)) var(--h));
+  --panel: oklch(0.982 calc(0.008 * var(--c)) var(--h));
+  --raise: oklch(0.925 calc(0.024 * var(--c)) var(--h));
+  --raise2: oklch(0.885 calc(0.035 * var(--c)) var(--h));
+  --soft: oklch(0.945 calc(0.018 * var(--c)) var(--h));
+  --accent: oklch(0.5 calc(0.17 * var(--c)) var(--h));
+  --accent-up: oklch(0.44 calc(0.15 * var(--c)) var(--h));
+  --accent-ink: oklch(0.44 calc(0.15 * var(--c)) var(--h));
+  --mark: oklch(0.87 calc(0.07 * var(--c)) var(--h));
+  --nav: oklch(0.91 calc(0.04 * var(--c)) var(--h));
+  --nav-ink: oklch(0.44 calc(0.15 * var(--c)) var(--h));
+  --head: oklch(0.5 calc(0.17 * var(--c)) var(--h));
+  --head2: oklch(0.44 calc(0.15 * var(--c)) var(--h));
+  --on-head2: oklch(0.9 calc(0.05 * var(--c)) var(--h));
+}
+.app[data-theme="dark"][data-tint] {
+  --ground: oklch(0.17 calc(0.03 * var(--c)) var(--h));
+  --panel: oklch(0.22 calc(0.035 * var(--c)) var(--h));
+  --bar: oklch(0.25 calc(0.04 * var(--c)) var(--h));
+  --raise: oklch(0.28 calc(0.045 * var(--c)) var(--h));
+  --raise2: oklch(0.33 calc(0.055 * var(--c)) var(--h));
+  --field: oklch(0.3 calc(0.05 * var(--c)) var(--h));
+  --soft: oklch(0.26 calc(0.04 * var(--c)) var(--h));
+  --accent: oklch(0.77 calc(0.12 * var(--c)) var(--h));
+  --accent-up: oklch(0.83 calc(0.1 * var(--c)) var(--h));
+  --on-accent: oklch(0.2 calc(0.06 * var(--c)) var(--h));
+  --accent-ink: oklch(0.92 calc(0.04 * var(--c)) var(--h));
+  --mark: oklch(0.38 calc(0.08 * var(--c)) var(--h));
+  --nav: oklch(0.3 calc(0.05 * var(--c)) var(--h));
+  --nav-on: oklch(0.42 calc(0.08 * var(--c)) var(--h));
+  --head: oklch(0.31 calc(0.1 * var(--c)) var(--h));
+  --head2: oklch(0.39 calc(0.1 * var(--c)) var(--h));
+  --on-head: oklch(0.97 calc(0.015 * var(--c)) var(--h));
+  --on-head2: oklch(0.83 calc(0.06 * var(--c)) var(--h));
+}
 /* The curves come from `lib/ui/elastic.ts`. */
 @supports (transition-timing-function: linear(0, 1)) {
   .app {
@@ -147,6 +283,114 @@
   --k: #1d2f74;
   --w: #f4f7ff;
 }
+[data-tone="work"] {
+  --p: #a7dcc9;
+  --m: #4fae8f;
+  --k: #12463a;
+  --w: #f1fbf7;
+}
+[data-tone="family"] {
+  --p: #e3c4f2;
+  --m: #b483d6;
+  --k: #482563;
+  --w: #fbf5ff;
+}
+[data-tone="travel"] {
+  --p: #a9e0ff;
+  --m: #4ab0e8;
+  --k: #0f3d5f;
+  --w: #f2faff;
+}
+[data-tone="logo"] {
+  --p: #d4deef;
+  --m: #8ea2c6;
+  --k: #1f3157;
+  --w: #f7f9fc;
+}
+[data-tone="letter"] {
+  --p: #aebdf5;
+  --m: #6b84e0;
+  --k: #1b2a6b;
+  --w: #f3f6ff;
+}
+/* The colours of mailboxes. Each is a hue (--h) and how strong it is (--c), every shade is worked out from them. */
+[data-tone="blue"],
+[data-tint="blue"] {
+  --h: 262;
+  --c: 1;
+}
+[data-tone="teal"],
+[data-tint="teal"] {
+  --h: 195;
+  --c: 1;
+}
+[data-tone="violet"],
+[data-tint="violet"] {
+  --h: 292;
+  --c: 1;
+}
+[data-tone="green"],
+[data-tint="green"] {
+  --h: 155;
+  --c: 1;
+}
+[data-tone="orange"],
+[data-tint="orange"] {
+  --h: 50;
+  --c: 1;
+}
+[data-tone="rose"],
+[data-tint="rose"] {
+  --h: 5;
+  --c: 1;
+}
+[data-tone="sky"],
+[data-tint="sky"] {
+  --h: 232;
+  --c: 1;
+}
+[data-tone="amber"],
+[data-tint="amber"] {
+  --h: 78;
+  --c: 1;
+}
+[data-tone="plum"],
+[data-tint="plum"] {
+  --h: 325;
+  --c: 1;
+}
+[data-tone="red"],
+[data-tint="red"] {
+  --h: 25;
+  --c: 1;
+}
+[data-tone="lime"],
+[data-tint="lime"] {
+  --h: 128;
+  --c: 1;
+}
+[data-tone="slate"],
+[data-tint="slate"] {
+  --h: 255;
+  --c: 0.35;
+}
+[data-tone="blue"],
+[data-tone="teal"],
+[data-tone="violet"],
+[data-tone="green"],
+[data-tone="orange"],
+[data-tone="rose"],
+[data-tone="sky"],
+[data-tone="amber"],
+[data-tone="plum"],
+[data-tone="red"],
+[data-tone="lime"],
+[data-tone="slate"] {
+  --p: oklch(0.84 calc(0.085 * var(--c)) var(--h));
+  --m: oklch(0.66 calc(0.14 * var(--c)) var(--h));
+  --k: oklch(0.31 calc(0.11 * var(--c)) var(--h));
+  --w: oklch(0.98 calc(0.015 * var(--c)) var(--h));
+}
 /* The big paper areas are calmer in the dark. The stamps keep their colours. */
 [data-theme="dark"] .paper[data-tone="home"] {
   --p: #234377;
@@ -162,6 +406,35 @@
 }
 [data-theme="dark"] .paper[data-tone="other"] {
   --p: #33457f;
+}
+[data-theme="dark"] .paper[data-tone="work"] {
+  --p: #1d4c41;
+}
+[data-theme="dark"] .paper[data-tone="family"] {
+  --p: #4f3168;
+}
+[data-theme="dark"] .paper[data-tone="travel"] {
+  --p: #1a4767;
+}
+[data-theme="dark"] .paper[data-tone="logo"] {
+  --p: #34405a;
+}
+[data-theme="dark"] .paper[data-tone="letter"] {
+  --p: #2e3f7a;
+}
+[data-theme="dark"] .paper[data-tone="blue"],
+[data-theme="dark"] .paper[data-tone="teal"],
+[data-theme="dark"] .paper[data-tone="violet"],
+[data-theme="dark"] .paper[data-tone="green"],
+[data-theme="dark"] .paper[data-tone="orange"],
+[data-theme="dark"] .paper[data-tone="rose"],
+[data-theme="dark"] .paper[data-tone="sky"],
+[data-theme="dark"] .paper[data-tone="amber"],
+[data-theme="dark"] .paper[data-tone="plum"],
+[data-theme="dark"] .paper[data-tone="red"],
+[data-theme="dark"] .paper[data-tone="lime"],
+[data-theme="dark"] .paper[data-tone="slate"] {
+  --p: oklch(0.36 calc(0.075 * var(--c)) var(--h));
 }
 .app {
   /* 1 for left-to-right, -1 for right-to-left. Multiply sideways movements with it. */
@@ -191,7 +464,26 @@
   outline: 0;
   transition:
     background var(--slow) var(--ease),
-    color var(--slow) var(--ease);
+    color var(--slow) var(--ease),
+    --ground var(--slow) var(--ease),
+    --panel var(--slow) var(--ease),
+    --bar var(--slow) var(--ease),
+    --raise var(--slow) var(--ease),
+    --raise2 var(--slow) var(--ease),
+    --field var(--slow) var(--ease),
+    --soft var(--slow) var(--ease),
+    --accent var(--slow) var(--ease),
+    --accent-up var(--slow) var(--ease),
+    --on-accent var(--slow) var(--ease),
+    --accent-ink var(--slow) var(--ease),
+    --mark var(--slow) var(--ease),
+    --nav var(--slow) var(--ease),
+    --nav-on var(--slow) var(--ease),
+    --nav-ink var(--slow) var(--ease),
+    --head var(--slow) var(--ease),
+    --head2 var(--slow) var(--ease),
+    --on-head var(--slow) var(--ease),
+    --on-head2 var(--slow) var(--ease);
   -webkit-font-smoothing: antialiased;
 }
 .app[dir="rtl"] {

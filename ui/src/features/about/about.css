@@ -1,0 +1,47 @@
+/* The head of the page about Parcel: its icon, its name and its version. */
+.about {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-block-end: var(--s6);
+}
+.about img {
+  flex: none;
+  border-radius: var(--radius);
+}
+.about h3 {
+  font-size: var(--t-h);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.about p {
+  color: var(--ink2);
+}
+.aboutnote {
+  padding: var(--s3) var(--s4);
+  background: var(--soft);
+  border-radius: var(--radius);
+  color: var(--ink2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* How much of a new version has arrived. */
+.setrow .bar {
+  flex: 0 1 160px;
+  block-size: 6px;
+  overflow: hidden;
+  background: var(--raise2);
+  border-radius: var(--radius-sm);
+}
+.setrow .bar i {
+  display: block;
+  block-size: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  transition: inline-size var(--glide);
+}
+@media (prefers-reduced-motion: reduce) {
+  .setrow .bar i {
+    transition: none;
+  }
+}

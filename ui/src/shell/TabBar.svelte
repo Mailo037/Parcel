@@ -1,12 +1,14 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { folders, main, pages } from "$features";
+  import { feel } from "$lib/feel";
   import { direction, t } from "$lib/i18n";
   import { holds } from "$lib/state/menu.svelte";
   import { place } from "$lib/state/place.svelte";
   import { drags, FLICK, give } from "$lib/ui/drag";
   import Icon from "$lib/ui/Icon.svelte";
   import { type Going, puts } from "$lib/ui/marks.svelte";
+  import { stir } from "$lib/ui/motion/live";
 
   interface Props {
     /** An open mail lies over the bar. */
@@ -73,7 +75,10 @@
     const over = give(to - at, SQUEEZE);
     put(at - width / 2 + Math.max(0, over), width - Math.abs(over), dock.dataset.drag === "catch" ? "follows" : "jumps");
     const now = (part < 0.5 ? a : b).index;
-    if (aimed !== null && aimed !== now) navigator.vibrate?.(8);
+    if (aimed !== null && aimed !== now) {
+      feel("tick");
+      stir(dock.querySelectorAll("button")[now]);
+    }
     aimed = now;
   }
 

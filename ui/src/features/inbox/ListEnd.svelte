@@ -38,7 +38,7 @@
     </div>
   {:else if box.failed}
     <div class="nofind"><Button icon="refresh" onclick={() => box.load()}>{t("common.try_again")}</Button></div>
-  {:else}
+  {:else if empty}
     <p class="empty">{empty}</p>
   {/if}
 {/if}

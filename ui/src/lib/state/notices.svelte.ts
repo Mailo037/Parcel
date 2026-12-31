@@ -1,10 +1,13 @@
 import type { ApiError } from "$lib/api";
 import { CallError } from "$lib/api";
+import { feel } from "$lib/feel";
 import { t, type Key } from "$lib/i18n";
 
 interface Toast {
   text: string;
   undo: (() => void) | null;
+  /** Name of the button when it does something else than undo, such as installing a new version. */
+  action?: string;
 }
 interface Question {
   title: string;
@@ -31,6 +34,14 @@ class Notices {
     this.go();
   }
 
+  /** A message with a button that does something, instead of one that undoes. */
+  offer(text: string, action: string, act: () => void): void {
+    clearTimeout(this.#timer);
+    this.toast = { text, undo: act, action };
+    this.toastOpen = true;
+    this.go();
+  }
+
   /** The message stays as long as somebody points at it, holds it or has the keyboard on it. */
   hold(): void {
     clearTimeout(this.#timer);
@@ -47,6 +58,7 @@ class Notices {
 
   /** Says what went wrong, in the person's language. */
   fail(error: unknown): void {
+    feel("wrong");
     this.say(errorText(CallError.from(error)));
   }
 

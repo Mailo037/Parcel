@@ -120,9 +120,6 @@
   width: 100%;
   border-radius: inherit;
 }
-.hit:focus-visible {
-  outline-offset: -2px;
-}
 .tx {
   flex: 1;
 }
@@ -222,11 +219,6 @@
 }
 .letter {
   padding: 0 var(--s6) var(--s6);
-}
-/* The keyboard is only there to scroll. */
-.letter:focus-visible,
-.pletter:focus-visible {
-  outline: 0;
 }
 .who {
   display: flex;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import { fade } from "svelte/transition";
   import { features, folder } from "$features";
   import MailboxNote from "$features/mailboxes/MailboxNote.svelte";
@@ -11,6 +12,7 @@
   import { comes, leaves, unfolds } from "$lib/ui/elastic";
   import Icon from "$lib/ui/Icon.svelte";
   import Initials from "$lib/ui/Initials.svelte";
+  import Marked from "$lib/ui/Marked.svelte";
   import PullRefresh from "$lib/ui/PullRefresh.svelte";
   import { begins } from "$lib/ui/scroll";
   import Swipe from "$lib/ui/Swipe.svelte";
@@ -22,7 +24,8 @@
 
   const extras = features.flatMap((feature) => feature.RowExtra ?? []);
   const current = $derived(folder(place.folder));
-  const groups = $derived(grouped(box.rows));
+  const groups = $derived(box.lens?.groups?.(box.rows) ?? grouped(box.rows));
+  const marks = $derived(box.lens?.marks ?? []);
   /** The folders stand beside each other in the tab bar, so their lists do too, but not when the title is turned. */
   let far = $state(0);
   $effect(() => {
@@ -37,6 +40,7 @@
 </script>
 
 <PullRefresh busy={box.refreshing} act={() => box.refresh()} bind:far />
+{#if box.lens?.Head}{const Head = $derived(box.lens.Head)}<Head />{/if}
 {#key box.turn}
   <div
     class="prows"
@@ -83,24 +87,27 @@
                 onclick={() => (box.picking ? box.pick(row) : box.open(row))}
               ></button>
               <button class="facehit" tabindex="-1" aria-hidden="true" onclick={() => box.pick(row)}>
-                <Initials name={faceName(row)} tone={mailbox?.stamp ?? "other"} /><span class="ini tick" data-on={picked}>
+                <Initials name={faceName(row)} tone={tone(mailbox)} /><span class="ini tick" data-on={picked}>
                   {#if picked}<span out:fade={{ duration: 160 }}><Icon name="check" /></span>{/if}
                 </span>
               </button>
               <div class="tx">
                 <div class="l1">
-                  <strong dir="auto">{rowName(row)}</strong>
+                  <strong dir="auto"><Marked text={rowName(row)} words={marks} /></strong>
                   <span class="ico" data-show={row.starred}><Icon name="star" /></span>
                   <span class="ico clip" data-show={row.has_files}><Icon name="clip" /></span>
                   <time datetime={new Date(row.date).toISOString()}>{rowTime(row)}</time>
                 </div>
                 <div class="l2">
-                  <span dir="auto">{row.subject || t("list.no_subject")}</span><i class="dot" data-show={row.unread}></i>
+                  <span dir="auto"><Marked text={row.subject || t("list.no_subject")} words={row.subject ? marks : []} /></span><i
+                    class="dot"
+                    data-show={row.unread}
+                  ></i>
                 </div>
                 <div class="l3">
-                  <span dir="auto">{row.snippet}</span>
+                  <span dir="auto"><Marked text={row.snippet} words={marks} /></span>
                   {#each extras as Extra, index (index)}<Extra mail={row} />{/each}
-                  {#if mailbox}<b class="tag paper" data-tone={mailbox.stamp}>{mailbox.name}</b>{/if}
+                  {#if mailbox}<b class="tag paper" data-tone={tone(mailbox)}>{mailbox.name}</b>{/if}
                 </div>
               </div>
             </article>
@@ -108,6 +115,6 @@
         {/each}
       </section>
     {/each}
-    <ListEnd empty={box.unreadOnly ? t("empty.unread") : t(current.empty)} />
+    <ListEnd empty={box.lens?.empty ?? (box.unreadOnly ? t("empty.unread") : t(current.empty))} />
   </div>
 {/key}

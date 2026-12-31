@@ -82,6 +82,8 @@ const TURN = goals({ beat: 340, calm: 0.55 }, [0, 1]);
 const FADE = 110;
 /** Whoever only passes by with the mouse does not set everything in motion. */
 const PASSING = 40;
+/** A finger that lands on a button and starts to scroll the page right away did not reach for it. */
+const LANDING = 60;
 
 /** The focus that comes this soon after a key was moved by it. */
 const STEP = 100;
@@ -283,7 +285,8 @@ export class Live {
 /** Small signs in a line of text, such as the star in a row of the list. They only tell something and keep still. */
 const isSign = (svg: Element) => svg.closest(".ico") !== null;
 
-const button = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("button, a, summary") : null);
+const PRESSABLE = "button, a, summary, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=option]";
+const button = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(PRESSABLE) : null);
 
 function playAll(icons: Iterable<Element>, how: "play" | "press" | "greet" = "play"): void {
   for (const svg of icons) if (!isSign(svg)) all.get(svg)?.[how]();
@@ -296,12 +299,21 @@ function playIn(place: Element | null, how?: "play" | "press"): void {
 /** Moves the icon of a place in the navigation, because something happened there: a new mail for the inbox. */
 export const nudge = (name: IconName): void => playAll(document.querySelectorAll(`nav svg.ic[data-icon="${name}"]`));
 
+/**
+ * Moves the icons in a place that a finger has just reached without a click: the tab below the mark of the tab bar, the
+ * sign behind a pulled row once letting go would do what it says. On a touch screen that stands for pointing.
+ */
+export const stir = (place: Element | null | undefined): void => playAll(place?.querySelectorAll("svg.ic") ?? []);
+
 /** A sheet opens: warnings and check marks in it move once, as those do that show up on an open page. */
 export const greet = (place: Element): void => playAll(place.querySelectorAll("svg.ic"), "greet");
 
 let listening = false;
 
-/** Icons move when somebody points at their button, reaches it with the keyboard or presses it. One listener for all of them. */
+/**
+ * Icons move when somebody points at their button, reaches it with the keyboard or presses it. A finger cannot point, so
+ * there they move when it comes down on the button. One listener for all of them.
+ */
 function listen(): void {
   if (listening) return;
   listening = true;
@@ -319,6 +331,21 @@ function listen(): void {
     over = null;
     clearTimeout(soon);
   });
+  // Before the finger lets go, because then the page may already show something else. A quick tap is left to the click.
+  let landing: ReturnType<typeof setTimeout> | undefined;
+  const lift = () => clearTimeout(landing);
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      lift();
+      if (event.pointerType !== "touch" || !event.isPrimary) return;
+      const place = button(event.target);
+      if (place) landing = setTimeout(() => playIn(place), LANDING);
+    },
+    { capture: true },
+  );
+  document.addEventListener("pointerup", lift, { capture: true });
+  document.addEventListener("pointercancel", lift, { capture: true });
   // The focus also moves by itself, back to its button when a sheet closes. Then nobody reached for the button.
   let stepped = -Infinity;
   document.addEventListener("keydown", ({ key }) => void (/^(Tab|Arrow)/.test(key) && (stepped = performance.now())), { capture: true });

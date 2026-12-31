@@ -87,6 +87,7 @@ export const inbox: Feature = {
       icon: "archive",
       order: 40,
       value: () => [prefs.swipeRight, prefs.swipeLeft].map((choice) => swipeChoice(choice).text).join(", "),
+      finds: () => [t("swipe.right"), t("swipe.left")],
       hidden: () => !screen.phone,
       Body: SwipePage,
     },

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import Address from "$features/inbox/Address.svelte";
   import Files from "$features/inbox/Files.svelte";
   import { t } from "$lib/i18n";
@@ -67,7 +68,7 @@
           {@attach holds(() => menuOf(entry))}
         >
           <h1 dir="auto">{entry.mail.subject || t("list.no_subject")}</h1>
-          <div class="label paper" data-tone={mailbox?.stamp ?? "other"}>
+          <div class="label paper" data-tone={tone(mailbox)}>
             {#each lines as line (line.label)}
               <div>
                 <span>{line.label}</span>
@@ -89,7 +90,7 @@
               {const n = $derived(lines.slice(1).reduce((sum, line) => sum + line.people.length, 0))}
               <AllPeople {n} open={unfolded === entry.key} onclick={(open) => (unfolded = open ? entry.key : null)} />
             {/if}
-            <div class="post"><span class="pst"><Stamp stamp={mailbox?.stamp ?? "other"} /></span><Postmark date={at} /></div>
+            <div class="post"><span class="pst"><Stamp stamp={mailbox?.stamp ?? "other"} of={mailbox} /></span><Postmark date={at} /></div>
           </div>
           {#if entry.kind === "planned"}
             <StateNote mail={entry.mail} />

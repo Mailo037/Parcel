@@ -130,9 +130,6 @@ div.running > p {
   background: rgba(var(--rgb), 0.06);
   font-variant-numeric: tabular-nums;
 }
-.clk input:focus-visible {
-  outline: 2px solid var(--accent);
-}
 
 /* The question on the phone: tiles, with the calendar folded behind the last one. */
 [data-layout="phone"] .pplan {

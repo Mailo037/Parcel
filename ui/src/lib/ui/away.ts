@@ -1,5 +1,6 @@
 import { tick } from "svelte";
 import type { Attachment } from "svelte/attachments";
+import { feel } from "$lib/feel";
 import { drags, FLICK, type Drag } from "./drag";
 
 export interface Away {
@@ -31,6 +32,8 @@ export function pullsAway({ axis, sides, fades, may, held, close }: Away): Attac
     let hand: "new" | "holds" | "over" = "over";
     /** Where it lies without a finger. The styles know that, and it may still be sliding in. */
     let rest = "";
+    /** Letting go now would close it. */
+    let far = false;
     const free = () => {
       clearTimeout(timer);
       delete el.dataset.pulled;
@@ -75,10 +78,14 @@ export function pullsAway({ axis, sides, fades, may, held, close }: Away): Attac
           for (const { style } of [ground, el]) style.setProperty("transition", "none", "important");
           closed.observe(el, { attributeFilter: ["data-open"] });
           held?.(true);
+          far = false;
         }
         if (hand !== "holds") return;
         const way = kept(to);
         put(`${way}px`, Math.abs(way) / size());
+        const now = Math.abs(way) > Math.min(FARTHEST, size() * PART);
+        if (now !== far) feel(now ? "snap" : "release");
+        far = now;
       },
       end(to, speed) {
         if (!letGo()) return;

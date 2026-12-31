@@ -27,6 +27,7 @@ const account = (id: string, more: Partial<Account> = {}): Account => ({
   sender_name: "",
   provider: "other",
   stamp: "studio",
+  color: "violet",
   state: { kind: "ready" },
   unread: 0,
   ...more,

@@ -1,7 +1,7 @@
 import type { Language } from "$lib/i18n";
 
 /** Without accents and capitals, so that "turkce" finds "Türkçe". */
-const plain = (text: string): string =>
+export const plain = (text: string): string =>
   text
     .normalize("NFD")
     .replace(/\p{Mn}/gu, "")

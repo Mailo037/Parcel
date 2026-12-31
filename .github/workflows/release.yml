@@ -63,11 +63,69 @@ jobs:
       WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
       WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
 
-  # The Android job goes here. It builds the signed APK, uploads it as an artifact named "release-android"
-  # and is added to `needs` below. Every artifact whose name starts with "release-" is published.
+  # Every artifact whose name starts with "release-" is published. The app on the phone finds the APK by its name
+  # ending in "universal.apk" and installs it over itself, so it always needs the same key.
+  android:
+    needs: plan
+    if: needs.plan.outputs.version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - run: npm ci
+      - name: Get the key ready
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::The secrets ANDROID_KEYSTORE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are missing. BUILD.md says how to add them."
+            exit 1
+          fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/parcel.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/parcel.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > native/gen/android/keystore.properties
+      - name: Build the APK
+        run: npm run tauri android build -- --apk --target aarch64 x86_64
+        env:
+          # Newer than the default one, for phones with memory pages of 16 KB.
+          NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+          PARCEL_GOOGLE_CLIENT_ID: ${{ vars.PARCEL_GOOGLE_CLIENT_ID }}
+          PARCEL_GOOGLE_CLIENT_SECRET: ${{ secrets.PARCEL_GOOGLE_CLIENT_SECRET }}
+          PARCEL_MICROSOFT_CLIENT_ID: ${{ vars.PARCEL_MICROSOFT_CLIENT_ID }}
+      - name: Check the signature and name the file
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          apk=native/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
+          mkdir out && cp "$apk" "out/Parcel_${VERSION}_universal.apk"
+          rm native/gen/android/keystore.properties "$RUNNER_TEMP/parcel.jks"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-android
+          path: out/*.apk
+          if-no-files-found: error
 
   publish:
-    needs: [plan, check, windows]
+    needs: [plan, check, windows, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

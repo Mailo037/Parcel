@@ -63,27 +63,57 @@
 .stamp .s3 {
   fill: var(--w);
 }
-.stamp[data-tone="home"] .s2 {
+.stamp[data-picture="home"] .s2 {
   fill: var(--w);
 }
-.stamp[data-tone="home"] .s3 {
+.stamp[data-picture="home"] .s3 {
   fill: var(--k);
 }
-.stamp[data-tone="club"] .s1 {
+.stamp[data-picture="club"] .s1 {
   fill: var(--w);
 }
-.stamp[data-tone="club"] .s2 {
+.stamp[data-picture="club"] .s2 {
   fill: var(--m);
 }
-.stamp[data-tone="club"] .s3 {
+.stamp[data-picture="club"] .s3 {
   fill: var(--k);
 }
 [data-theme="light"] .paper .stamp .sb {
   fill: var(--bar);
 }
-[data-theme="light"] .paper .stamp[data-tone="home"] .s2,
-[data-theme="light"] .paper .stamp[data-tone="club"] .s1 {
+[data-theme="light"] .paper .stamp[data-picture="home"] .s2,
+[data-theme="light"] .paper .stamp[data-picture="club"] .s1 {
   fill: var(--p);
+}
+.stamp.letters text {
+  fill: var(--k);
+  font-size: 22px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+/* A logo is drawn in the ink of its stamp. In the list of providers it is white on the brand's colour. */
+.stamp.logo .lg {
+  fill: var(--k);
+}
+.stamp.logo.brand .sb.sb.sb {
+  fill: var(--brand);
+}
+.stamp.logo.brand .lg {
+  fill: var(--logo-light);
+}
+.stamp.logo.brand[data-dark="true"] .lg {
+  fill: var(--logo-dark);
+}
+.stamp.logo text {
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  letter-spacing: -0.03em;
+}
+.stamp.letters text[data-long="true"] {
+  font-size: 13px;
+  letter-spacing: -0.02em;
 }
 /* The mark behind the one that is on. It lies in the first place of its box, `marks.svelte.ts` moves it. */
 .spot {
@@ -172,6 +202,39 @@ a.btn {
   background: var(--danger);
   color: var(--on-danger);
 }
+.btn.filter {
+  min-height: 36px;
+  padding: 0 var(--s3);
+  border-radius: var(--radius-sm);
+  font-size: var(--t-sm);
+  color: var(--ink2);
+}
+.btn.filter[data-on="true"] {
+  background: var(--mark);
+  color: var(--accent-ink);
+}
+/* An empty field on the blue head of the phone. A tap opens what it names. */
+.btn.blank {
+  width: 100%;
+  min-height: 48px;
+  gap: var(--s3);
+  padding-inline: 13px var(--s4);
+  border-radius: var(--radius);
+  background: var(--head2);
+  color: var(--on-head2);
+  font-weight: 400;
+}
+.btn.blank:hover {
+  background: var(--head2);
+}
+.btn.blank .ic {
+  width: 22px;
+  height: 22px;
+  color: var(--on-head);
+}
+[data-layout="phone"] .btn.filter {
+  min-height: 40px;
+}
 .btn[data-out="true"] {
   opacity: 0;
   filter: blur(3px);
@@ -242,16 +305,19 @@ a.btn {
     opacity var(--fast) var(--ease),
     filter var(--fast) var(--ease);
 }
-.scroll::-webkit-scrollbar {
-  width: 6px;
-}
-.scroll::-webkit-scrollbar-thumb {
-  background: var(--ink4);
-  border-radius: var(--radius-sm);
-}
-.scroll::-webkit-scrollbar-track,
-.scroll::-webkit-scrollbar-corner {
-  background: transparent;
+/* Only with a mouse. On a touch screen a styled bar takes room of its own, and the content shifts aside whenever it shows. */
+@media (hover: hover) and (pointer: fine) {
+  .scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .scroll::-webkit-scrollbar-thumb {
+    background: var(--ink4);
+    border-radius: var(--radius-sm);
+  }
+  .scroll::-webkit-scrollbar-track,
+  .scroll::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
 /* A light sheet on the head of a phone page. What stands above it goes away first and snaps at every step. */
 .snaps {
@@ -320,6 +386,33 @@ a.btn {
 .field > p {
   color: var(--ink2);
 }
+/* A search: the magnifier stands where the label would be. */
+.field[data-look="search"] .fld {
+  gap: var(--s2);
+  padding-inline: var(--s3) var(--s1);
+  background: var(--field);
+  border-radius: var(--radius-sm);
+  color: var(--ink3);
+}
+.field[data-look="search"] input {
+  min-width: 0;
+  color: var(--ink);
+}
+.field[data-on="head"] .fld {
+  background: var(--head2);
+  border-radius: var(--radius);
+  color: var(--on-head);
+}
+.field[data-on="head"] input {
+  color: var(--on-head);
+}
+.field[data-on="head"] input::placeholder {
+  color: var(--on-head2);
+}
+.field[data-on="head"] .fld > .ic {
+  width: 22px;
+  height: 22px;
+}
 .field > p.wrong {
   color: var(--danger);
   font-weight: 500;
@@ -364,13 +457,6 @@ a.btn {
   min-height: 48px;
   padding-inline-end: var(--s4);
   border-radius: 0;
-}
-.flds .fld:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-.flds .fld:has(.ib:focus-visible) {
-  outline: 0;
 }
 .flds .fld[data-wrong="true"] {
   background: var(--danger-soft);
@@ -795,6 +881,10 @@ button.file:hover {
 .mi > span:nth-of-type(1) {
   flex: 1;
 }
+/* The tick of an item that is turned on and off. It fades, the row keeps its width. */
+.mi > .mck {
+  display: grid;
+}
 .mi .ic {
   width: 20px;
   height: 20px;
@@ -971,9 +1061,6 @@ button.file:hover {
 .swipe[data-away="true"] > .slip,
 .swipe[data-away="true"] > .slip > * {
   background: var(--panel);
-}
-.swipe .hit:focus-visible {
-  outline-offset: -2px;
 }
 /* The sides are those of the finger, whatever the direction of the language. */
 .under .ic {
@@ -1330,6 +1417,9 @@ mark {
   width: 24px;
   height: 24px;
 }
+[data-layout="phone"][data-density="compact"] .btn.blank {
+  min-height: 44px;
+}
 [data-layout="desktop"][data-density="compact"] .btn {
   min-height: 38px;
 }
@@ -1434,4 +1524,11 @@ mark {
 }
 .dim.over {
   z-index: 34;
+}
+/* Two things on one place while one goes and the other comes. */
+.swap {
+  display: grid;
+}
+.swap > * {
+  grid-area: 1 / 1;
 }

@@ -37,8 +37,10 @@ export interface Feature {
   MailFooter?: Component<{ mail: MailRow }>;
   /** Sits in the middle of the desktop title bar, such as the search field. */
   TopBar?: Component;
-  /** Sits in the head of the phone's list, beside the filter, such as the search button. */
+  /** Sits in the head of the phone's list, beside the filter. While a search is open, its field takes the whole row. */
   PhoneHead?: Component;
+  /** Stands on the head of the phone's list below the mailboxes, such as the search bar. It is one element, and a swipe up puts it away like them. */
+  PhoneAbove?: Component;
   /** Sheets, menus and pages that lie on top. Always mounted, they open and close themselves. */
   Layers?: Component;
   /** Pages of this feature in the settings. */
@@ -98,6 +100,8 @@ export interface SettingsPage {
   value?: () => string;
   /** A page without use on this device is left out. */
   hidden?: () => boolean;
+  /** The names of what stands on the page, in the language on screen, so that the search of the settings finds them. */
+  finds?: () => string[];
   /** A part of the page stays in place, so it brings its own scroll area. */
   own?: boolean;
   Body: Component;

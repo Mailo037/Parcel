@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import { features } from "$features";
   import { longDate, t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
@@ -62,7 +63,7 @@
           {@attach fadeEdges}
           {@attach holds(() => mailMenu(mail))}
         >
-          <header class="face paper" data-tone={mailbox?.stamp ?? "other"}>
+          <header class="face paper" data-tone={tone(mailbox)}>
             <div class="who" data-selectable>
               {#if mail.from.name}
                 <strong><bdi>{mail.from.name}</bdi></strong>
@@ -77,7 +78,7 @@
             </div>
             <div class="post" title={longDate(mail.date)}>
               <Postmark date={mail.date} />
-              <span class="big"><Stamp stamp={mailbox?.stamp ?? "other"} /></span>
+              <span class="big"><Stamp stamp={mailbox?.stamp ?? "other"} of={mailbox} /></span>
             </div>
           </header>
           <div class="text">

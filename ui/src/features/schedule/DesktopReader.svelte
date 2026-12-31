@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import Address from "$features/inbox/Address.svelte";
   import Files from "$features/inbox/Files.svelte";
   import type { Person } from "$lib/api";
@@ -59,7 +60,7 @@
           {@attach fadeEdges}
           {@attach holds(() => menuOf(entry))}
         >
-          <header class="face paper" data-tone={mailbox?.stamp ?? "other"}>
+          <header class="face paper" data-tone={tone(mailbox)}>
             <div class="who" data-selectable>
               {const cc = $derived(draft?.cc ?? [])}
               {const bcc = $derived(draft?.bcc ?? [])}
@@ -87,7 +88,7 @@
             </div>
             <div class="post" title={longDate(at)}>
               <Postmark date={at} />
-              <span class="big"><Stamp stamp={mailbox?.stamp ?? "other"} /></span>
+              <span class="big"><Stamp stamp={mailbox?.stamp ?? "other"} of={mailbox} /></span>
             </div>
           </header>
           {#if entry.kind === "planned"}<StateNote mail={entry.mail} />{/if}

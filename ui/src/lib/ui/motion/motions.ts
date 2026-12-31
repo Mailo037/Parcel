@@ -703,6 +703,15 @@ export const MOTIONS: Readonly<Record<IconName, Motion>> = {
       f: [turn(move(dot, 0, late), shake, [12, 18.8])],
     }),
   }),
+
+  // The dot of the i hops, and the stem gives way under it as it lands.
+  info: motion({
+    play: {
+      dot: goals("bouncy", [0, 0.6], [90, -2.6], [260, 0]),
+      stem: goals("bouncy", [0, 0.4], [250, 0.7], [380, 0]),
+    },
+    draw: ({ l: [ring, stem], f: [dot] }, now) => ({ l: [ring, move(stem, 0, now.stem)], f: [move(dot, 0, now.dot)] }),
+  }),
 };
 
 /** Two icons that turn into each other, and what lies between them: 0 is the first, 1 the second. */

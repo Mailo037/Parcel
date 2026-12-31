@@ -4,19 +4,22 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 ## Design language
 
-- **Feel**: a friendly mail desk. Every mailbox is a stamp with its own paper colour.
+- **Feel**: a friendly mail desk. Every mailbox is a stamp with its own colour.
 - **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head. Things are kept apart by space and colour. Only the groups of a menu, and the folders and mailboxes of the folded sidebar, have a thin line between them.
 - **Shape**: 16 px radius, 8 px for small things, 26 px for the sheets on the phone. Fully round only for the phone's tab bar, the unread dot, the switch knob and the postmark.
 - **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first or with Undo, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
 - **Icons**: own rounded set, 1.75 px line, outline when off and filled when on. Their parts move like the real things: lids swing, letters fall, the bell rings. See "Icons in motion".
 - **Motion**: elastic. What comes swings in on a spring from the side where it lies, what goes is gone quickly. Nothing just pops up. See "How things move". Icons take up to 700 ms and never hold anybody up. Reduced motion is respected.
-- **Never**: gradients, shadows, outlines, capitals, dead text, or pills anywhere but in the phone's tab bar.
+- **Never**: gradients, shadows, outlines (focus rings included), capitals, dead text, or pills anywhere but in the phone's tab bar.
 
 ## What ties desktop and phone together
 
 - The same accent, font, icons and stamps.
-- One paper colour per mailbox. It colours the stamp, the address label of an open mail and the head of a new mail. On the phone it also colours the initials and the mailbox tag in the list.
+- One colour per mailbox, out of twelve. It colours the stamp, the address label of an open mail and the head of a new mail. On the phone it also colours the initials and the mailbox tag in the list. Each colour is one hue in `tokens.css`, every shade of it is worked out in OKLCH, so all twelve look equally strong in light and dark. Under Appearance the person can turn this off: then stamp and paper take the colour of the stamp's picture.
+- While only one mailbox is shown, the whole app takes its colour: head, ground, panels, accent and tab bar. The colours fade over in 240 ms. "All mailboxes" is blue again.
+- A stamp is a picture, the logo of the provider, or the initials of the mailbox, drawn in the ink of the mailbox's colour. In the list of providers the logo is white on the brand's own colour. A new stamp fades in over the old one, so no picture ever shows in another one's colours.
+- With one mailbox there is nothing to filter: no row of stamps on the phone, no "All mailboxes" in the sidebar.
 - The postmark carries date and time on every size. No name and no address runs under it, long ones break.
 - A mail to many people names the first three. The others wait behind a button with their number.
 - Choosing another sender changes the stamp and the paper colour.
@@ -50,6 +53,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - Pulling a list down at its start looks for new mail. On the desktop a button in the head of the list does that.
 - A message at the bottom and the card with a code can be pushed away to either side.
 - A side where nothing is gives way a little, less and less.
+- The phone answers the finger with a short touch, through `feel` from `$lib/feel`: a light tap for every button, on and off for a switch, a tick for each new choice, each tab and folder the mark passes and each step of a page head that snaps away, a firmer snap when letting go would now do something and a softer one when it no longer would, a long one for a long press, and its own for a mail sent and for an error. Android chooses the strength and leaves it out when touch feedback is off. Parcel has its own switch for it in the settings under Appearance. A new gesture with a point of no return says so with `snap` and `release`.
 - Nothing works only this way. There is always a button, a menu or a key too. With reduced motion things still follow the finger, only the way back is short.
 
 ## How things move
@@ -62,7 +66,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
   | `spring` | 510 ms | about 7 %     | sheets, rows, titles and everything else with weight                    |
   | `bounce` | 580 ms | about 16 %    | small things: marks, menus, switches, messages. It is there after 0.2 s |
 
-- The direction says where something lies. Starred stands to the right of the inbox in the tab bar and below it in the folders, so its mail comes from there, and the inbox comes back from the other side. A mail further down comes from below.
+- The direction says where something lies. Starred stands to the right of the inbox in the tab bar and below it in the folders, so its mail comes from there, and the inbox comes back from the other side. What counts is where the finger chose it: from the tab bar the list comes from the side, from the folder sheet or the turning title from above or below, and the title goes the same way. A mail further down comes from below.
 - The old goes first, in 110 ms and out of the way, so that nobody has to read two things at once. The new comes in one row after the other, 10 ms apart, for the first 12 rows, so that the sheet is never empty. The list can be used from the first moment.
 - The mark on the current folder, tab, mailbox or choice is one thing that moves. Its front edge is faster than its back edge, so it stretches on the way. It is squeezed at the ends of its row and never leaves it. It goes on smoothly while a slow phone builds the new list, because only its picture moves (`puts` in `marks.svelte`). When somebody goes through a list quickly, for example with `J` held down, it stays on the current one and does not swing.
 - A list closes its gap with a swing when a mail leaves, and up to three new mails unfold in it. When more come at once, they are simply there.
@@ -113,6 +117,11 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 | Studio       | `#c5bcff` | `#413a86` |
 | Club         | `#c7d6ee` | `#35496e` |
 | Other        | `#b4c6ff` | `#33457f` |
+| Work         | `#a7dcc9` | `#1d4c41` |
+| Family       | `#e3c4f2` | `#4f3168` |
+| Travel       | `#a9e0ff` | `#1a4767` |
+| Logo         | `#d4deef` | `#34405a` |
+| Letter       | `#aebdf5` | `#2e3f7a` |
 
 - Spacing: 4, 8, 12, 16, 24, 32 px.
 - Sizes: touch targets at least 44 px, main buttons on the phone 56 px.
@@ -135,7 +144,7 @@ Spacious is the default. The app remembers the choice per device.
 
 - Colours, icons, stamps and functions are the same in both. Only size and labels change.
 - Icons without a name keep it for screen readers. On the desktop it also shows as a tooltip.
-- Switch: on the phone at the bottom of the folder sheet behind the title, on the desktop with an icon in the head of the list.
+- Switch: on the phone in Settings → Appearance, on the desktop with an icon in the head of the list.
 - In Compact on the phone, the main targets stay at 44 px or more. The search filters, form fields and calendar days go down to 38 to 40 px. Check these on a real device.
 - Switching the view and folding the sidebar move everything from its old place to the new one. Icons and mails never fade or hide on the way, because that flickers, and nothing loads again. `ui/src/lib/ui/recast.ts` does that.
 
@@ -146,8 +155,8 @@ Spacious is the default. The app remembers the choice per device.
 
 ## Settings
 
-- One subject, one page: Appearance, Language, Mailboxes, Security, on the phone also Swiping and Notifications. A feature adds a page of its own instead of rows on somebody else's.
-- On the desktop one window with the list of pages on the side. It is 820 by 600 px on every page, or smaller when the app is. A page that is longer scrolls. Nothing in the settings opens a second window, only connecting a mailbox and questions do.
+- One subject, one page: Appearance, Language, Mailboxes, Security, on the phone also Swiping and Notifications, and About Parcel at the end. A feature adds a page of its own instead of rows on somebody else's.
+- On the desktop one window with the list of pages on the side. The list sits on its own tinted card, set in from the edges of the window, so no straight seam runs between list and page. At the top of the list a search finds pages and what stands on them; Enter or a click opens the page and lights up what was found for a moment. Escape first empties the search. It is 820 by 600 px on every page, or smaller when the app is. A page that is longer scrolls. Nothing in the settings opens a second window, only connecting a mailbox and questions do.
 - On the phone a list of the pages with what is chosen right now. Each page slides in, and back leads out the same way.
 - What changes the look shows itself: small flat drawings of the app in the colours of the theme they stand for.
 - Every line lies on a flat block of its own. Parts of a page have a title and 24 px between them.
@@ -183,10 +192,11 @@ Spacious is the default. The app remembers the choice per device.
 
 ## Search
 
-- Searches names, addresses, subjects, text and file names in every folder except the bin. Accents do not matter, and every word has to match.
-- Before typing: recent searches and people. On the phone search is its own page, on the desktop a panel folds out below the field.
-- Results are grouped by folder, newest first, with the match marked. The mail that opens keeps the marks.
-- Filters: Unread, Starred, With files. The selected mailbox limits the search too.
+- Searches names, addresses, subjects, text and file names in every folder except the bin. Accents do not matter, parts of words count, and every word has to match. The text and the file names are known once a mail was loaded: the newest mails, and every mail that was opened. Of the others only the first words are known.
+- On the phone a bar below the mailboxes opens it. It looks like an empty field in the colour of the head buttons, with their 16 px corners and height, and a swipe up puts it away after the mailboxes. Search is then its own page: the field takes the head, with back before it and the filter button after it. Back ends it, and an open mail goes back to the results. On the desktop the field sits in the title bar, and a panel folds out below it.
+- Before typing: recent searches and people.
+- Results are grouped by folder, newest first, with the match marked in the list. The open mail does not mark it yet.
+- Filters: Unread, Starred, With files. On the desktop they stand above the results, on the phone they are ticked in the menu of the filter button, which stays open and lights up while one is on. The selected mailbox limits the search too.
 - No match: one line, and a button that searches everywhere when a filter or mailbox was set.
 - Desktop keys: `/` starts a search, the arrow keys step through the results, Escape ends it.
 

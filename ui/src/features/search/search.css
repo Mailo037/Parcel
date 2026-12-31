@@ -1,0 +1,121 @@
+/* The field in the title bar of the desktop and the panel that folds out below it. */
+.sfield {
+  position: relative;
+  flex: 1;
+}
+.sfield .field[data-look="search"] .fld {
+  min-height: 38px;
+}
+.spanel {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + var(--s2));
+  inset-inline: 0;
+  max-height: min(480px, 70vh);
+  overflow-y: auto;
+  padding: var(--s2);
+  border-radius: var(--radius);
+}
+
+/* Before anything is typed. */
+.suggest section + section {
+  margin-block-start: var(--s3);
+}
+.suggest h2 {
+  padding: var(--s2) var(--s3) var(--s1);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink3);
+}
+.sugg {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s1) var(--s3);
+  border-radius: var(--radius-sm);
+  text-align: start;
+  transition: background var(--fast) var(--ease);
+}
+.sugg:hover,
+.sugg:focus-visible {
+  background: var(--raise);
+}
+.sico {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  flex: none;
+  color: var(--ink3);
+}
+.sugg .ini {
+  width: 32px;
+  height: 32px;
+  font-size: var(--t-sm);
+}
+.stx {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.stx > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stx > span {
+  color: var(--ink2);
+}
+.shint {
+  padding: var(--s4) var(--s3);
+  color: var(--ink3);
+}
+
+/* Above the results. */
+.sfilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding: var(--s2) var(--s4) var(--s1);
+}
+.snone {
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  padding: var(--s6) var(--s4);
+  text-align: center;
+  color: var(--ink3);
+}
+
+/* On the phone the field takes the whole head. */
+.pbar:has(.psearch) > :not(.psearch) {
+  display: none;
+}
+.psearch {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.psearch .field {
+  flex: 1;
+  min-width: 0;
+}
+.psearch .field[data-look="search"] .fld {
+  min-height: 48px;
+}
+/* Below the mailboxes. */
+.sbar {
+  padding: 0 var(--s4) var(--s3);
+}
+[data-layout="phone"] .suggest {
+  padding: var(--s2);
+}
+[data-layout="phone"][data-density="compact"] .psearch .field[data-look="search"] .fld {
+  min-height: 44px;
+}
+[data-layout="phone"][data-density="compact"] .sbar {
+  padding-bottom: var(--s2);
+}

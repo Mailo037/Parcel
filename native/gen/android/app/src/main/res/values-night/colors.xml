@@ -2,4 +2,11 @@
 <resources>
   <color name="ground">#0b1220</color>
   <color name="accent">#82abff</color>
+  <color name="widget_panel">#141d30</color>
+  <color name="widget_head">#1a2f66</color>
+  <color name="widget_on_head">#eef3ff</color>
+  <color name="widget_ink">#e4ecfc</color>
+  <color name="widget_ink2">#9ee4ecfc</color>
+  <color name="widget_accent">#82abff</color>
+  <color name="widget_press">#24e4ecfc</color>
 </resources>

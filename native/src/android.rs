@@ -35,6 +35,10 @@ const GOODBYE_LIMIT: Duration = Duration::from_secs(2);
 /// When the window closes, mail that could still be undone goes out first. A window that is opened again in this
 /// time ends together with the process, so it can not be long.
 const CLOSING_LIMIT: Duration = Duration::from_secs(8);
+/// As many mails as the largest widget on the home screen has room for.
+const GLANCE_MAILS: u32 = 6;
+/// Marking or moving many mails sends one event after the other. The widgets are drawn once after them.
+const GLANCE_SETTLE: Duration = Duration::from_millis(300);
 
 android_fn!(app_parcel, mail, Native, unlock, [JString<'local>, JString<'local>]);
 android_fn!(app_parcel, mail, Native, catchUp, [], JString<'local>);
@@ -118,6 +122,9 @@ struct Report {
     /// Left out when the engine could not say it. The last one stays valid then.
     #[serde(skip_serializing_if = "Option::is_none")]
     plan: Option<Plan>,
+    /// Left out when the engine could not say it. The widgets keep what they show then.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    glance: Option<Glance>,
     /// Something did not work, for example because the network went away. Android tries again soon.
     again: bool,
 }
@@ -130,8 +137,8 @@ struct News {
     mails: Vec<Headline>,
 }
 
-/// What a notification shows of a mail.
-#[derive(Serialize)]
+/// What a notification or a widget shows of a mail.
+#[derive(Clone, PartialEq, Serialize)]
 struct Headline {
     id: MailId,
     from: String,
@@ -155,6 +162,13 @@ struct Plan {
     mailboxes: Vec<Mailbox>,
     /// Milliseconds since 1970.
     wake_at: Option<i64>,
+}
+
+/// What the widgets on the home screen show: the unread mail in the inbox of all mailboxes, newest first.
+#[derive(Clone, PartialEq, Serialize)]
+struct Glance {
+    unread: u32,
+    mails: Vec<Headline>,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -208,6 +222,7 @@ async fn catch_up() -> ApiResult<Report> {
             Err(error) => failed(error),
         }
     }
+    let glance = glance(&engine).await.inspect_err(|error| tracing::warn!(%error, "the widgets stay as they are")).ok();
     let plan = plan(&engine).await.map_err(failed).ok();
 
     // Nobody looks at Parcel, so its connections close. An open window keeps them, and so does a run that took too
@@ -222,7 +237,7 @@ async fn catch_up() -> ApiResult<Report> {
             stop(&engine, RUN_END_LIMIT).await;
         }
     }
-    Ok(Report { news, plan, again })
+    Ok(Report { news, plan, glance, again })
 }
 
 async fn ask<T: DeserializeOwned>(engine: &Engine, method: &str, params: impl Serialize) -> ApiResult<T> {
@@ -245,6 +260,14 @@ async fn plan(engine: &Engine) -> ApiResult<Plan> {
     let accounts: Vec<Account> = ask(engine, "accounts.list", json!({})).await?;
     let mailboxes = accounts.into_iter().map(|account| Mailbox { id: account.id, name: account.name }).collect();
     Ok(Plan { mailboxes, wake_at: engine.wake_at().await? })
+}
+
+async fn glance(engine: &Engine) -> ApiResult<Glance> {
+    let accounts: Vec<Account> = ask(engine, "accounts.list", json!({})).await?;
+    let list = ListMail { view: View::Inbox, account: None, unread_only: true, cursor: None, limit: Some(GLANCE_MAILS) };
+    let page: MailPage = ask(engine, "mail.list", list).await?;
+    let unread = accounts.iter().map(|account| account.unread).sum();
+    Ok(Glance { unread, mails: page.mails.into_iter().map(Headline::from).collect() })
 }
 
 /// The Kotlin class `PhonePlugin`, for as long as there is a window.
@@ -271,9 +294,11 @@ pub fn plugin() -> TauriPlugin<Wry> {
         .build()
 }
 
-/// Keeps Android up to date while there is a window: new mail for notifications, and when to wake Parcel.
+/// Keeps Android up to date while there is a window: new mail for notifications, when to wake Parcel, and what the
+/// widgets show.
 pub fn follow(app: &AppHandle, engine: &Engine) {
     let phone = app.state::<Phone>().inner().clone();
+    follow_glance(phone.clone(), engine.clone());
     let engine = engine.clone();
     let mut events = engine.events();
     tauri::async_runtime::spawn(async move {
@@ -313,6 +338,44 @@ pub fn follow(app: &AppHandle, engine: &Engine) {
     });
 }
 
+/// Draws the widgets again whenever the inbox may look different, for example after a mail was read.
+fn follow_glance(phone: Phone, engine: Engine) {
+    let mut events = engine.events();
+    tauri::async_runtime::spawn(async move {
+        let mut told = None;
+        loop {
+            let result = async {
+                let now = glance(&engine).await?;
+                if told.as_ref() != Some(&now) {
+                    phone.run("glance", &now).await?;
+                    told = Some(now);
+                }
+                ApiResult::Ok(())
+            };
+            if let Err(error) = result.await {
+                tracing::warn!(%error, "the widgets stay as they are");
+            }
+            loop {
+                match events.recv().await {
+                    Ok(Event::MailChanged { .. } | Event::MailArrived { .. } | Event::AccountsChanged)
+                    | Err(RecvError::Lagged(_)) => break,
+                    Ok(_) => {}
+                    Err(RecvError::Closed) => return,
+                }
+            }
+            // The rest of a burst counts as one.
+            tokio::time::sleep(GLANCE_SETTLE).await;
+            loop {
+                match events.try_recv() {
+                    Ok(_) | Err(TryRecvError::Lagged(_)) => {}
+                    Err(TryRecvError::Empty) => break,
+                    Err(TryRecvError::Closed) => return,
+                }
+            }
+        }
+    });
+}
+
 /// Puts a file from a mail into the Downloads folder that every app can see. Only Kotlin can reach it.
 pub async fn save(app: &AppHandle, file: FileContent) -> ApiResult<()> {
     let folder = app.path().app_cache_dir().map_err(ApiError::storage)?.join("saving");
@@ -324,4 +387,16 @@ pub async fn save(app: &AppHandle, file: FileContent) -> ApiResult<()> {
     let result = phone.run("save", json!({ "path": path, "name": crate::files::clean(&file.name) })).await;
     let _ = tokio::fs::remove_file(&path).await;
     result
+}
+
+/// Hands a new version of Parcel to the installer of Android, which asks the person. Answers false when Android
+/// first showed the page where Parcel may be allowed to install apps.
+pub async fn install(app: &AppHandle, file: &Path) -> ApiResult<bool> {
+    #[derive(serde::Deserialize)]
+    struct Started {
+        started: bool,
+    }
+    let phone = app.state::<Phone>().inner().clone();
+    let answer = phone.0.run_mobile_plugin_async::<Started>("install", json!({ "path": file })).await;
+    answer.map(|answer| answer.started).map_err(|error| ApiError::with(ErrorCode::Storage, error))
 }

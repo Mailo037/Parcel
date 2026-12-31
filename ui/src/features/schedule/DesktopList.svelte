@@ -126,7 +126,7 @@
                     <span class="ico clip" data-show={files}><Icon name="clip" /></span><span dir="auto">{rowNote(entry, outbox.now)}</span>
                   </div>
                 </div>
-                {#if mailbox}<span class="st" title={mailbox.name}><Stamp stamp={mailbox.stamp} /></span>{/if}
+                {#if mailbox}<span class="st" title={mailbox.name}><Stamp stamp={mailbox.stamp} of={mailbox} /></span>{/if}
               </article>
             {/each}
           </section>

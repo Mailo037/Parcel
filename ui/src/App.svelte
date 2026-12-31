@@ -2,11 +2,13 @@
   import { untrack } from "svelte";
   import { features } from "$features";
   import { host } from "$lib/api";
+  import { feelTaps } from "$lib/feel";
   import type { Gate as GatePage } from "$lib/feature";
   import { direction, language } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { notices } from "$lib/state/notices.svelte";
+  import { place } from "$lib/state/place.svelte";
   import { prefs } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import { sidebar } from "$lib/state/sidebar.svelte";
@@ -34,16 +36,30 @@
   const phone = host().phone;
   if (phone) follow(phone);
   if (host().platform === "web") followHistory();
+  $effect(() => feelTaps());
+
+  /** While only one mailbox is shown, the app takes its colour. */
+  const tint = $derived(place.account ? mailboxes.get(place.account)?.color : undefined);
+  let root: HTMLDivElement | undefined = $state();
 
   $effect(() => {
     document.documentElement.lang = language();
     document.documentElement.style.colorScheme = screen.theme;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute(
-        "content",
-        screen.phone ? (screen.theme === "dark" ? "#1a2f66" : "#2350c8") : screen.theme === "dark" ? "#0b1220" : "#c8d6ee",
-      );
+  });
+
+  // The browser's bar follows the head of the phone and the ground of the desktop, once the colours have faded in.
+  $effect(() => {
+    const app = root;
+    const bar = screen.phone ? "--head" : "--ground";
+    void [screen.theme, tint];
+    if (!app) return;
+    const paint = () => {
+      const color = getComputedStyle(app).getPropertyValue(bar).trim();
+      if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+    };
+    paint();
+    const later = setTimeout(paint, 400);
+    return () => clearTimeout(later);
   });
 
   $effect(() => host().drawn?.(screen.theme));
@@ -55,7 +71,8 @@
     if (event.key === "Tab" && !event.defaultPrevented) layers.tab(event);
     if (!open) return;
     if (event.key === "Escape") {
-      if (layers.closeTop()) event.preventDefault();
+      // A field that used Escape for itself, such as a search that empties, keeps the layer open.
+      if (!event.defaultPrevented && layers.closeTop()) event.preventDefault();
       return;
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
@@ -65,7 +82,7 @@
     }
     // While somebody writes, the same keys take back what was typed.
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !typing(event.target)) {
-      if (notices.toastOpen && notices.toast.undo) {
+      if (notices.toastOpen && notices.toast.undo && !notices.toast.action) {
         event.preventDefault();
         notices.undo();
       }
@@ -93,11 +110,13 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
+  bind:this={root}
   class="app"
   dir={direction()}
   data-theme={screen.theme}
   data-layout={screen.phone ? "phone" : "desktop"}
   data-density={prefs.density}
+  data-tint={tint}
   data-side={sidebar.open}
   data-platform={host().platform}
   oncontextmenu={noMenu}

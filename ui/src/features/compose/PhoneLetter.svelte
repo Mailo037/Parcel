@@ -87,7 +87,7 @@
           aria-pressed={account.id === letter.account}
           onclick={() => (letter.account = account.id)}
         >
-          <span class="pst"><Stamp stamp={account.stamp} /></span><span>{account.name}</span>
+          <span class="pst"><Stamp stamp={account.stamp} of={account} /></span><span>{account.name}</span>
         </button>
       {/each}
     </div>

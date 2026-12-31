@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -26,7 +27,7 @@
     when.ask(event.currentTarget, { mode: "send", at: letter.leavesAt, answer: (at) => (letter.at = at) });
 </script>
 
-<header class="face paper" data-tone={mailboxes.get(letter.account)?.stamp ?? "other"}>
+<header class="face paper" data-tone={tone(mailboxes.get(letter.account))}>
   <div class="cflds">
     <div class="cfld">
       <span id="{id}-from">{t("mail.from")}</span>
@@ -51,7 +52,7 @@
     data-out={sender.out}
     onclick={pickSender}
   >
-    <Stamp stamp={mailbox?.stamp ?? "other"} />
+    <Stamp stamp={mailbox?.stamp ?? "other"} of={mailbox} />
   </button>
 </header>
 <div class="cbody"><Writing {letter} /></div>

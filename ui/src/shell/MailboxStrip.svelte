@@ -9,19 +9,22 @@
   import Stamp from "$lib/ui/Stamp.svelte";
 </script>
 
-<div class="strip" role="group" aria-label={t("mailboxes.title")} {@attach marked(() => place.account)}>
-  <span class="spot" aria-hidden="true"></span>
-  <button data-on={place.account === null} aria-pressed={place.account === null} onclick={() => place.only(null)}>
-    <AllStamp /><span>{t("mailboxes.all_short")}</span>
-  </button>
-  {#each mailboxes.all as account (account.id)}
-    <button
-      data-on={place.account === account.id}
-      aria-pressed={place.account === account.id}
-      onclick={() => place.only(place.account === account.id ? null : account.id)}
-      {@attach holds(() => accountMenu(account))}
-    >
-      <span class="pst"><Stamp stamp={account.stamp} /></span><span>{account.name}</span>
+<!-- With one mailbox, all mail is its mail: there is nothing to choose. -->
+{#if mailboxes.all.length > 1}
+  <div class="strip" role="group" aria-label={t("mailboxes.title")} {@attach marked(() => place.account)}>
+    <span class="spot" aria-hidden="true"></span>
+    <button data-on={place.account === null} aria-pressed={place.account === null} onclick={() => place.only(null)}>
+      <AllStamp /><span>{t("mailboxes.all_short")}</span>
     </button>
-  {/each}
-</div>
+    {#each mailboxes.all as account (account.id)}
+      <button
+        data-on={place.account === account.id}
+        aria-pressed={place.account === account.id}
+        onclick={() => place.only(place.account === account.id ? null : account.id)}
+        {@attach holds(() => accountMenu(account))}
+      >
+        <span class="pst"><Stamp stamp={account.stamp} of={account} /></span><span>{account.name}</span>
+      </button>
+    {/each}
+  </div>
+{/if}

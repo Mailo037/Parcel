@@ -1,3 +1,4 @@
+import type { Component } from "svelte";
 import { CallError, host, type FolderRole, type Mail, type MailPage, type MailRow, type View } from "$lib/api";
 import { t } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
@@ -6,6 +7,7 @@ import { place } from "$lib/state/place.svelte";
 import { screen } from "$lib/state/screen.svelte";
 import { features, folder } from "$features";
 import { eraseMail, getMail, listMail, markMail, moveMail, refreshMail } from "./api";
+import type { Group } from "./rows";
 
 /** Time a row needs to fold away. The same as in inbox.css. */
 const LEAVE = 320;
@@ -18,6 +20,26 @@ const PAGE = 60;
 const MOST = 200;
 
 type Mails = MailRow | readonly MailRow[];
+
+/**
+ * Another list in place of the folder, such as the results of a search. Everything that can happen to a mail works
+ * there too. A new lens loads the list anew.
+ */
+export interface Lens {
+  /** Above the list on the desktop. */
+  title: string;
+  /** Below the rows when there are none. */
+  empty: string;
+  /** Words to mark in the rows. */
+  marks: readonly string[];
+  fetch: (cursor: string | undefined, limit: number) => Promise<MailPage>;
+  /** Groups of rows other than the days. */
+  groups?: (rows: readonly MailRow[]) => Group[];
+  /** Stands above the rows, for example filters. */
+  Head?: Component;
+  /** Mail that goes there leaves the list. */
+  leaves: (to: FolderRole) => boolean;
+}
 const many = (mails: Mails): readonly MailRow[] => ("id" in mails ? [mails] : mails);
 
 /** The list on screen, the mail that is open, and everything that can happen to a mail. */
@@ -25,6 +47,8 @@ export class Box {
   rows = $state.raw<MailRow[]>([]);
   next = $state<string | undefined>();
   unreadOnly = $state(false);
+  /** Set by another feature, see `Lens`. */
+  lens = $state.raw<Lens | null>(null);
   /** The list in `rows` belongs to the place where the person is now. */
   ready = $state(false);
   /** New with every place, and where that place lies seen from the one before. The list on screen is exchanged with it. */
@@ -65,7 +89,7 @@ export class Box {
 
   /** A folder of another feature brings its own list. Nothing of this one is on screen then. */
   get #hidden(): boolean {
-    return folder(place.folder).List !== undefined;
+    return !this.lens && folder(place.folder).List !== undefined;
   }
 
   start(): void {
@@ -97,8 +121,9 @@ export class Box {
 
   async #load(): Promise<void> {
     const turn = ++this.#turn;
-    const at = `${place.folder} ${place.account}`;
-    const way = at === this.#at ? 0 : place.way;
+    const at = `${this.lens ? "lens" : place.folder} ${place.account}`;
+    // A search changes in place, the list does not come from anywhere.
+    const way = at === this.#at || this.lens ? 0 : place.way;
     this.#at = at;
     this.ready = false;
     this.#read.clear();
@@ -139,19 +164,18 @@ export class Box {
     // New mail pushes the old one down. A chosen mail that only went further down is still chosen.
     const awaited = () => last !== undefined && this.picked.some((row) => !rows.has(row.id) && row.date <= last!.date);
     do {
-      const page = await listMail({
-        view: this.view,
-        account: place.account ?? undefined,
-        unread_only: this.unreadOnly,
-        cursor,
-        limit: rows.size < wanted ? Math.min(MOST, wanted - rows.size) : PAGE,
-      });
+      const page = await this.#page(cursor, rows.size < wanted ? Math.min(MOST, wanted - rows.size) : PAGE);
       if (turn !== this.#turn) return null;
       for (const row of page.mails) rows.set(row.id, row);
       cursor = page.next;
       last = page.mails.at(-1);
     } while (cursor && (rows.size < wanted || awaited()));
     return { mails: [...rows.values()], next: cursor };
+  }
+
+  #page(cursor: string | undefined, limit: number): Promise<MailPage> {
+    if (this.lens) return this.lens.fetch(cursor, limit);
+    return listMail({ view: this.view, account: place.account ?? undefined, unread_only: this.unreadOnly, cursor, limit });
   }
 
   /** The same place again. One at a time, and once more for what changes meanwhile, so that a slow line keeps up. */
@@ -227,13 +251,7 @@ export class Box {
     if (!this.next) return;
     const turn = this.#turn;
     try {
-      const page = await listMail({
-        view: this.view,
-        account: place.account ?? undefined,
-        unread_only: this.unreadOnly,
-        cursor: this.next,
-        limit: PAGE,
-      });
+      const page = await this.#page(this.next, PAGE);
       if (turn !== this.#turn) return;
       const known = new Set(this.rows.map((row) => row.id));
       this.rows = [...this.rows, ...page.mails.filter((row) => !known.has(row.id))];
@@ -334,7 +352,7 @@ export class Box {
     const ids = mails.map((mail) => mail.id);
     if (this.unreadOnly && change.unread === false) for (const id of ids) this.#read.add(id);
     // Without its star a mail is gone from the starred ones. An open one stays open.
-    const goes = this.view === "starred" && change.starred === false;
+    const goes = !this.lens && this.view === "starred" && change.starred === false;
     this.#patch(ids, change);
     try {
       if (goes) {
@@ -350,6 +368,7 @@ export class Box {
 
   /** Mail that goes there disappears from this list. Starred mail keeps its star wherever it lies. */
   leaves(to: FolderRole): boolean {
+    if (this.lens) return this.lens.leaves(to);
     return this.view !== "starred" || to === "bin" || to === "spam";
   }
 

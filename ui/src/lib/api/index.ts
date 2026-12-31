@@ -1,6 +1,6 @@
 import { CallError, type Bridge } from "./bridge";
 
-export { CallError, type Allowed, type Bridge, type Edges, type Phone, type Platform } from "./bridge";
+export { CallError, type Allowed, type Bridge, type Edges, type Feel, type Phone, type Platform } from "./bridge";
 export type * from "./types.gen";
 
 let bridge: Bridge | undefined;

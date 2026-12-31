@@ -36,16 +36,17 @@ The same app is ready for download on GitHub: Actions, Android, the latest run, 
 
 Everything works on sample data and nothing leaves the browser. These words behind the address show other states, together as `?trouble&platform=android` if needed:
 
-| Word                            | What it shows                                                     |
-| ------------------------------- | ----------------------------------------------------------------- |
-| `platform=windows` or `android` | The title bar of the app, and what differs there                  |
-| `empty`                         | The first start without mailboxes                                 |
-| `loading`                       | The first download                                                |
-| `offline`                       | No connection                                                     |
-| `trouble`                       | A mailbox that needs a new sign-in, and one that gets no new mail |
-| `unregistered`                  | Outlook in a build without a client ID                            |
-| `code`                          | A mail with a code comes in after a moment                        |
-| `login` or `setup`              | The pages of the website before the inbox                         |
+| Word                            | What it shows                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `platform=windows` or `android` | The title bar of the app, and what differs there                                              |
+| `empty`                         | The first start without mailboxes                                                             |
+| `loading`                       | The first download                                                                            |
+| `offline`                       | No connection                                                                                 |
+| `trouble`                       | A mailbox that needs a new sign-in, and one that gets no new mail                             |
+| `unregistered`                  | Outlook in a build without a client ID                                                        |
+| `code`                          | A mail with a code comes in after a moment                                                    |
+| `update`                        | A new version is out, with `platform=windows` or `android` it is fetched and ready to install |
+| `login` or `setup`              | The pages of the website before the inbox                                                     |
 
 A mailbox connects with any password, and the login takes every password with ten characters. These words in the address or the password make something else happen: `wrong`, `apppass` (wants an app password), `noimap`, `noserver`, `nobridge`, `cert` (asks about the certificate), `slow` (takes three seconds). An address at a domain with `unknown` in it finds no servers.
 
@@ -111,7 +112,9 @@ On GitHub, `check.yml` runs all of this for every pull request, except `npm run 
 
 1. Set the new version in `Cargo.toml`, under `[workspace.package]`. Then run `cargo update --workspace` and `npm run licenses`.
 2. Give `CHANGELOG.md` a heading for it, for example `## 1.2.0`, with what is new.
-3. Merge that into `main`. `release.yml` builds and signs the app and publishes it with the text from the changelog. It does nothing when the version has no text or is released already.
+3. Merge that into `main`. `release.yml` builds and signs the app for Windows and Android and publishes both with the text from the changelog. It does nothing when the version has no text or is released already.
+
+The apps find a new release by themselves, fetch it and install it after one tap, see `crates/parcel-core/src/features/updates`. They know their files by the endings of the names, `_x64-setup.exe` and `universal.apk`, so keep those.
 
 These belong into the settings of the repository, under "Secrets and variables", "Actions":
 
@@ -121,8 +124,13 @@ These belong into the settings of the repository, under "Secrets and variables",
 | `WINDOWS_CERTIFICATE_PASSWORD`                          | Secret   | The password of that file                     |
 | `PARCEL_GOOGLE_CLIENT_SECRET`                           | Secret   | See above, may be missing                     |
 | `PARCEL_GOOGLE_CLIENT_ID`, `PARCEL_MICROSOFT_CLIENT_ID` | Variable | See above, may be missing                     |
+| `ANDROID_KEYSTORE`                                      | Secret   | The key of the Android app (JKS), as base64   |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`     | Secret   | The passwords of that file and of the key     |
+| `ANDROID_KEY_ALIAS`                                     | Secret   | The name of the key in that file              |
 
-A release without the certificate stops with an error. Certificates sold since June 2023 do not come as a PFX file any more: their key stays on a USB key or in the cloud of the seller. So choose a seller with signing in the cloud, and let `windows.yml` sign with its tool through [`signCommand`](https://v2.tauri.app/distribute/sign/windows/). If you do have a PFX file, `[Convert]::ToBase64String([IO.File]::ReadAllBytes("parcel.pfx"))` in PowerShell turns the file into text.
+Without the certificate the installer is published unsigned, and Windows warns with SmartScreen before it installs it. Without the Android key a release stops with an error. Certificates sold since June 2023 do not come as a PFX file any more: their key stays on a USB key or in the cloud of the seller. So choose a seller with signing in the cloud, and let `windows.yml` sign with its tool through [`signCommand`](https://v2.tauri.app/distribute/sign/windows/). If you do have a PFX file, `[Convert]::ToBase64String([IO.File]::ReadAllBytes("parcel.pfx"))` in PowerShell turns the file into text.
+
+The Android key is made once and never again: Android installs a new version only over one with the same key, so a lost key means that everybody has to install Parcel afresh. Keep it and its passwords safe outside of GitHub. `keytool -genkeypair -v -keystore parcel.jks -keyalg RSA -keysize 4096 -validity 36500 -alias parcel` makes it (keytool comes with the JDK), and the PowerShell line above turns it into text.
 
 ## Structure
 

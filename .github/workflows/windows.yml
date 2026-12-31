@@ -51,7 +51,9 @@ jobs:
       # In release mode, so that the installer below does not build every library again.
       - run: cargo test --locked --release -p parcel-app
 
+      # Without a certificate the release goes out unsigned, and Windows shows a SmartScreen warning when it is installed.
       - name: Get the certificate ready
+        id: certificate
         if: inputs.sign
         shell: pwsh
         env:
@@ -59,7 +61,8 @@ jobs:
           PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: |
           if (-not $env:CERTIFICATE -or -not $env:PASSWORD) {
-            throw "The secrets WINDOWS_CERTIFICATE and WINDOWS_CERTIFICATE_PASSWORD are missing. BUILD.md says how to add them."
+            "::warning::The secrets WINDOWS_CERTIFICATE and WINDOWS_CERTIFICATE_PASSWORD are missing, so the installer is not signed. BUILD.md says how to add them."
+            exit 0
           }
           $file = "$env:RUNNER_TEMP\parcel.pfx"
           [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String($env:CERTIFICATE))
@@ -70,9 +73,10 @@ jobs:
           $windows = @{ certificateThumbprint = $thumbprint; digestAlgorithm = "sha256"; timestampUrl = "http://timestamp.digicert.com" }
           @{ bundle = @{ windows = $windows } } | ConvertTo-Json -Depth 4 | Set-Content "$env:RUNNER_TEMP\sign.json"
           "THUMBPRINT=$thumbprint" >> $env:GITHUB_ENV
+          "signed=true" >> $env:GITHUB_OUTPUT
 
       - name: Build the installer
-        if: ${{ !inputs.sign }}
+        if: steps.certificate.outputs.signed != 'true'
         env: &names
           # Without them Parcel works too, but only with passwords.
           PARCEL_GOOGLE_CLIENT_ID: ${{ vars.PARCEL_GOOGLE_CLIENT_ID }}
@@ -80,7 +84,7 @@ jobs:
           PARCEL_MICROSOFT_CLIENT_ID: ${{ vars.PARCEL_MICROSOFT_CLIENT_ID }}
         run: npx tauri build --ci --bundles nsis -- --locked
       - name: Build and sign the installer
-        if: inputs.sign
+        if: steps.certificate.outputs.signed == 'true'
         shell: pwsh
         env: *names
         run: |

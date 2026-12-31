@@ -13,10 +13,22 @@ interface Prefs {
   sidebar: boolean;
   swipeRight: SwipeChoice;
   swipeLeft: SwipeChoice;
+  /** The phone answers a touch with a short vibration. */
+  feel: boolean;
+  /** Stamps and paper show the colour of their mailbox instead of the colour of their picture. */
+  colors: boolean;
 }
 
 const STORE = "parcel.view";
-const defaults: Prefs = { theme: "system", density: "spacious", sidebar: true, swipeRight: "archive", swipeLeft: "delete" };
+const defaults: Prefs = {
+  theme: "system",
+  density: "spacious",
+  sidebar: true,
+  swipeRight: "archive",
+  swipeLeft: "delete",
+  feel: true,
+  colors: true,
+};
 const swipe = (saved: SwipeChoice | undefined, other: SwipeChoice) => (saved && SWIPES.includes(saved) ? saved : other);
 
 function load(): Prefs {
@@ -28,6 +40,8 @@ function load(): Prefs {
       sidebar: saved.sidebar ?? defaults.sidebar,
       swipeRight: swipe(saved.swipeRight, defaults.swipeRight),
       swipeLeft: swipe(saved.swipeLeft, defaults.swipeLeft),
+      feel: saved.feel ?? defaults.feel,
+      colors: saved.colors ?? defaults.colors,
     };
   } catch {
     return { ...defaults };

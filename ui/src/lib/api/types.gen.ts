@@ -15,7 +15,11 @@ sender_name: string,
 /**
  * Id of an entry of `accounts.providers`, or "other".
  */
-provider: string, stamp: Stamp, state: AccountState, 
+provider: string, stamp: Stamp, 
+/**
+ * The colour of the mailbox: its stamp, and the app while only its mail is shown.
+ */
+color: Color, state: AccountState, 
 /**
  * Unread mail in the inbox.
  */
@@ -83,6 +87,11 @@ export type ClosedDraft = {
  * The mail lies in the drafts folder now. An empty one is thrown away instead.
  */
 kept: boolean, };
+
+/**
+ * The colour of a mailbox. The interface has a paper, a line and an ink for each, in light and dark.
+ */
+export type Color = "blue" | "teal" | "violet" | "green" | "orange" | "rose" | "sky" | "amber" | "plum" | "red" | "lime" | "slate";
 
 /**
  * Parameters of `compose.detach`.
@@ -188,7 +197,7 @@ export type EraseMail = { ids: Array<number>, };
  * Why something did not work. The interface turns the code into a sentence in the
  * person's language, so nothing in here is ever shown as it is.
  */
-export type ErrorCode = "bad_request" | "not_found" | "login_needed" | "offline" | "timeout" | "server_unknown" | "server_unreachable" | "tls_failed" | "certificate_untrusted" | "sign_in_failed" | "app_password_needed" | "imap_disabled" | "oauth_not_configured" | "oauth_failed" | "oauth_cancelled" | "bridge_not_running" | "already_connected" | "unsupported" | "recipient_missing" | "recipient_invalid" | "recipient_refused" | "too_many_recipients" | "sender_missing" | "sender_refused" | "sending_disabled" | "too_large" | "provider_busy" | "send_refused" | "send_unclear" | "already_sent" | "storage" | "internal";
+export type ErrorCode = "bad_request" | "not_found" | "login_needed" | "offline" | "timeout" | "server_unknown" | "server_unreachable" | "tls_failed" | "certificate_untrusted" | "sign_in_failed" | "app_password_needed" | "imap_disabled" | "oauth_not_configured" | "oauth_failed" | "oauth_cancelled" | "bridge_not_running" | "already_connected" | "unsupported" | "recipient_missing" | "recipient_invalid" | "recipient_refused" | "too_many_recipients" | "sender_missing" | "sender_refused" | "sending_disabled" | "too_large" | "provider_busy" | "send_refused" | "send_unclear" | "already_sent" | "rate_limited" | "download_damaged" | "storage" | "internal";
 
 /**
  * Something changed. The interface answers by asking again, so an event never carries mail content.
@@ -471,6 +480,23 @@ imap_off_by_default: boolean, };
 export type RefreshMail = { account?: string, };
 
 /**
+ * A version of Parcel that can be installed.
+ */
+export type Release = { version: string, 
+/**
+ * What is new, from the changelog. Plain text with Markdown in it.
+ */
+notes: string, 
+/**
+ * When it came out, as an ISO date.
+ */
+published?: string, 
+/**
+ * Size of the download in bytes. 0 when this device cannot install it.
+ */
+size: number, };
+
+/**
  * Parameters of `schedule.remind`: remind again at this time. Also undoes `schedule.dismiss`.
  */
 export type RemindAt = { id: number, at: number, };
@@ -511,6 +537,27 @@ export type ScheduleEvent = { "kind": "changed" } | { "kind": "sent", id: number
  */
 unconfirmed: boolean, } | { "kind": "delayed", id: number, account: string, code: ErrorCode, } | { "kind": "failed", id: number, account: string, code: ErrorCode, };
 
+/**
+ * Parameters of `mail.search`. The answer is a [`MailPage`] from every folder but the bin.
+ */
+export type SearchMail = { 
+/**
+ * Every word has to be somewhere in the names, addresses, subject, text or file names. Capitals and accents do not count.
+ */
+words: string, 
+/**
+ * Left out means all mailboxes.
+ */
+account?: string, unread_only: boolean, starred_only: boolean, with_files: boolean, 
+/**
+ * `next` of the page before.
+ */
+cursor?: string, 
+/**
+ * 1 to 200. Left out means 60.
+ */
+limit?: number, };
+
 export type Security = "tls" | "starttls" | "none";
 
 /**
@@ -525,6 +572,11 @@ user_name: string,
  * Only there when sending needs another user name than reading, as at iCloud.
  */
 smtp_user_name?: string, };
+
+/**
+ * Parameters of `updates.auto`.
+ */
+export type SetAutoUpdate = { on: boolean, };
 
 /**
  * Parameters of `login.setup`.
@@ -552,7 +604,7 @@ export type SignInKind = "password" | "app_password" | "oauth" | "bridge";
 /**
  * The picture and the paper colour of a mailbox.
  */
-export type Stamp = "home" | "private" | "studio" | "club" | "other";
+export type Stamp = "home" | "private" | "studio" | "club" | "other" | "work" | "family" | "travel" | "logo" | "letter";
 
 /**
  * Parameters of `compose.start`: begins a mail. The answer is a [`Draft`] with everything filled in
@@ -584,7 +636,41 @@ mail?: number, sent_at: number, due_at: number, };
 /**
  * Parameters of `accounts.update`. Fields that are left out stay as they are.
  */
-export type UpdateAccount = { id: string, name?: string, sender_name?: string, stamp?: Stamp, };
+export type UpdateAccount = { id: string, name?: string, sender_name?: string, stamp?: Stamp, color?: Color, };
+
+/**
+ * What the updater is busy with.
+ */
+export type UpdatePhase = { "kind": "idle" } | { "kind": "checking" } | { "kind": "downloading", done: number, total: number, } | { "kind": "ready" } | { "kind": "failed", error: ApiError, };
+
+/**
+ * Answer of `updates.state`, `updates.watch`, `updates.check`, `updates.download` and `updates.auto`.
+ */
+export type Updates = { 
+/**
+ * The version that runs, such as `1.2.0`.
+ */
+version: string, 
+/**
+ * This device can fetch and install a new version by itself. The website cannot.
+ */
+supported: boolean, 
+/**
+ * A new version is fetched as soon as it is out.
+ */
+auto: boolean, 
+/**
+ * The newest version, when it is newer than the one that runs.
+ */
+newer?: Release, phase: UpdatePhase, 
+/**
+ * When Parcel last heard from the place where new versions come from, in milliseconds since 1970.
+ */
+checked_at?: number, 
+/**
+ * That place asked Parcel to wait until then. Nobody can look for a new version before.
+ */
+blocked_until?: number, };
 
 /**
  * Parameters of `compose.upload`: the next piece of a file, at most 1 MB.

@@ -69,23 +69,26 @@
     </p>
   {/if}
   <!-- Every menu gets its own icons. Otherwise those of the last one would turn into them while it opens. -->
-  {#key menu.groups}
+  {#key menu.opened}
     {#each menu.groups as group, index (index)}
       {#if index > 0}<hr class="line" />{/if}
       {#each group as item, line (line)}
         <button
           class="mi"
-          role={item.chosen === undefined ? "menuitem" : "menuitemradio"}
-          aria-checked={item.chosen}
+          role={item.checked !== undefined ? "menuitemcheckbox" : item.chosen === undefined ? "menuitem" : "menuitemradio"}
+          aria-checked={item.checked ?? item.chosen}
           data-danger={item.danger}
           onclick={(event) => {
             if (!aimed && event.detail > 0) return;
+            if (item.checked !== undefined) return menu.turn(item);
             // First the menu is gone, with its layer. What opens now lies above the right things and gets the focus back later.
             flushSync(() => menu.close());
             item.act();
           }}
         >
-          <Icon name={item.icon} /><span>{item.text}</span>{#if item.chosen}<Icon name="check" />{/if}
+          <Icon name={item.icon} /><span>{item.text}</span>{#if item.checked !== undefined}<span class="mck" data-show={item.checked}>
+              <Icon name="check" />
+            </span>{:else if item.chosen}<Icon name="check" />{/if}
         </button>
       {/each}
     {/each}
@@ -128,10 +131,10 @@
   <button
     data-show={notices.toast.undo !== null}
     tabindex={notices.toastOpen ? 0 : -1}
-    aria-keyshortcuts="Control+Z"
+    aria-keyshortcuts={notices.toast.action ? undefined : "Control+Z"}
     onclick={() => notices.undo()}
   >
-    {t("common.undo")}
+    {notices.toast.action ?? t("common.undo")}
   </button>
 </div>
 {#if !screen.phone}<div class="tip" aria-hidden="true" data-open={tip.open} style:left="{tip.x}px" style:top="{tip.y}px">

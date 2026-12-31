@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tone } from "$lib/ui/stamps";
   import { t } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
@@ -14,7 +15,7 @@
   let page: HTMLElement | undefined = $state();
   let dragging = $state(false);
   const letter = $derived(desk.letter);
-  const tone = $derived((letter && mailboxes.get(letter.account)?.stamp) ?? "other");
+  const paper = $derived(tone(letter ? mailboxes.get(letter.account) : undefined));
 
   $effect(() => {
     if (screen.phone && desk.open) return layers.push(() => desk.close(), page);
@@ -115,7 +116,7 @@
     role="dialog"
     aria-modal="true"
     aria-label={t("compose.window")}
-    data-tone={tone}
+    data-tone={paper}
     data-open={desk.open}
     inert={!desk.open}
   >

@@ -16,6 +16,7 @@
 //! | `wire`    | The IMAP commands                                                       |
 //! | `folders` | Which folder has which job                                              |
 //! | `people`  | Suggestions for addresses                                               |
+//! | `search`  | Finding mail by its words                                               |
 //! | `content` | What is inside a mail                                                   |
 
 use std::sync::{Arc, Mutex};
@@ -23,7 +24,7 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use parcel_model::{
     AccountId, ApiError, ApiResult, EraseMail, FolderRole, GetMail, ListMail, Mail, MailId, MailPage, MarkMail, MoveMail, Person,
-    RefreshMail, View, WholeView,
+    RefreshMail, SearchMail, View, WholeView,
 };
 use rusqlite::{OptionalExtension, params};
 use serde_json::Value;
@@ -42,6 +43,7 @@ mod mailbox;
 mod people;
 mod queue;
 mod schema;
+mod search;
 mod send;
 mod store;
 mod sync;
@@ -74,7 +76,20 @@ impl MailFeature {
     pub async fn list(&self, params: ListMail) -> ApiResult<MailPage> {
         let cursor = params.cursor.as_deref().map(lists::Cursor::parse).transpose()?;
         let (page, bare) = self.shared.db(move |tx| lists::page(tx, &params, cursor)).await?;
-        // Older mail only has a header so far. The list comes again when its first words are here.
+        self.peek(&bare);
+        Ok(page)
+    }
+
+    /// Mail from every folder but the bin that has all the words.
+    pub async fn search(&self, params: SearchMail) -> ApiResult<MailPage> {
+        let cursor = params.cursor.as_deref().map(lists::Cursor::parse).transpose()?;
+        let (page, bare) = self.shared.db(move |tx| search::page(tx, &params, cursor)).await?;
+        self.peek(&bare);
+        Ok(page)
+    }
+
+    /// Older mail only has a header so far. The list comes again when its first words are here.
+    fn peek(&self, bare: &[(AccountId, MailId)]) {
         let mut accounts: Vec<&AccountId> = bare.iter().map(|(account, _)| account).collect();
         accounts.sort();
         accounts.dedup();
@@ -82,7 +97,6 @@ impl MailFeature {
             let mails = bare.iter().filter(|(owner, _)| owner == account).map(|(_, id)| *id).collect();
             self.shared.ask(account, Ask::Peek(mails));
         }
-        Ok(page)
     }
 
     /// An open mail. Loads its text from the provider when it is not here yet.
@@ -91,8 +105,10 @@ impl MailFeature {
         let before = self.shared.db(move |tx| lists::mail(tx, id)).await?.ok_or_else(missing)?;
         let text = self.shared.text(id).await?;
         let content = spawn_blocking(move || load::read(&text)).await.map_err(ApiError::internal)?;
+        let words = search::words(&content);
         let Envelope { snippet, has_files, code, cc, bcc, reply_to, .. } = content.envelope;
         let row = self.shared.db(move |tx| {
+            search::note(tx, id, &words)?;
             // The whole mail knows better than its first words.
             tx.execute(
                 "UPDATE mails SET snippet = CASE WHEN peeked = 1 THEN snippet ELSE ?2 END, has_files = ?3,
@@ -146,6 +162,7 @@ impl MailFeature {
             let (raw, content) = spawn_blocking(move || load::with_message_id(raw)).await.map_err(ApiError::internal)?;
             self.shared
                 .db(move |tx| {
+                    let words = search::words(&content);
                     let mut envelope = content.envelope;
                     envelope.has_files |= !content.files.is_empty();
                     let head = wire::Head { size: raw.len() as u32, ..wire::Head::default() };
@@ -164,6 +181,7 @@ impl MailFeature {
                     };
                     let id = store::insert(tx, &mail, &envelope)?;
                     load::save_own(tx, id, &raw, now())?;
+                    search::note(tx, id, &words)?;
                     queue::settle(tx, id)?;
                     let old = match replaces {
                         Some(old) => changes::erase_draft(tx, old)?,
@@ -276,6 +294,7 @@ impl Feature for MailFeature {
     async fn call(&self, method: &str, params: Value) -> ApiResult<Value> {
         match method {
             "list" => answer(self.list(read(params)?).await?),
+            "search" => answer(self.search(read(params)?).await?),
             "get" => answer(self.get(read::<GetMail>(params)?.id).await?),
             "mark" => answer(self.mark(read(params)?).await?),
             "move" => answer(self.shift(read(params)?).await?),

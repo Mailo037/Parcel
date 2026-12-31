@@ -67,6 +67,10 @@ pub enum ErrorCode {
     SendUnclear,
     /// It is too late, the mail is on its way.
     AlreadySent,
+    /// A server got too many requests and asked Parcel to wait. Parcel tries again later by itself.
+    RateLimited,
+    /// A download did not arrive whole or was changed on the way. It was thrown away.
+    DownloadDamaged,
     /// The local database or the credential store failed.
     Storage,
     /// Anything else. `detail` is for the log.

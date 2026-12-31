@@ -4,6 +4,7 @@ import { layers } from "$lib/state/layers.svelte";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { openMail } from "$features/inbox/open";
+import { write } from "$features/compose";
 
 /** Android has asked its question on this phone. From then on it is only in the settings. */
 const ASKED = "parcel.asked_notifications";
@@ -17,6 +18,7 @@ class Access {
     const phone = host().phone;
     if (!phone) return;
     phone.onTapped((mail) => void openMail(mail).catch((error: unknown) => notices.fail(error)));
+    phone.onWrite(() => write());
     // The person may have been on a page of Android and changed something there.
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) void this.look();
@@ -33,6 +35,10 @@ class Access {
           lockedText: t("phone.locked_text"),
           tryAgain: t("common.try_again"),
           startOver: t("phone.start_over"),
+          // For the widget on the home screen.
+          inbox: t("folder.inbox"),
+          write: t("compose.write"),
+          allRead: t("empty.unread"),
         }),
       );
       // The question comes when it makes sense: there is a mailbox, and nothing else is going on.

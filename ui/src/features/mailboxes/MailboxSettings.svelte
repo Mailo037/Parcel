@@ -15,7 +15,7 @@
       onclick={() => (inTrouble(account) ? helpMailbox(account) : editMailbox(account.id))}
       {@attach holds(() => accountMenu(account))}
     >
-      <span class="pst"><Stamp stamp={account.stamp} /></span>
+      <span class="pst"><Stamp stamp={account.stamp} of={account} /></span>
       <span>
         <b><bdi>{account.name}</bdi></b>
         {#if inTrouble(account)}<em class="bad">{troubleShort(account)}</em>{:else}<em dir="ltr">{account.address}</em>{/if}

@@ -1,10 +1,11 @@
 <script lang="ts">
-  import type { Stamp as Name } from "$lib/api";
+  import type { Color, Stamp as Name } from "$lib/api";
   import { t, type Key } from "$lib/i18n";
   import Stamp from "$lib/ui/Stamp.svelte";
   import { STAMP_NAMES } from "$lib/ui/stamps";
 
-  let { value = $bindable() }: { value: Name } = $props();
+  /** `of` is the mailbox that the logo and the initials come from. */
+  let { value = $bindable(), of }: { value: Name; of: { name: string; provider: string; color?: Color } } = $props();
 </script>
 
 <div class="stamps" role="radiogroup" aria-label={t("mailboxes.stamp")}>
@@ -19,7 +20,7 @@
       title={name}
       onclick={() => (value = stamp)}
     >
-      <Stamp {stamp} />
+      <Stamp {stamp} {of} />
     </button>
   {/each}
 </div>

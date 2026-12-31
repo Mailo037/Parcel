@@ -73,6 +73,8 @@ it("takes the mark along with the finger, and opens the tab when it lets go", ()
   expect(tabs[0]!.getAttribute("aria-current")).toBe("page");
   send("pointerup", 146);
   expect(place.folder).toBe("starred");
+  // The tabs stand beside each other, so the list comes from the side.
+  expect(place.axis).toBe("x");
   expect(mark()).toBe(100);
   expect(dock.dataset.drag).toBeUndefined();
 });
