@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "در حال بارگیری ایمیل‌های {name}",
   "compose.write": "نوشتن",
   "compose.write_from": "نوشتن از این صندوق",
+  "compose.write_to": "نوشتن به این نشانی",
   "compose.send_file": "فرستادن در ایمیل جدید",
   "compose.window": "نوشتن ایمیل",
   "compose.title": "ایمیل جدید",

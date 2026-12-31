@@ -24,3 +24,27 @@ export function findLanguages(all: readonly Language[], words: string, language:
     return wanted.every((word) => text.includes(word));
   });
 }
+
+/** The flag of the country where a language is most at home: 🇩🇪 for `de`, 🇧🇷 for `pt-BR`. Empty when there is none. */
+export function flagOf(code: string): string {
+  let region: string | undefined;
+  try {
+    region = new Intl.Locale(code).maximize().region;
+  } catch {
+    return "";
+  }
+  if (!region || !/^[A-Z]{2}$/.test(region)) return "";
+  return String.fromCodePoint(...[...region].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65));
+}
+
+/**
+ * Windows draws flags as two letters. Parcel brings its own flags, the same on every system. The browser loads the
+ * font only once a flag is on screen.
+ */
+let flagsAdded = false;
+export async function addFlagFont(): Promise<void> {
+  if (flagsAdded || typeof FontFace === "undefined") return;
+  flagsAdded = true;
+  const { default: url } = await import("country-flag-emoji-polyfill/dist/TwemojiCountryFlags.woff2?url");
+  document.fonts.add(new FontFace("Parcel Flags", `url(${url})`, { unicodeRange: "U+1F1E6-1F1FF" }));
+}

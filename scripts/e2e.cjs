@@ -122,7 +122,7 @@ async function writing(page, mail, post, picture) {
   await press("Send");
   await page.getByText(/^Sent from/).waitFor();
   equal(post.arrived.length, 0, "a sent mail waits, so that it can be taken back");
-  await until("the mail leaves", () => post.arrived.length === 1);
+  await until("the mail leaves", () => post.arrived.length === 1, 40);
   const [first] = post.arrived;
   equal(first.to, [ana, "secret@z.example"], "it goes to everybody");
   equal([/secret/.test(first.raw), /^From:.*ben@y\.example/m.test(first.raw)], [false, true], "and shows nobody the hidden one");
@@ -188,7 +188,7 @@ async function writing(page, mail, post, picture) {
     await folder("Scheduled");
     await row("See you on Monday").click();
     await page.locator(".read").getByRole("button", { name: "Send now" }).click();
-    await until("the planned mail leaves", () => post.arrived.length === 4);
+    await until("the planned mail leaves", () => post.arrived.length === 4, 40);
     equal(post.arrived[3].to, ["jonas@z.example"], "a planned mail is still there after a restart and leaves when asked to");
     await folder("Inbox");
   };

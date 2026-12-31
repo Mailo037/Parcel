@@ -311,6 +311,7 @@
   "mailboxes.loading_name": "正在加载 {name} 的邮件",
   "compose.write": "写邮件",
   "compose.write_from": "用此邮箱写信",
+  "compose.write_to": "给此地址写邮件",
   "compose.send_file": "用新邮件发送",
   "compose.window": "撰写邮件",
   "compose.title": "新邮件",

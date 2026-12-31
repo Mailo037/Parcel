@@ -15,7 +15,8 @@
   import MailBody from "./MailBody.svelte";
   import { archiveOrReturn, mailMenu } from "./menu";
   import MorePeople from "./MorePeople.svelte";
-  import { names, recipients } from "./people";
+  import { recipients } from "./people";
+  import PersonButton from "./PersonButton.svelte";
 
   const mail = $derived(box.mail);
   const mailbox = $derived(mail ? mailboxes.get(mail.account) : undefined);
@@ -23,6 +24,8 @@
   const footers = features.flatMap((feature) => feature.MailFooter ?? []);
   /** The next mail stands below this one in the list, so it comes from there. */
   const way = () => ({ y: box.mailWay || 0.5 });
+  /** The words around the people, so that every one of them can be a button. */
+  const toLine = $derived(t("mail.to_line", { people: "\u0000" }).split("\u0000"));
 </script>
 
 <section class="panel read" aria-label={t("mail.content")} data-out={mail !== null && mail.id !== box.selected}>
@@ -65,15 +68,27 @@
         >
           <header class="face paper" data-tone={tone(mailbox)}>
             <div class="who" data-selectable>
-              {#if mail.from.name}
-                <strong><bdi>{mail.from.name}</bdi></strong>
-                <span><Address address={mail.from.address} /></span>
-              {:else}
-                <strong><Address address={mail.from.address} /></strong>
-              {/if}
+              <PersonButton person={mail.from}>
+                {#if mail.from.name}
+                  <strong><bdi>{mail.from.name}</bdi></strong>
+                  <span><Address address={mail.from.address} /></span>
+                {:else}
+                  <strong><Address address={mail.from.address} /></strong>
+                {/if}
+              </PersonButton>
               <div class="via" dir="auto">
-                {t("mail.to_line", { people: names(people.first) || t("list.no_recipient") })}
-                <MorePeople count={people.rest.length}>{names(people.rest)}</MorePeople>
+                {#if people.first.length === 0}
+                  {t("mail.to_line", { people: t("list.no_recipient") })}
+                {:else}
+                  {toLine[0]}{#each people.first as person, index (index)}{#if index > 0},{" "}{/if}<PersonButton {person}>
+                      <bdi>{person.name || person.address}</bdi>
+                    </PersonButton>{/each}{toLine[1]}
+                {/if}
+                <MorePeople count={people.rest.length}>
+                  {#each people.rest as person, index (index)}{#if index > 0},{" "}{/if}<PersonButton {person}>
+                      <bdi>{person.name || person.address}</bdi>
+                    </PersonButton>{/each}
+                </MorePeople>
               </div>
             </div>
             <div class="post" title={longDate(mail.date)}>

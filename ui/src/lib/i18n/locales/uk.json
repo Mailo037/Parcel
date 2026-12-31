@@ -350,6 +350,7 @@
   "mailboxes.loading_name": "Завантаження пошти зі скриньки {name}",
   "compose.write": "Написати",
   "compose.write_from": "Написати з цієї скриньки",
+  "compose.write_to": "Написати на цю адресу",
   "compose.send_file": "Надіслати новим листом",
   "compose.window": "Написання листа",
   "compose.title": "Новий лист",

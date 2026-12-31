@@ -318,6 +318,15 @@ a.btn {
   .scroll::-webkit-scrollbar-corner {
     background: transparent;
   }
+  /* While a frame glides to the height of new content, the content is taller for a moment. That is no reason for a bar. */
+  .scroll[data-glide="true"]::-webkit-scrollbar-thumb {
+    background: transparent;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .scroll[data-glide="true"] {
+      scrollbar-color: transparent transparent;
+    }
+  }
 }
 /* A light sheet on the head of a phone page. What stands above it goes away first and snaps at every step. */
 .snaps {
@@ -382,6 +391,11 @@ a.btn {
 .fld input {
   flex: 1;
   min-height: 40px;
+}
+/* Edge and WebView2 add their own eye to password fields; the field has its own button. */
+.fld input::-ms-reveal,
+.fld input::-ms-clear {
+  display: none;
 }
 .field > p {
   color: var(--ink2);

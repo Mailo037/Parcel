@@ -350,6 +350,7 @@
   "mailboxes.loading_name": "Wczytywanie poczty ze skrzynki {name}",
   "compose.write": "Napisz",
   "compose.write_from": "Napisz z tej skrzynki",
+  "compose.write_to": "Napisz na ten adres",
   "compose.send_file": "Wyślij w nowej wiadomości",
   "compose.window": "Pisanie wiadomości",
   "compose.title": "Nowa wiadomość",

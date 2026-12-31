@@ -29,7 +29,7 @@ mod store;
 mod tests;
 
 /// Time for "Undo" after "Send". A little longer than the interface offers it.
-const UNDO: i64 = if cfg!(test) { 1_000 } else { 8_000 };
+const UNDO: i64 = if cfg!(test) { 1_000 } else { 22_000 };
 /// So many mails may be on their way at the same time.
 const SLOTS: u32 = 4;
 /// Looks at the clock at least this often, because a computer may sleep or change its time.

@@ -337,6 +337,7 @@
   "mailboxes.loading_name": "Učitavanje pošte iz sandučića {name}",
   "compose.write": "Napiši",
   "compose.write_from": "Napiši iz ovog sandučića",
+  "compose.write_to": "Piši na ovu adresu",
   "compose.send_file": "Pošalji u novoj poruci",
   "compose.window": "Pisanje poruke",
   "compose.title": "Nova poruka",

@@ -337,6 +337,7 @@
   "mailboxes.loading_name": "הדואר של {name} בטעינה",
   "compose.write": "כתיבה",
   "compose.write_from": "כתיבה מהתיבה הזו",
+  "compose.write_to": "כתיבה לכתובת הזו",
   "compose.send_file": "שליחה בהודעה חדשה",
   "compose.window": "כתיבת הודעה",
   "compose.title": "הודעה חדשה",

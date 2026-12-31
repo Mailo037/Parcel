@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 - 2026-12-31
 
+- Every language in the settings shows the flag of its country. Parcel brings the flags along, because Windows draws them as two letters.
+- After "Send", a mail waits 20 seconds instead of 6 before it leaves, and "Undo" stays on screen that long.
+- While a sheet glides from one step to the next, as when adding a mailbox, no scroll bar flashes up at its side.
+- While a new mailbox loads its first mail into an empty list, only the list says so, no longer also the line above it.
+- Password fields on Windows show one eye instead of two: the one that Edge adds by itself is gone.
+- In an open mail the sender and every recipient can be clicked: the menu writes to the address or copies it.
+- The line about pictures from the web became a bar as wide as the mail, with "Load" at its end, so it belongs to the mail and no longer to the subject.
 - The phone app starts with the mailboxes and the search field in sight. They were hidden above the edge until the list was pulled down.
 
 ## 0.1.0 - 2026-12-31

@@ -311,6 +311,7 @@
   "mailboxes.loading_name": "กำลังโหลดอีเมลของ {name}",
   "compose.write": "เขียน",
   "compose.write_from": "เขียนจากกล่องเมลนี้",
+  "compose.write_to": "เขียนถึงที่อยู่นี้",
   "compose.send_file": "ส่งในอีเมลใหม่",
   "compose.window": "เขียนอีเมล",
   "compose.title": "อีเมลใหม่",

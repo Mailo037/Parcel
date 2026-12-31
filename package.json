@@ -1,6 +1,6 @@
 {
   "name": "parcel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -37,6 +37,7 @@
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.1",
     "@tauri-apps/api": "^2.13.0",
-    "@tauri-apps/plugin-opener": "^2.7.3"
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "country-flag-emoji-polyfill": "^0.1.10"
   }
 }

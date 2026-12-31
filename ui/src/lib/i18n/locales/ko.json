@@ -311,6 +311,7 @@
   "mailboxes.loading_name": "{name}의 메일을 불러오는 중",
   "compose.write": "편지쓰기",
   "compose.write_from": "이 메일함에서 쓰기",
+  "compose.write_to": "이 주소로 메일 쓰기",
   "compose.send_file": "새 메일로 보내기",
   "compose.window": "메일 쓰기",
   "compose.title": "새 메일",

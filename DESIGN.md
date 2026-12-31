@@ -152,6 +152,7 @@ Spacious is the default. The app remembers the choice per device.
 
 - Small in both views: 32 px for an entry on the desktop with 14 px text, 44 to 48 px on the phone. As wide as the longest entry, at most 280 px.
 - A line separates the groups. What deletes something is always the last group, on its own.
+- Every person in the head of an open mail is a button. Its menu opens below the name and lines up with its start.
 
 ## Settings
 
@@ -206,7 +207,7 @@ Spacious is the default. The app remembers the choice per device.
 - Designed mail keeps its colours on a sheet of its own, as wide as the address label. In the dark theme the mail menu turns any mail around.
 - Mail that is wider than the window gets smaller, down to half its size. The words in its tables stay whole.
 - The frame is as tall as the mail. Only a mail that never comes to rest, or one that is taller than a browser can draw, scrolls inside of its frame.
-- Pictures from the web wait behind one quiet line. Until then their place shows their description.
+- Pictures from the web wait behind a quiet bar on the mail, as wide as the mail, with "Load" at its end. Until then their place shows their description.
 - Earlier mails are folded behind a button with three dots.
 
 ## Exceptions

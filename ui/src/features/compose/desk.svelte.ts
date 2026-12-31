@@ -4,7 +4,7 @@ import { feel } from "$lib/feel";
 import { t } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { layers } from "$lib/state/layers.svelte";
-import { errorText, notices } from "$lib/state/notices.svelte";
+import { SEND_UNDO_TIME, errorText, notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
 import { addMailbox } from "$features/mailboxes";
 import { whenInText } from "$features/schedule";
@@ -284,16 +284,20 @@ class Desk {
     await planMail(letter.id, at);
     const mailbox = mailboxes.get(letter.account)?.name ?? "";
     feel("done");
-    notices.say(at === null ? t("compose.sent", { mailbox }) : t("compose.leaves", { when: whenInText(at) }), () => {
-      // Right now, also when another mail is still on its way to the window. Its time runs out.
-      const back = takeBack(letter.id);
-      back.catch(() => {});
-      void this.#bring(async () => {
-        await back;
-        letter.planned = false;
-        return letter;
-      }, true);
-    });
+    notices.say(
+      at === null ? t("compose.sent", { mailbox }) : t("compose.leaves", { when: whenInText(at) }),
+      () => {
+        // Right now, also when another mail is still on its way to the window. Its time runs out.
+        const back = takeBack(letter.id);
+        back.catch(() => {});
+        void this.#bring(async () => {
+          await back;
+          letter.planned = false;
+          return letter;
+        }, true);
+      },
+      at === null ? SEND_UNDO_TIME : undefined,
+    );
   }
 }
 

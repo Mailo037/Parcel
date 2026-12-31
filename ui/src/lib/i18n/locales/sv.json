@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "Läser in mejlen från {name}",
   "compose.write": "Skriv",
   "compose.write_from": "Skriv från den här brevlådan",
+  "compose.write_to": "Skriv till den här adressen",
   "compose.send_file": "Skicka i ett nytt mejl",
   "compose.window": "Skriv ett mejl",
   "compose.title": "Nytt mejl",

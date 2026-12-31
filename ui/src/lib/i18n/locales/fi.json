@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "Ladataan viestejä: {name}",
   "compose.write": "Kirjoita",
   "compose.write_from": "Kirjoita tästä postilaatikosta",
+  "compose.write_to": "Kirjoita tähän osoitteeseen",
   "compose.send_file": "Lähetä uudessa viestissä",
   "compose.window": "Kirjoita viesti",
   "compose.title": "Uusi viesti",

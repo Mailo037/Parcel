@@ -2,7 +2,7 @@
 
 Two features share the work. `compose` knows what is in a mail: drafts, files, answers, and the finished message. `schedule` knows when it leaves. `schedule` asks `compose`, never the other way round.
 
-Every mail goes through the outbox (`features/schedule`), also one that is sent right away. That one waits 8 seconds first, so that "Undo" really undoes it. When Parcel closes, it leaves at once, and Parcel waits up to 15 seconds for that (`Feature::farewell`).
+Every mail goes through the outbox (`features/schedule`), also one that is sent right away. That one waits 22 seconds first, and "Undo" is offered for 20 of them, so that "Undo" really undoes it. When Parcel closes, it leaves at once, and Parcel waits up to 15 seconds for that (`Feature::farewell`).
 
 ## Exactly once
 

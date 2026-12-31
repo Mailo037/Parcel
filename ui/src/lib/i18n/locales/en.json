@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "Loading the mail of {name}",
   "compose.write": "Write",
   "compose.write_from": "Write from this mailbox",
+  "compose.write_to": "Write to this address",
   "compose.send_file": "Send in a new mail",
   "compose.window": "Write a mail",
   "compose.title": "New mail",

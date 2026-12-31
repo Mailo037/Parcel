@@ -311,6 +311,7 @@
   "mailboxes.loading_name": "Memuat email {name}",
   "compose.write": "Tulis",
   "compose.write_from": "Tulis dari kotak surat ini",
+  "compose.write_to": "Tulis ke alamat ini",
   "compose.send_file": "Kirim di email baru",
   "compose.window": "Tulis email",
   "compose.title": "Email baru",

@@ -376,6 +376,7 @@
   "mailboxes.loading_name": "جارٍ تحميل بريد {name}",
   "compose.write": "إنشاء",
   "compose.write_from": "الكتابة من هذا الصندوق",
+  "compose.write_to": "الكتابة إلى هذا العنوان",
   "compose.send_file": "إرسال في رسالة جديدة",
   "compose.window": "كتابة رسالة",
   "compose.title": "رسالة جديدة",
