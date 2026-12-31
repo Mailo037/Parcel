@@ -11,6 +11,7 @@ use std::time::Duration;
 use futures_util::StreamExt;
 use mail_support::{Boxes, Parcel, a_moment, date, number, pace, until};
 use parcel_core::Db;
+use parcel_core::features::mail::Pace;
 use parcel_core::model::{AccountState, ErrorCode, FolderRole, View};
 use serde_json::json;
 use server::{Fake, Twist, plain};
@@ -320,6 +321,43 @@ async fn codes_are_kept_with_their_mail() {
     // The code outlives a restart.
     let parcel = Parcel::with(&boxes, parcel.close().await, pace()).await;
     assert_eq!(parcel.row(View::Inbox, 3).await.code.as_deref(), Some("482913"));
+}
+
+#[tokio::test]
+async fn new_mail_does_not_wait_long_for_its_codes() {
+    let asks_for_more = |command: &str| command.contains("<0.65536>");
+    for haste in [Duration::from_secs(60), Duration::ZERO] {
+        let fake = plain("IDLE MOVE UIDPLUS").await;
+        fake.world().put("INBOX", [0], "\\Seen");
+        let boxes = Boxes::new(&[("ana", fake.port)]);
+        let parcel = Parcel::with(&boxes, Db::in_memory().unwrap(), Pace { haste, ..pace() }).await;
+        parcel.settled().await;
+
+        // The line breaks after the first long mails. What was here by then stays, and nothing is announced twice.
+        let mut asked = 0;
+        fake.script(move |command| {
+            asked += usize::from(asks_for_more(command));
+            if asks_for_more(command) && asked == 3 { Twist::Lose } else { Twist::Normal }
+        });
+        fake.change(|world| {
+            for number in 1..20 {
+                world.put_mail("INBOX", number, page_with_code(number, "shop@y.example"), "");
+            }
+            world.put("INBOX", [20], "");
+        });
+        parcel.shows(View::Inbox, &(0..21).rev().collect::<Vec<_>>()).await;
+        parcel.settled().await;
+        assert_eq!(parcel.announced(20).await.len(), 20);
+        let code = parcel.row(View::Inbox, 1).await.code;
+        let groups = fake.world().log.iter().filter(|command| asks_for_more(command)).count();
+        if haste.is_zero() {
+            assert_eq!((code, groups), (None, 0), "a slow line brings the mail first");
+        } else {
+            assert_eq!(code.as_deref(), Some("482913"));
+            // One, two, and four that get lost. Then from the start with the sixteen that are missing.
+            assert_eq!(groups, 3 + 5);
+        }
+    }
 }
 
 #[tokio::test]

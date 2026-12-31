@@ -292,12 +292,8 @@ impl Worker<'_> {
         if self.at(&folder).await? != At::Open {
             return Ok(false);
         }
-        let start = match kind {
-            Kind::New => Some(wire::LONG_START),
-            Kind::Recent => Some(wire::START),
-            Kind::Older => None,
-        };
-        let id = folder.id;
+        let start = (kind != Kind::Older).then_some(wire::START);
+        let (id, since) = (folder.id, Instant::now());
         let mut refused = vec![];
         let heads = match wire::heads(&mut self.session, &Which::Uids(uids.clone()), start, self.can).await? {
             Ok(heads) => heads,
@@ -339,8 +335,44 @@ impl Worker<'_> {
                 store::skip(tx, id, &silent)
             })
             .await?;
-        self.add(&folder, heads, start.is_some(), kind == Kind::New).await?;
+        if kind == Kind::New {
+            self.add_new(&folder, heads, since).await?;
+        } else {
+            self.add(&folder, heads, start.is_some(), false).await?;
+        }
         Ok(true)
+    }
+
+    /// Short mails go into the lists at once. Of long ones in the inbox more is loaded first, because their code
+    /// should be there when they are announced. That happens in small groups and only for a while: on a slow line
+    /// all mail has to be here before the phone goes back to sleep.
+    async fn add_new(&mut self, folder: &Folder, heads: Vec<Head>, since: Instant) -> ApiResult<()> {
+        let (mut long, short): (Vec<Head>, Vec<Head>) = heads.into_iter().partition(|head| {
+            folder.role == FolderRole::Inbox
+                && head.start.len() >= wire::START as usize
+                && !head.deleted
+                && head.flags.is_none_or(|flags| flags.unread)
+        });
+        self.add(folder, short, true, true).await?;
+        long.sort_by_key(|head| std::cmp::Reverse(head.uid));
+        let mut group = 1;
+        while !long.is_empty() {
+            let mut some: Vec<Head> = long.drain(..group.min(long.len())).collect();
+            // Putting mail into the lists can lead to another folder.
+            if since.elapsed() < self.shared.pace.haste && self.at(folder).await? == At::Open {
+                let which = Which::Uids(some.iter().map(|head| head.uid).collect());
+                for longer in wire::heads(&mut self.session, &which, Some(wire::LONG_START), self.can).await?.unwrap_or_default() {
+                    if let Some(head) = some.iter_mut().find(|head| head.uid == longer.uid) {
+                        *head = longer;
+                    }
+                }
+            } else {
+                some.append(&mut long);
+            }
+            self.add(folder, some, true, true).await?;
+            group *= 2;
+        }
+        Ok(())
     }
 
     /// Reads headers and puts the mails into the lists.

@@ -71,6 +71,8 @@ pub struct Pace {
     pub refusal: Duration,
     /// How long the provider gets to put a sent mail into its folder by itself.
     pub own_copy: Duration,
+    /// How long new mail waits for more of its text, in which there may be a code. After that it comes without.
+    pub haste: Duration,
 }
 
 impl Default for Pace {
@@ -84,6 +86,7 @@ impl Default for Pace {
             steady: Duration::from_secs(60),
             refusal: Duration::from_secs(20),
             own_copy: Duration::from_secs(45),
+            haste: Duration::from_secs(5),
         }
     }
 }

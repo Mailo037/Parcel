@@ -1,8 +1,8 @@
-import { CallError, host, type MailRow } from "$lib/api";
+import { host, type MailRow } from "$lib/api";
 import { toClipboard } from "$lib/copy";
 import { t } from "$lib/i18n";
 import { notices } from "$lib/state/notices.svelte";
-import { getMail } from "$features/inbox/api";
+import { listMail } from "$features/inbox/api";
 
 const MINUTE = 60_000;
 /** Nobody needs a code from yesterday in the list. In its mail it stays. */
@@ -12,8 +12,8 @@ const NEW = 15 * MINUTE;
 /** The card goes by itself after this time. Few codes work for longer. */
 const CARD = 5 * MINUTE;
 const TOLD = 2_000;
-/** A mailbox can bring many mails at once. The newest ones are enough. */
-const LOOK = 5;
+/** So many unread mails are asked for. What is worth a card is among the newest. */
+const LOOK = 100;
 
 class Codes {
   /** The mail whose code was just copied. Its button says so for a moment. */
@@ -29,8 +29,8 @@ class Codes {
 
   start(): void {
     host().listen((event) => {
-      if (event.kind === "mail_arrived") this.#look(event.ids);
-      if (event.kind === "mail_changed" && this.open && event.account === this.arrived?.account) void this.#follow();
+      if (event.kind === "mail_arrived") void this.#look(event.account, event.ids);
+      if (event.kind === "mail_changed" && this.open && event.account === this.arrived?.account) void this.#follow(this.arrived);
     });
     // From the notification, while nobody saw this page.
     host().phone?.onCopied((mail) => {
@@ -66,19 +66,19 @@ class Codes {
     this.open = false;
   }
 
-  /** Each one by itself, because a long mail next to it can take a while. */
-  #look(ids: number[]): void {
-    const newest = [...ids].sort((a, b) => b - a).slice(0, LOOK);
+  /** The list knows the code. The mails themselves may be long, and nobody has asked for them yet. */
+  async #unread(account: string): Promise<MailRow[]> {
+    return (await listMail({ view: "inbox", account, unread_only: true, limit: LOOK })).mails;
+  }
+
+  async #look(account: string, ids: number[]): Promise<void> {
     // Without an answer there is no card. The code is still in the list.
-    for (const id of newest)
-      void getMail(id).then(
-        (mail) => this.#offer(mail),
-        () => {},
-      );
+    const mails = await this.#unread(account).catch(() => []);
+    const mail = mails.find(({ id, code, date }) => code && ids.includes(id) && id !== this.#done && Date.now() - date < NEW);
+    if (mail) this.#offer(mail);
   }
 
   #offer(mail: MailRow): void {
-    if (!mail.code || !mail.unread || mail.id === this.#done || Date.now() - mail.date >= NEW) return;
     // Mailboxes answer one after the other. The newest code is the one that the person waits for.
     if (this.open && this.arrived && this.arrived.date > mail.date) return;
     this.arrived = mail;
@@ -88,17 +88,10 @@ class Codes {
     this.#timer = setTimeout(() => this.close(), CARD);
   }
 
-  /** Whoever has read or deleted the mail, here or on another device, does not need the card any more. */
-  async #follow(): Promise<void> {
-    const mail = this.arrived;
-    if (!mail) return;
-    let gone: boolean;
-    try {
-      const now = await getMail(mail.id);
-      gone = !now.unread || now.folder === "bin" || now.folder === "spam";
-    } catch (error) {
-      gone = CallError.from(error).code === "not_found";
-    }
+  /** Whoever has read, archived or deleted the mail, here or on another device, does not need the card any more. */
+  async #follow(mail: MailRow): Promise<void> {
+    const mails = await this.#unread(mail.account).catch(() => null);
+    const gone = mails?.every(({ id }) => id !== mail.id);
     if (gone && this.arrived === mail && this.copied !== mail.id) this.close();
   }
 }

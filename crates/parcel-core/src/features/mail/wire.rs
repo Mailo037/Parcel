@@ -234,7 +234,7 @@ pub enum Which {
 
 /// How much of the text is loaded to find its first words.
 pub const START: u32 = 8192;
-/// The same for new mail. Its code should be there at once, and that often comes after a lot of styles.
+/// The same for long new mail. Its code should be there at once, and that often comes after a lot of styles.
 pub const LONG_START: u32 = 65536;
 const FIELDS: &str = "BODY.PEEK[HEADER.FIELDS (DATE FROM TO CC REPLY-TO SUBJECT MESSAGE-ID IN-REPLY-TO REFERENCES \
                       MIME-VERSION CONTENT-TYPE CONTENT-TRANSFER-ENCODING)]";

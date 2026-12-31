@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { CallError, use, type Event as News, type Mail, type MailRow } from "$lib/api";
+import { CallError, use, type Event as News, type ListMail, type MailRow } from "$lib/api";
 import { notices } from "$lib/state/notices.svelte";
 
 vi.hoisted(() => {
@@ -7,12 +7,15 @@ vi.hoisted(() => {
 });
 const { codes, fresh, halves, spelled } = await import("./codes.svelte");
 
-const mail = (id: number, more: Partial<MailRow> = {}) => ({ id, account: "a", unread: true, date: Date.now(), ...more }) as Mail;
+const mail = (id: number, more: Partial<MailRow> = {}) =>
+  ({ id, account: "a", folder: "inbox", unread: true, date: Date.now(), ...more }) as MailRow;
 const listeners: ((event: News) => void)[] = [];
-let mails: Mail[];
+let mails: MailRow[];
+let call: ReturnType<typeof vi.fn>;
 let copy: ReturnType<typeof vi.fn>;
 let offline: boolean;
-let slow: Record<number, number>;
+/** How long each answer takes, the first one first. */
+let slow: number[];
 let copiedOutside: (mail: number) => void;
 
 const tell = async (event: News) => {
@@ -25,16 +28,17 @@ beforeEach(() => {
   vi.useFakeTimers();
   listeners.length = 0;
   copy = vi.fn(() => Promise.resolve(true));
-  [offline, slow] = [false, {}];
+  [offline, slow] = [false, []];
+  call = vi.fn(async (_: string, { account, limit }: ListMail) => {
+    const found = mails.filter((one) => one.account === account && one.folder === "inbox" && one.unread);
+    const wait = slow.shift();
+    if (wait) await new Promise((done) => setTimeout(done, wait));
+    if (offline) throw new CallError({ code: "offline" });
+    return { mails: found.sort((a, b) => b.date - a.date || b.id - a.id).slice(0, limit) };
+  });
   use({
     platform: "android",
-    call: async (_, { id }: { id: number }) => {
-      if (slow[id]) await new Promise((done) => setTimeout(done, slow[id]));
-      if (offline) throw new CallError({ code: "offline" });
-      const found = mails.find((one) => one.id === id);
-      if (!found) throw new CallError({ code: "not_found" });
-      return found;
-    },
+    call: call as never,
     listen: (listener) => {
       listeners.push(listener);
       return () => {};
@@ -67,25 +71,33 @@ it("brings up the newest code that arrives, and nothing without one", async () =
   await arrive(1, 2, 3, 4);
   expect(codes.open).toBe(true);
   expect(codes.arrived?.code).toBe("222222");
+  // Loading the mails themselves would load their pictures and files, and nobody has asked for them yet.
+  expect(new Set(call.mock.calls.map(([method]) => method))).toEqual(new Set(["mail.list"]));
 });
 
-it("does not bother anybody with a mail that is read or old", async () => {
-  mails = [mail(1, { code: "111111", unread: false }), mail(2, { code: "222222", date: Date.now() - 3_600_000 })];
-  await arrive(1, 2);
+it("does not bother anybody with a mail that is read, old, deleted or spam", async () => {
+  mails = [
+    mail(1, { code: "111111", unread: false }),
+    mail(2, { code: "222222", date: Date.now() - 3_600_000 }),
+    mail(3, { code: "333333", folder: "bin" }),
+    mail(4, { code: "444444", folder: "spam" }),
+  ];
+  await arrive(1, 2, 3, 4);
   expect(codes.open).toBe(false);
 });
 
-it("does not wait for a long mail, and never goes back to an older code", async () => {
+it("never goes back to an older code", async () => {
   const now = Date.now();
-  mails = [mail(1, { code: "111111", date: now - 60_000 }), mail(2, { code: "222222", date: now }), mail(3)];
-  slow = { 1: 3000, 3: 60_000 };
-  await arrive(1, 2, 3);
+  mails = [mail(1, { code: "111111", date: now - 60_000 })];
+  slow = [3000];
+  await arrive(1);
+  mails = [...mails, mail(2, { code: "222222", date: now })];
+  await arrive(2);
   expect(codes.arrived?.code).toBe("222222");
   await vi.advanceTimersByTimeAsync(4000);
   expect(codes.arrived?.code).toBe("222222");
   codes.close();
   await arrive(1);
-  await vi.advanceTimersByTimeAsync(4000);
   expect(codes.arrived?.code).toBe("111111");
   expect(codes.open).toBe(true);
 });
@@ -111,14 +123,14 @@ it("goes when the code was copied from the notification, also when that was fast
   await arrive(1);
   copiedOutside(1);
   expect(codes.open).toBe(false);
-  slow = { 2: 1000 };
+  slow = [1000];
   await arrive(2);
   copiedOutside(2);
   await vi.advanceTimersByTimeAsync(1100);
   expect(codes.open).toBe(false);
 });
 
-it("goes when the mail is read or deleted anywhere, and by itself after a while", async () => {
+it("goes when the mail is read, archived or deleted anywhere, and by itself after a while", async () => {
   const changed = () => tell({ kind: "mail_changed", account: "a" });
   const come = async () => {
     mails = [mail(1, { code: "482913" })];
@@ -137,6 +149,11 @@ it("goes when the mail is read or deleted anywhere, and by itself after a while"
 
   await come();
   mails = [mail(1, { code: "482913", folder: "bin" })];
+  await changed();
+  expect(codes.open).toBe(false);
+
+  await come();
+  mails = [mail(1, { code: "482913", folder: "archive" })];
   await changed();
   expect(codes.open).toBe(false);
 
