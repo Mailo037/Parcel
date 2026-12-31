@@ -1,15 +1,30 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { CallError, use, type Account, type Event, type ListMail, type Mail, type MailPage, type MailRow, type MoveMail } from "$lib/api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  CallError,
+  use,
+  type Account,
+  type Event,
+  type ListMail,
+  type Mail,
+  type MailPage,
+  type MailRow,
+  type MoveMail,
+  type SnoozeMail,
+} from "$lib/api";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { place } from "$lib/state/place.svelte";
 import { screen } from "$lib/state/screen.svelte";
+import type { Lens } from "./box.svelte";
 
 vi.hoisted(() => {
   window.matchMedia ??= (() => ({ matches: false, addEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
 const { Box, box: shared } = await import("./box.svelte");
 const { archiveOrReturn } = await import("./menu");
+const { inInbox, inOrder, waits } = await import("./rows");
+const { snoozeMail } = await import("./api");
+const { restoreTime } = await import("./restore");
 
 /** A small engine: mail 1 is the oldest. */
 let mails: MailRow[];
@@ -18,6 +33,7 @@ let broken: boolean;
 let wait: Promise<void> | undefined;
 let lists: ListMail[];
 let moves: MoveMail[];
+let snoozes: SnoozeMail[];
 let asked: (string | undefined)[];
 let listeners: ((event: Event) => void)[];
 let box: InstanceType<typeof Box>;
@@ -43,11 +59,17 @@ function list({ view, unread_only, cursor, limit = 60 }: ListMail): MailPage {
   const all = mails
     .filter(
       (row) =>
-        (view === "starred" ? row.starred && row.folder !== "bin" : row.folder === view) &&
+        (view === "starred"
+          ? row.starred && row.folder !== "bin"
+          : view === "snoozed"
+            ? waits(row)
+            : view === "inbox"
+              ? inInbox(row)
+              : row.folder === view) &&
         (!unread_only || row.unread) &&
         !gone.has(row.id),
     )
-    .sort((a, b) => b.id - a.id)
+    .sort(inOrder(view))
     .filter((row) => !cursor || row.id < Number(cursor));
   const page = all.slice(0, Math.min(200, limit));
   return { mails: page, next: all.length > page.length ? String(page.at(-1)!.id) : undefined };
@@ -69,7 +91,12 @@ const answers: Record<string, (params: never) => unknown> = {
   },
   "mail.move": ({ ids, to }: MoveMail) => {
     moves.push({ ids, to });
-    mails = mails.map((row) => (ids.includes(row.id) ? { ...row, folder: to } : row));
+    mails = mails.map((row) => (ids.includes(row.id) ? { ...row, folder: to, snoozed: undefined } : row));
+    return null;
+  },
+  "mail.snooze": ({ ids, until }: SnoozeMail) => {
+    snoozes.push({ ids, until });
+    mails = mails.map((row) => (ids.includes(row.id) ? { ...row, snoozed: until } : row));
     return null;
   },
   "mail.counts": () => [],
@@ -81,7 +108,7 @@ const answers: Record<string, (params: never) => unknown> = {
 
 beforeEach(async () => {
   mails = Array.from({ length: 700 }, (_, index) => mail(index + 1));
-  [gone, broken, wait, lists, moves, asked, listeners] = [new Set(), false, undefined, [], [], [], []];
+  [gone, broken, wait, lists, moves, snoozes, asked, listeners] = [new Set(), false, undefined, [], [], [], [], []];
   use({
     platform: "web",
     call: async (method, params) => {
@@ -393,7 +420,7 @@ it("forgets the chosen mails that somebody else took away", async () => {
   gone.add(700);
   await box.reload();
   expect(box.picked.map((row) => row.id)).toEqual([699]);
-  box.pick(box.rows[0]!);
+  box.pick(box.picked[0]!);
   expect(box.picking).toBe(false);
 });
 
@@ -410,6 +437,32 @@ it("keeps a chosen mail that new mail pushed further down", async () => {
   await box.reload();
   expect(box.picking).toBe(false);
   expect(lists.length).toBeLessThan(4);
+});
+
+it("folds a few rows away that are gone by themselves, and nothing that is only further down", async () => {
+  vi.useFakeTimers();
+  gone.add(700);
+  gone.add(690);
+  mails.push(mail(701));
+  await box.reload();
+  // Two are gone and one is new. The last ones went on to the next page, or came from there.
+  expect([...box.leaving]).toEqual([700, 690]);
+  expect(ids().slice(0, 3)).toEqual([701, 700, 699]);
+  // Another look meanwhile does not hold it up.
+  await box.reload();
+  await vi.advanceTimersByTimeAsync(320);
+  expect(box.leaving.size).toBe(0);
+  expect(ids().slice(0, 3)).toEqual([701, 699, 698]);
+  expect(ids()).not.toContain(690);
+
+  mails.push(mail(702), mail(703));
+  await box.reload();
+  expect(box.leaving.size).toBe(0);
+  // Nobody could follow so many.
+  for (const id of [703, 702, 701, 699]) gone.add(id);
+  await box.reload();
+  expect(box.leaving.size).toBe(0);
+  expect(ids()[0]).toBe(698);
 });
 
 it("leaves the mail open that the person reads while another one comes back", async () => {
@@ -460,4 +513,240 @@ it("archives received mail and leaves a draft and a sent mail where they are", (
     ["inbox", "archive"],
     ["archive", "inbox"],
   ]);
+});
+
+const HOUR = 3_600_000;
+const later = (hours: number) => Date.now() + hours * HOUR;
+/** What the action of the snooze feature does. */
+const snooze = (some: readonly MailRow[], until: number) =>
+  box.change(some, {
+    text: "Back later",
+    act: () =>
+      snoozeMail(
+        some.map(({ id }) => id),
+        until,
+      ),
+    undo: () => restoreTime(some),
+    patch: { snoozed: until },
+  });
+const change = (id: number, more: Partial<MailRow>) => {
+  mails = mails.map((row) => (row.id === id ? { ...row, ...more } : row));
+};
+
+it("takes a mail out of the inbox that waits, and Undo ends the waiting", async () => {
+  await vi.waitFor(() => expect(box.mail?.id).toBe(700));
+  const until = later(5);
+  const work = snooze([box.rows[0]!], until);
+  expect([box.selected, box.leaving.has(700)]).toEqual([699, true]);
+  await work;
+  expect(ids()[0]).toBe(699);
+  expect(notices.toast?.text).toBe("Back later");
+  notices.undo();
+  await vi.waitFor(() => expect(ids()[0]).toBe(700));
+  expect(snoozes).toEqual([
+    { ids: [700], until },
+    { ids: [700], until: undefined },
+  ]);
+  await vi.waitFor(() => expect(box.mail?.id).toBe(700));
+});
+
+it("sorts the snoozed ones anew after another time, and Undo takes each one back to its own", async () => {
+  const [one, two, three] = [later(1), later(2), later(3)];
+  change(10, { snoozed: one });
+  change(20, { snoozed: two });
+  change(30, { snoozed: three });
+  place.go("snoozed");
+  await box.load();
+  expect(ids()).toEqual([10, 20, 30]);
+  const work = snooze(box.rows.slice(0, 2), later(9));
+  expect([...box.leaving]).toEqual([10, 20]);
+  await work;
+  // They unfold where they belong now, in the order of the engine.
+  expect(ids()).toEqual([30, 10, 20]);
+  expect(box.arrived).toEqual(new Set([10, 20]));
+  expect(box.selected).toBe(10);
+  notices.undo();
+  await vi.waitFor(() => expect(ids()).toEqual([10, 20, 30]));
+  expect(box.rows.map((row) => row.snoozed)).toEqual([one, two, three]);
+});
+
+it("folds a snoozed mail away where it stood, also when the engine was quicker", async () => {
+  change(10, { snoozed: later(1) });
+  change(20, { snoozed: later(2) });
+  place.go("snoozed");
+  await box.load();
+  const until = later(9);
+  const work = snooze([box.rows[0]!], until);
+  await box.reload();
+  expect(ids()).toEqual([10, 20]);
+  expect(box.rows[0]!.snoozed).toBeLessThan(until);
+  await work;
+  expect(ids()).toEqual([20, 10]);
+});
+
+it("moves a mail that waits, although it lies in the inbox already, and Undo gives it its time back", async () => {
+  const until = later(5);
+  for (const to of ["inbox", "archive", "bin"] as const) {
+    change(10, { snoozed: until });
+    [moves, snoozes] = [[], []];
+    place.go("snoozed");
+    await box.load();
+    await box.move(box.rows[0]!, to, "Moved");
+    expect(ids()).toEqual([]);
+    expect(mails[9]).toMatchObject({ folder: to, snoozed: undefined });
+    notices.undo();
+    await vi.waitFor(() => expect(ids()).toEqual([10]));
+    expect(moves.map((move) => move.to)).toEqual([to, "inbox"]);
+    expect(snoozes).toEqual([{ ids: [10], until }]);
+    expect(mails[9]).toMatchObject({ folder: "inbox", snoozed: until });
+  }
+});
+
+it("does not wait again for a time that is over when Undo comes", async () => {
+  change(10, { snoozed: Date.now() + 400 });
+  place.go("snoozed");
+  await box.load();
+  await box.move(box.rows[0]!, "archive", "Archived");
+  await new Promise((done) => setTimeout(done, 200));
+  notices.undo();
+  await vi.waitFor(() => expect(moves.at(-1)).toEqual({ ids: [10], to: "inbox" }));
+  expect(snoozes).toEqual([]);
+});
+
+it("keeps a starred mail in its list while it waits", async () => {
+  change(700, { starred: true });
+  change(699, { starred: true });
+  place.go("starred");
+  await box.load();
+  const until = later(5);
+  await snooze([box.rows[0]!], until);
+  expect(ids()).toEqual([700, 699]);
+  expect(box.rows[0]!.snoozed).toBe(until);
+  notices.undo();
+  await vi.waitFor(() => expect(box.rows[0]!.snoozed).toBeUndefined());
+  // Moving it to where it lies already only ends the waiting.
+  await snooze([box.rows[0]!], until);
+  await box.move(box.rows[0]!, "inbox", "Moved");
+  expect(box.rows[0]!.snoozed).toBeUndefined();
+});
+
+it("puts a mail that came back on top, and the open one does not wait any more", async () => {
+  change(10, { snoozed: later(1) });
+  screen.width = 400;
+  place.go("snoozed");
+  await box.load();
+  await box.show(box.rows[0]!);
+  expect(box.mail?.snoozed).toBeDefined();
+  // The engine leaves out what a mail does not have.
+  mails = mails.map((row) => (row.id === 10 ? mail(10, { back: Date.now() }) : row));
+  await box.reload();
+  expect(box.mail?.snoozed).toBeUndefined();
+  await vi.waitFor(() => expect(ids()).toEqual([]));
+
+  place.go("inbox");
+  await box.load();
+  expect(ids().slice(0, 3)).toEqual([10, 700, 699]);
+  // One that folds away meanwhile keeps its place among the others.
+  const work = box.move(box.rows[1]!, "archive", "Archived");
+  await box.reload();
+  expect(ids().slice(0, 3)).toEqual([10, 700, 699]);
+  await work;
+});
+
+/** The keyboard goes to the row of this mail, or away from the list. */
+function hold(id: number | null): void {
+  document.body.innerHTML = id === null ? `<input />` : `<article data-mail="${id}"><button></button></article>`;
+  document.querySelector<HTMLElement>("input, button")!.focus();
+}
+
+it("keeps the shortcuts on the open mail when its row leaves by itself", async () => {
+  place.go("archive");
+  change(9, { folder: "archive" });
+  change(10, { folder: "archive" });
+  await box.load();
+  await box.show(box.rows[0]!);
+  hold(10);
+  // Somebody deletes it on another device.
+  change(10, { folder: "bin" });
+  await box.reload();
+  expect(box.pointed).toBeNull();
+  hold(null);
+  expect(box.aimed?.id).toBe(10);
+  await vi.waitFor(() => expect(ids()).toEqual([9]));
+});
+
+describe("in another list, such as the results of a search", () => {
+  const byPlace = (rows: readonly MailRow[]) => [
+    { label: "Inbox", rows: rows.filter((row) => row.folder === "inbox" && !row.snoozed) },
+    { label: "Snoozed", rows: rows.filter((row) => row.snoozed) },
+    { label: "Archive", rows: rows.filter((row) => row.folder === "archive" && !row.snoozed) },
+  ];
+  const lens = (): Lens => ({
+    title: "Results",
+    empty: "",
+    marks: [],
+    fetch: async () => ({ mails: mails.filter((row) => row.id <= 3 && row.folder !== "bin" && !gone.has(row.id)).reverse() }),
+    groups: byPlace,
+    leaves: ({ folder }) => folder === "bin",
+  });
+
+  it("moves a mail that waits to its new group, and Undo takes it back", async () => {
+    box.lens = lens();
+    await box.load();
+    expect([box.shown, ids()]).toEqual([undefined, [3, 2, 1]]);
+    const until = later(5);
+    const work = snooze([box.rows[1]!], until);
+    // It folds away at its old place and unfolds at the new one.
+    expect(box.leaving).toEqual(new Set([2]));
+    await work;
+    expect(box.arrived).toEqual(new Set([2]));
+    expect(box.lens!.groups!(box.rows).map((group) => group.rows.map(({ id }) => id))).toEqual([[3, 1], [2], []]);
+    notices.undo();
+    await vi.waitFor(() => expect(box.rows[1]!.snoozed).toBeUndefined());
+    await box.move(box.rows[1]!, "archive", "Archived");
+    expect(box.rows[1]!.folder).toBe("archive");
+    await box.move(box.rows[1]!, "bin", "Moved to the bin");
+    expect(ids()).toEqual([3, 1]);
+    box.lens = null;
+  });
+
+  it("leaves a mail alone that waits longer, because it stays in its group", async () => {
+    box.lens = lens();
+    change(2, { snoozed: later(1) });
+    await box.load();
+    const until = later(5);
+    const work = snooze([box.rows[1]!], until);
+    expect(box.leaving.size).toBe(0);
+    await work;
+    expect(box.rows[1]!.snoozed).toBe(until);
+    expect(box.arrived.size).toBe(0);
+    box.lens = null;
+  });
+
+  it("gives the keyboard back to a mail in its new group, unless somebody went on", async () => {
+    box.lens = lens();
+    await box.load();
+    hold(3);
+    await box.move(box.rows[0]!, "archive", "Archived");
+    expect([box.held, box.pointed]).toEqual([3, null]);
+    box.held = null;
+    hold(2);
+    const work = box.move(box.rows[1]!, "archive", "Archived");
+    // The search field, for example.
+    hold(null);
+    await work;
+    expect([box.held, box.pointed]).toEqual([null, null]);
+    box.lens = null;
+  });
+
+  it("leaves the answer to the next search alone when a row folds away", async () => {
+    box.lens = lens();
+    await box.load();
+    const work = box.move(box.rows[0]!, "bin", "Moved to the bin");
+    box.lens = { ...lens(), fetch: async () => ({ mails: [mail(3), mail(2)] }) };
+    await box.load();
+    await work;
+    expect(ids()).toEqual([3, 2]);
+    box.lens = null;
+  });
 });

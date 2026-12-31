@@ -542,12 +542,18 @@
 .dock button[data-on="true"] {
   color: var(--nav-ink);
 }
+/* No tab is narrower than its longest word. Labels with several words break into two lines first. */
 .dock button {
-  min-width: 60px;
+  min-width: min-content;
+  text-align: center;
+}
+.dock .tic + span {
+  padding-inline: 2px;
 }
 .dock .tic {
   display: grid;
   place-items: center;
+  min-width: 60px;
   height: 24px;
 }
 .pon {
@@ -715,8 +721,10 @@
   padding: 4px;
 }
 [data-layout="phone"][data-density="compact"] .dock button {
-  min-width: 58px;
   min-height: 44px;
+}
+[data-layout="phone"][data-density="compact"] .dock .tic {
+  min-width: 58px;
 }
 [data-layout="phone"][data-density="compact"] .pon {
   --wall: 4px;
@@ -763,6 +771,11 @@
     width: 200px;
   }
 }
+@media (max-width: 380px) {
+  .dock button {
+    font-size: 11px;
+  }
+}
 @media (max-width: 350px) {
   .ptabs {
     width: calc(100% - 12px);
@@ -771,9 +784,8 @@
   .dock {
     padding: 4px;
   }
-  .dock button {
+  .dock .tic {
     min-width: 44px;
-    font-size: 11px;
   }
   .fab {
     width: 48px;

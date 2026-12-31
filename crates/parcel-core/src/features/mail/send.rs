@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use parcel_model::{ApiError, ApiResult, Event, FolderRole, MailEvent, MailId};
 use rusqlite::{OptionalExtension, params};
+use tokio::time::Instant;
 
 use super::keeper::now;
 use super::mailbox::{At, Worker};
@@ -35,6 +36,7 @@ impl Worker<'_> {
             Action::Flag { folder, from, to } => self.flag(&step, folder, from, to).await?,
             Action::Move { folder, to } => self.move_mails(&step, folder, to).await?,
             Action::Erase { folder } => self.erase(&step, folder).await?,
+            Action::Check { folder } => self.check(&step, folder).await?,
         }
         if self.strikes == strikes {
             self.strikes = 0;
@@ -124,6 +126,47 @@ impl Worker<'_> {
         self.shared.db(move |tx| queue::erased(tx, &folder, &jobs, for_good)).await
     }
 
+    /// Finds out what became of mails whose last change was on its way when the connection broke. What the person wants
+    /// with them stays, and the queue does the rest.
+    async fn check(&mut self, step: &Step, folder: i64) -> ApiResult<()> {
+        let folder = self.folder(folder).await?;
+        if !self.ready(step, &folder).await? {
+            return Ok(());
+        }
+        let there = wire::still_there(&mut self.session, &uids(&step.jobs)).await?;
+        let heads = wire::flags_of(&mut self.session, &uids(&step.jobs)).await?;
+        let flags: HashMap<u32, Flags> = heads.into_iter().filter_map(|head| Some((head.uid, head.flags?))).collect();
+        if step.jobs.iter().any(|job| !there.contains(&job.uid)) {
+            // At Gmail the number that the mail has in there tells where it is, if it is still a good one.
+            if let Some(all) = self.folders().await?.into_iter().find(|folder| folder.everything) {
+                self.look_at(all.id).await?;
+            }
+            self.next_round = Instant::now();
+        }
+        let jobs = step.jobs.clone();
+        let changed = self
+            .shared
+            .db(move |tx| {
+                let mut changed = false;
+                for job in jobs {
+                    match flags.get(&job.uid) {
+                        _ if !there.contains(&job.uid) => changed |= store::gone(tx, &folder, &[job.uid], now())?,
+                        Some(flags) => changed |= queue::checked(tx, job.mail, *flags)?,
+                        None => {
+                            queue::done(tx, job.mail)?;
+                            queue::settle(tx, job.mail)?;
+                        }
+                    }
+                }
+                Ok(changed)
+            })
+            .await?;
+        if changed {
+            self.shared.changed(self.account).await;
+        }
+        Ok(())
+    }
+
     /// Deletes mails in the open folder. Without UIDPLUS they are only marked, because a plain EXPUNGE
     /// would also delete what other programs have marked.
     async fn delete(&mut self, uids: &[u32]) -> ApiResult<Result<(), Refusal>> {
@@ -163,10 +206,15 @@ impl Worker<'_> {
         let copy = !self.can.moves || from.everything;
         let mut jobs = step.jobs.clone();
         if step.again {
-            // The connection broke before the answer came. What is not here anymore has arrived.
+            // The connection broke before the answer came. What is not here anymore has arrived. But the person may have
+            // wanted it in another folder at that time, so these count as sent until they are found.
             let there = wire::still_there(&mut self.session, &uids(&jobs)).await?;
             let (left, arrived): (Vec<Job>, Vec<Job>) = jobs.into_iter().partition(|job| there.contains(&job.uid));
-            self.arrived(&from, &target, arrived.into_iter().map(|job| (job, None)).collect(), false).await?;
+            if !arrived.is_empty() {
+                self.round.push_front(target.id);
+                let (from, to, mut mails) = (from.clone(), target.clone(), ids(&arrived).into_iter());
+                self.shared.db(move |tx| mails.try_for_each(|mail| store::moved(tx, mail, &from, &to, None, false))).await?;
+            }
             jobs = if copy { self.without_copied(step, &from, &target, left).await? } else { left };
             if jobs.is_empty() || !self.ready(step, &from).await? {
                 return Ok(());

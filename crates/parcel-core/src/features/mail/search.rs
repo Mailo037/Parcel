@@ -68,7 +68,7 @@ pub fn page(tx: &Transaction<'_>, params: &SearchMail, cursor: Option<Cursor>) -
     if params.with_files {
         sql.push_str(" AND m.has_files = 1");
     }
-    lists::rows(tx, &sql, values, params.limit, cursor)
+    lists::rows(tx, lists::BY_DATE, &sql, values, params.limit, cursor)
 }
 
 /// What of a read mail can be searched: its text and the names of its files.
@@ -206,8 +206,8 @@ mod tests {
     #[test]
     fn older_mail_is_indexed_by_the_migration() {
         let mut conn = Connection::open_in_memory().unwrap();
-        let last = schema::STEPS.len() - 1;
-        for step in &schema::STEPS[..last] {
+        let (before, after) = schema::STEPS.split_at(3);
+        for step in before {
             conn.execute_batch(step).unwrap();
         }
         conn.execute_batch(
@@ -216,7 +216,9 @@ mod tests {
              VALUES ('a', 'inbox', 1, 0, 0, 0, 'key', '', 1, 0, 'Bea', 'bea@y.example', '[]', 'Before', 'Words', 0, 1, 5000);",
         )
         .unwrap();
-        conn.execute_batch(schema::STEPS[last]).unwrap();
+        for step in after {
+            conn.execute_batch(step).unwrap();
+        }
         assert_eq!(find(&conn.transaction().unwrap(), "before"), [1]);
     }
 

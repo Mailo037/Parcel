@@ -291,6 +291,11 @@ pub async fn flags(session: &mut Session, from: u32, to: Option<u32>, since: Opt
     Ok(found.into_iter().filter(|head| head.flags.is_some()).collect())
 }
 
+/// The flags of these mails.
+pub async fn flags_of(session: &mut Session, uids: &[u32]) -> ApiResult<Vec<Head>> {
+    fetch(session, &format!("UID FETCH {} (UID FLAGS)", set(uids))).await
+}
+
 /// A piece of a mail. `section` is empty for all of it. None when there is no such mail or section.
 pub async fn section(
     session: &mut Session,
@@ -364,7 +369,8 @@ pub async fn with_message_id(session: &mut Session, id: &str) -> ApiResult<BTree
     if !id.is_ascii() {
         return Ok(BTreeSet::new());
     }
-    search(session, &format!("UNDELETED HEADER Message-ID {}", quoted(id))).await
+    // Servers look for a part of the line. Without the brackets 11@y.example would do for 1@y.example.
+    search(session, &format!("UNDELETED HEADER Message-ID {}", quoted(&format!("<{id}>")))).await
 }
 
 async fn search(session: &mut Session, what: &str) -> ApiResult<BTreeSet<u32>> {

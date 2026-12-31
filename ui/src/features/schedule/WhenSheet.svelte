@@ -12,15 +12,19 @@
 
   const picker = $derived(when.picker);
   const own = $derived(picker?.own ?? false);
-  const moving = $derived(when.question?.mode === "move");
-  const title = $derived(own ? t("when.pick") : t("when.ask"));
+  const mode = $derived(when.question?.mode ?? "send");
+  const snoozing = $derived(mode === "snooze");
+  const title = $derived(own ? t("when.pick") : snoozing ? t("when.snooze_title") : t("when.ask"));
   const quick = $derived(picker && !picker.now ? picker.quick.find((choice) => choice.at === picker.at) : undefined);
   const other = $derived(picker !== null && !picker.now && !quick);
+  /** Two tiles stand in a row. The last one is as wide as both when it would be alone there. */
+  const alone = $derived(((picker?.quick.length ?? 0) + (snoozing ? 1 : 2)) % 2 === 1);
   /** What the main button does, or why it does not. */
   const action = $derived.by(() => {
     if (!picker) return "";
     if (picker.late) return t("when.over");
-    if (!moving) return t("common.done");
+    if (mode === "send") return t("common.done");
+    if (snoozing) return t("when.snooze_until", { when: whenInText(picker.at) });
     return picker.now ? t("when.send_now") : t("when.move_to", { when: whenInText(picker.at) });
   });
   let el: HTMLElement;
@@ -58,15 +62,22 @@
       <div class="flap tilesf">
         <div>
           <div class="quicks">
-            <button data-on={picker.now} aria-pressed={picker.now} data-autofocus onclick={() => picker.pickNow()}>
-              <b>{moving ? t("when.send_now") : t("when.right_away")}</b><span>{time(Date.now())}</span>
-            </button>
-            {#each picker.quick as choice (choice.id)}
-              <button data-on={choice === quick} aria-pressed={choice === quick} onclick={() => picker.pick(choice.at)}>
+            {#if !snoozing}
+              <button data-on={picker.now} aria-pressed={picker.now} data-autofocus onclick={() => picker.pickNow()}>
+                <b>{mode === "move" ? t("when.send_now") : t("when.right_away")}</b><span>{time(Date.now())}</span>
+              </button>
+            {/if}
+            {#each picker.quick as choice, index (choice.id)}
+              <button
+                data-on={choice === quick}
+                aria-pressed={choice === quick}
+                data-autofocus={(snoozing && index === 0) || undefined}
+                onclick={() => picker.pick(choice.at)}
+              >
                 <b>{t(`when.quick_${choice.id}`)}</b><span>{whenShort(choice.at)}</span>
               </button>
             {/each}
-            <button data-on={other} aria-pressed={other} data-span={picker.quick.length % 2 === 1} onclick={() => picker.pickOther()}>
+            <button data-on={other} aria-pressed={other} data-span={alone} onclick={() => picker.pickOther()}>
               <b>{t("when.another")}</b><span>{other ? whenLabel(picker.at) : t("when.pick_day")}</span>
             </button>
           </div>
@@ -78,7 +89,7 @@
       {#if when.question?.remind !== undefined}
         <Toggle on={picker.remind} label={t("when.remind")} onchange={(on) => (picker.remind = on)} />
       {/if}
-      <RunningNote />
+      {#if !snoozing}<RunningNote />{/if}
       <Button kind="main" onclick={finish}><span aria-live={picker.late ? "assertive" : "off"}>{action}</span></Button>
     {/key}
   {/if}

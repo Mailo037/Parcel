@@ -5,9 +5,11 @@ import type { MenuGroups, MenuItem } from "$lib/state/menu.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { screen } from "$lib/state/screen.svelte";
 import { features } from "$features";
+import { actionsFor } from "./actions";
 import { box } from "./box.svelte";
 import { looks } from "./looks.svelte";
 import { hasOwnColours, paperFor } from "./mailDoc";
+import { inInbox } from "./rows";
 
 const safely = (work: Promise<unknown>) => void work.catch((error: unknown) => notices.fail(error));
 
@@ -20,7 +22,7 @@ export const movable = (mail: MailRow) => received(mail) && (!mail.outgoing || m
 /** Out of the inbox goes to the archive, everything else that was received goes back to the inbox. */
 export function archiveOrReturn(mail: MailRow): Promise<void> {
   if (!received(mail)) return Promise.resolve();
-  const work = mail.folder === "inbox" ? box.move(mail, "archive", t("mail.archived")) : box.move(mail, "inbox", t("mail.moved_to_inbox"));
+  const work = inInbox(mail) ? box.move(mail, "archive", t("mail.archived")) : box.move(mail, "inbox", t("mail.moved_to_inbox"));
   return work.catch((error: unknown) => notices.fail(error));
 }
 
@@ -70,11 +72,16 @@ export function mailMenu(mail: MailRow | Mail): MenuGroups {
         icon: "star",
         act: () => safely(box.mark([mail], { starred: !mail.starred })),
       },
+      ...actionsFor([mail]).map(({ action, mails }) => ({
+        text: action.name(mails),
+        icon: action.icon,
+        act: () => action.act(mails, null),
+      })),
       ...(received(mail)
         ? [
             {
-              text: mail.folder === "inbox" ? t("mail.archive") : t("mail.move_to_inbox"),
-              icon: mail.folder === "inbox" ? ("archive" as const) : ("inbox" as const),
+              text: inInbox(mail) ? t("mail.archive") : t("mail.move_to_inbox"),
+              icon: inInbox(mail) ? ("archive" as const) : ("inbox" as const),
               act: () => void archiveOrReturn(mail),
             },
             ...(mail.folder === "inbox" || mail.folder === "archive"

@@ -21,7 +21,7 @@ class Mailboxes {
 
   /** Not one mail anywhere yet while a mailbox downloads: its first download, no short look for new mail. */
   firstDownload(account: string | null = null): boolean {
-    const VIEWS: View[] = ["inbox", "sent", "archive", "drafts", "spam", "bin"];
+    const VIEWS: View[] = ["inbox", "snoozed", "sent", "archive", "drafts", "spam", "bin"];
     return (
       this.all.some((box) => box.state.kind === "syncing" && (!account || box.id === account)) &&
       VIEWS.every((view) => this.total(view, account) === 0)

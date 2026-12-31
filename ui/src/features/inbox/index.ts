@@ -7,6 +7,7 @@ import { notices } from "$lib/state/notices.svelte";
 import type { MenuItem } from "$lib/state/menu.svelte";
 import { prefs } from "$lib/state/prefs.svelte";
 import { screen } from "$lib/state/screen.svelte";
+import { actionKeys } from "./actions";
 import { emptyView, markMail, readAll } from "./api";
 import { box } from "./box.svelte";
 import InboxLoader from "./InboxLoader.svelte";
@@ -99,7 +100,7 @@ export const inbox: Feature = {
       count: (account) => mailboxes.unread("inbox", account),
       menu: (account) => [[look(account), allRead("inbox", account)]],
     }),
-    entry("starred", 20, { icon: "star", tab: true }),
+    entry("starred", 20, { icon: "star" }),
     entry("drafts", 50, { icon: "draft", count: (account) => mailboxes.total("drafts", account), menu: undefined }),
     entry("sent", 60, { icon: "send", menu: undefined }),
     entry("archive", 70, { icon: "archive" }),
@@ -110,12 +111,15 @@ export const inbox: Feature = {
     }),
     entry("bin", 100, { icon: "bin", menu: (account) => [[clearOut("bin", account)]] }),
   ],
-  keys: {
-    j: () => box.step(1),
-    k: () => box.step(-1),
-    e: () => aimed((mail) => void archiveOrReturn(mail)),
-    s: () => aimed((mail) => void box.mark([mail], { starred: !mail.starred })),
-    u: () => aimed((mail) => void box.mark([mail], { unread: !mail.unread })),
-    Delete: () => aimed((mail) => box.remove(mail)),
+  get keys() {
+    return {
+      j: () => box.step(1),
+      k: () => box.step(-1),
+      e: () => aimed((mail) => void archiveOrReturn(mail)),
+      s: () => aimed((mail) => void box.mark([mail], { starred: !mail.starred })),
+      u: () => aimed((mail) => void box.mark([mail], { unread: !mail.unread })),
+      Delete: () => aimed((mail) => box.remove(mail)),
+      ...actionKeys(),
+    };
   },
 };

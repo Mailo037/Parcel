@@ -43,7 +43,7 @@ export interface Edges {
 /** What Android allows Parcel to do. `ask` means that the question of Android can still be shown. */
 export interface Allowed {
   notifications: "on" | "off" | "ask";
-  /** Planned mail goes out on the minute. Otherwise Android may let it wait for up to an hour. */
+  /** Planned mail goes out and snoozed mail comes back on the minute. Otherwise both may be up to an hour late. */
   onTime: boolean;
 }
 

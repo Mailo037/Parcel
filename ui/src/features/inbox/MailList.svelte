@@ -22,7 +22,8 @@
   import { box } from "./box.svelte";
   import ListEnd from "./ListEnd.svelte";
   import { mailMenu } from "./menu";
-  import { grouped, rowLabel, rowName, rowTime } from "./rows";
+  import { rowOf } from "./open";
+  import { cameBack, grouped, rowLabel, rowName, rowTime, spot, standsAt } from "./rows";
 
   const extras = features.flatMap((feature) => feature.RowExtra ?? []);
   const current = $derived(folder(place.folder));
@@ -36,21 +37,24 @@
           ? account.name
           : t("list.in_mailbox", { folder: t(current.name), mailbox: account.name }),
   );
-  const groups = $derived(box.lens?.groups?.(box.rows) ?? grouped(box.rows));
+  const groups = $derived(box.lens?.groups?.(box.rows) ?? grouped(box.rows, box.shown, box.now));
   const marks = $derived(box.lens?.marks ?? []);
-  let lists: HTMLElement;
   /** The folders stand below each other in the sidebar, so their lists do too. */
   const way = () => ({ y: box.turn.way || 0.5 });
 
   // A shortcut chose a row. It comes into view and gets the keyboard.
   $effect(() => {
     if (box.pointed === null) return;
-    // The list of another place can still be on its way out.
-    const hit = lists.querySelector<HTMLElement>(`.rows:not([inert]) [data-mail="${box.pointed}"] .hit`);
+    const hit = rowOf(box.pointed);
     settle();
     hit?.focus({ preventScroll: true });
     hit?.parentElement?.scrollIntoView({ block: "nearest" });
     box.pointed = null;
+  });
+  $effect(() => {
+    if (box.held === null) return;
+    rowOf(box.held)?.focus({ preventScroll: true });
+    box.held = null;
   });
 
   /** Enter goes on into the mail, so that the keys scroll it. A click leaves the keyboard in the list. */
@@ -86,14 +90,14 @@
   </div>
   <MailboxNote />
   {#if box.lens?.Head}{const Head = $derived(box.lens.Head)}<Head />{/if}
-  <div class="turns" bind:this={lists}>
+  <div class="turns">
     {#key box.turn}
       <div
         class="scroll rows"
         data-out={!box.ready}
         out:leaves={{ way }}
         {@attach comes(way, { parts: ".spot, section > *, .empty" })}
-        {@attach marked(() => box.selected, '.row[data-on="true"]')}
+        {@attach marked(() => box.selected, '.row[data-on="true"]:not([data-leaving="true"])')}
         {@attach fadeEdges}
       >
         <span class="spot" aria-hidden="true"></span>
@@ -105,7 +109,7 @@
             >
               {group.label}
             </h2>
-            {#each group.rows as row (row.id)}
+            {#each group.rows as row (spot(row, box.shown))}
               {const mailbox = $derived(mailboxes.get(row.account))}
               <article
                 class="row"
@@ -116,14 +120,19 @@
                 data-mail={row.id}
                 {@attach holds(() => mailMenu(row))}
               >
-                <button class="hit" aria-label={rowLabel(row)} aria-current={row.id === box.selected} onclick={(event) => open(event, row)}
+                <button
+                  class="hit"
+                  aria-label={rowLabel(row, box.shown, box.now)}
+                  aria-current={row.id === box.selected}
+                  onclick={(event) => open(event, row)}
                 ></button>
                 <div class="tx">
                   <div class="l1">
                     <strong dir="auto"><Marked text={rowName(row)} words={marks} /></strong>
                     <span class="ico" data-show={row.starred}><Icon name="star" /></span>
+                    <span class="ico returned" data-show={cameBack(row, box.shown)}><Icon name="clock" /></span>
                     <span class="ico clip tight" data-show={row.has_files}><Icon name="clip" /></span>
-                    <time datetime={new Date(row.date).toISOString()}>{rowTime(row)}</time>
+                    <time datetime={new Date(standsAt(row, box.shown)).toISOString()}>{rowTime(row, box.shown, box.now)}</time>
                   </div>
                   <div class="l2" dir="auto"><Marked text={row.subject || t("list.no_subject")} words={row.subject ? marks : []} /></div>
                   <div class="l3">

@@ -297,14 +297,6 @@ div.running > p {
 .everybody[aria-expanded="true"] .ic {
   transform: rotate(180deg);
 }
-/* The name of a day comes back when its only mail stays there and just gets another time. */
-.outbox h2:not([data-leaving="true"]) {
-  interpolate-size: allow-keywords;
-  transition:
-    height var(--glide),
-    padding var(--glide),
-    opacity var(--fast) var(--ease);
-}
 .outbox .ico.state {
   color: var(--ink3);
 }

@@ -76,6 +76,9 @@ const write = [
   wait(700),
 ];
 const scheduled = press(/^Scheduled/);
+const snoozed = press(/^Snoozed/);
+/** The same in every language. */
+const snoozedTab = (page) => page.locator(".dock button").nth(2).click();
 
 /** name, size, language, theme, density, steps, address of the demo */
 const shots = [
@@ -181,6 +184,7 @@ const shots = [
   ["phone-code-mail", phone, "en", "light", "spacious", [mail("Your sign-in code")]],
   ["phone-chosen", phone, "en", "light", "spacious", [click(".facehit"), row(3)]],
   ["phone-chosen-compact", small, "en", "dark", "compact", [click(".facehit"), row(3)]],
+  ["phone-chosen-small", small, "en", "light", "spacious", [click(".facehit"), row(2)]],
 
   ["mail-pictures-off", desktop, "en", "light", "spacious", [mail("Six films for cold evenings")]],
   ["mail-pictures-on", desktop, "en", "light", "spacious", [mail("Six films for cold evenings"), click(".pictures button"), wait(500)]],
@@ -223,6 +227,39 @@ const shots = [
   ["scheduled-desktop-trouble", desktop, "en", "light", "spacious", [scheduled], "?trouble"],
   ["scheduled-phone", phone, "en", "light", "spacious", [scheduled]],
   ["scheduled-phone-reader", phone, "en", "light", "spacious", [scheduled, row(0)]],
+
+  ["snoozed-desktop", desktop, "en", "light", "spacious", [snoozed]],
+  ["snoozed-desktop-dark", desktop, "en", "dark", "spacious", [snoozed]],
+  ["snoozed-desktop-compact", desktop, "en", "light", "compact", [snoozed]],
+  ["snoozed-desktop-compact-dark", desktop, "en", "dark", "compact", [snoozed]],
+  ["snoozed-phone", phone, "en", "light", "spacious", [snoozed]],
+  ["snoozed-phone-dark", phone, "en", "dark", "spacious", [snoozed]],
+  ["snoozed-phone-compact", phone, "en", "light", "compact", [snoozed]],
+  ["snoozed-phone-compact-dark", small, "en", "dark", "compact", [snoozed]],
+  ["snoozed-phone-arabic", small, "ar", "light", "spacious", [snoozedTab]],
+  ["snoozed-phone-reader", phone, "en", "light", "spacious", [snoozed, row(0)]],
+  ["snoozed-phone-reader-arabic", small, "ar", "dark", "spacious", [snoozedTab, row(0)]],
+  ["snooze-desktop", desktop, "en", "light", "spacious", [press("Snooze")]],
+  ["snooze-desktop-dark", desktop, "en", "dark", "compact", [press("Snooze")]],
+  ["snooze-desktop-longer", desktop, "en", "light", "spacious", [snoozed, press("Snooze longer")]],
+  ["snooze-phone", phone, "en", "light", "spacious", [row(1), press("Snooze")]],
+  ["snooze-phone-dark", small, "en", "dark", "compact", [row(1), press("Snooze")]],
+  ["snooze-phone-android", phone, "en", "light", "spacious", [row(1), press("Snooze")], "?platform=android"],
+  ["snooze-phone-calendar", phone, "en", "light", "spacious", [row(1), press("Snooze"), press(/Another time/)]],
+  [
+    "snooze-desktop-arabic",
+    desktop,
+    "ar",
+    "light",
+    "spacious",
+    [(page) => page.locator(".side .nav").nth(3).click(), wait(700), click(".read .ib")],
+  ],
+  ["snooze-phone-arabic", small, "ar", "light", "spacious", [row(0), (page) => page.locator(".pread[data-open=true] .pib").nth(1).click()]],
+  ["returned-desktop", desktop, "en", "light", "spacious", [wait(1800)], "?back"],
+  ["returned-desktop-compact", desktop, "en", "dark", "compact", [wait(1800)], "?back"],
+  ["returned-phone", phone, "en", "light", "spacious", [wait(1800)], "?back"],
+  ["returned-phone-compact", small, "en", "dark", "compact", [wait(1800)], "?back"],
+  ["snoozed-found", desktop, "en", "light", "spacious", [(page) => page.locator(".sfield input").fill("mara"), wait(700)]],
 ];
 
 /** Stands in for the pictures of the sample newsletters, so that nothing is asked from the web. */

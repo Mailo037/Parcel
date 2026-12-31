@@ -285,7 +285,15 @@ date: number, unread: boolean, starred: boolean, answered: boolean, has_files: b
 /**
  * A code in the mail that somebody has to type in somewhere else, for example to sign in. Ready to be copied.
  */
-code?: string, };
+code?: string, 
+/**
+ * When it comes back to the inbox. Until then it is missing in the list of its folder.
+ */
+snoozed?: number, 
+/**
+ * When it came back. In the inbox it stands at this time and not at its `date`.
+ */
+back?: number, };
 
 export type MailBody = { 
 /**
@@ -315,7 +323,7 @@ export type MailFile = {
 part: number, name: string, mime: string, size: number, kind: FileKind, };
 
 /**
- * Newest mail first.
+ * Newest mail first. In `snoozed` the one that comes back next is the first.
  */
 export type MailPage = { mails: Array<MailRow>, next?: string, };
 
@@ -338,7 +346,15 @@ date: number, unread: boolean, starred: boolean, answered: boolean, has_files: b
 /**
  * A code in the mail that somebody has to type in somewhere else, for example to sign in. Ready to be copied.
  */
-code?: string, };
+code?: string, 
+/**
+ * When it comes back to the inbox. Until then it is missing in the list of its folder.
+ */
+snoozed?: number, 
+/**
+ * When it came back. In the inbox it stands at this time and not at its `date`.
+ */
+back?: number, };
 
 /**
  * Parameters of `mail.mark`. Fields that are left out stay as they are.
@@ -346,7 +362,8 @@ code?: string, };
 export type MarkMail = { ids: Array<number>, unread?: boolean, starred?: boolean, };
 
 /**
- * Parameters of `mail.move`. Undo is the same call with the old folder.
+ * Parameters of `mail.move`. Undo is the same call with the old folder. Snoozed mail that is moved does not
+ * come back any more, also when it is moved to the folder that it is in.
  */
 export type MoveMail = { ids: Array<number>, to: FolderRole, };
 
@@ -602,6 +619,16 @@ trust_certificate?: string, };
 export type SignInKind = "password" | "app_password" | "oauth" | "bridge";
 
 /**
+ * Parameters of `mail.snooze`: received mail from the inbox or the archive goes out of sight and comes back to the
+ * top of the inbox as unread mail. The server knows nothing of it before that.
+ */
+export type SnoozeMail = { ids: Array<number>, 
+/**
+ * Milliseconds since 1970. Left out, the mail is where it was before, as if nothing had happened.
+ */
+until?: number, };
+
+/**
  * The picture and the paper colour of a mailbox.
  */
 export type Stamp = "home" | "private" | "studio" | "club" | "other" | "work" | "family" | "travel" | "logo" | "letter";
@@ -686,9 +713,10 @@ offset: number,
 data: string, };
 
 /**
- * What a list shows: one folder across all mailboxes, or every starred mail outside the bin and spam.
+ * What a list shows: one folder across all mailboxes, every starred mail outside the bin and spam, or the mail
+ * that comes back later. That one is missing in its own folder meanwhile.
  */
-export type View = "inbox" | "starred" | "drafts" | "sent" | "archive" | "spam" | "bin";
+export type View = "inbox" | "starred" | "snoozed" | "drafts" | "sent" | "archive" | "spam" | "bin";
 
 /**
  * Answer of `mail.counts`.

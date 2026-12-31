@@ -9,7 +9,14 @@
   import { when } from "./when.svelte";
 
   const picker = $derived(when.picker);
-  const title = $derived(when.question?.mode === "move" ? t("when.move_title") : t("when.send_title"));
+  /** The window where a mail is written has a button of its own that really plans it, so here it only says "Choose". */
+  const words = {
+    send: ["when.send_title", "when.choose"],
+    move: ["when.move_title", "when.schedule_for"],
+    snooze: ["when.snooze_title", "when.snooze_until"],
+  } as const;
+  const mode = $derived(when.question?.mode ?? "send");
+  const title = $derived(t(words[mode][0]));
   let el: HTMLElement;
   let spot = $state({ x: 0, y: 0 });
 
@@ -43,7 +50,7 @@
   {#if picker}
     <div class="qk">
       <h2>{title}</h2>
-      {#if when.question?.mode === "send" && when.question.at !== null}
+      {#if mode === "send" && when.question?.at !== null}
         <button class="mi" onclick={() => when.choose(null)}><span>{t("when.right_away")}</span></button>
       {/if}
       {#each picker.quick as choice, index (choice.id)}
@@ -51,15 +58,12 @@
           <span>{t(`when.quick_${choice.id}`)}</span><time>{whenShort(choice.at)}</time>
         </button>
       {/each}
-      <RunningNote />
+      {#if mode !== "snooze"}<RunningNote />{/if}
     </div>
     <Calendar {picker} size="sm" ondone={() => when.choose(picker.at)} />
-    <!-- The window where a mail is written has a button of its own that really plans it. -->
     <Button kind="main" onclick={() => when.choose(picker.at)}>
       <span aria-live={picker.late ? "assertive" : "off"}>
-        {picker.late
-          ? t("when.over")
-          : t(when.question?.mode === "move" ? "when.schedule_for" : "when.choose", { when: whenInText(picker.at) })}
+        {picker.late ? t("when.over") : t(words[mode][1], { when: whenInText(picker.at) })}
       </span>
     </Button>
   {/if}

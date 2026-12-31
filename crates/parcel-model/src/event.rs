@@ -14,7 +14,7 @@ pub enum Event {
     MailChanged {
         account: AccountId,
     },
-    /// New unread mail arrived in the inbox. Used for notifications.
+    /// New unread mail arrived in the inbox, or snoozed mail came back to it. Used for notifications.
     MailArrived {
         account: AccountId,
         #[ts(type = "Array<number>")]

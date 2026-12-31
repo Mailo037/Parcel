@@ -1,0 +1,19 @@
+/* In an open mail, as quiet as the line about its pictures. */
+.text .backline,
+.backline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--s1);
+  margin-bottom: var(--s3);
+  font-size: 14px;
+  color: var(--ink3);
+}
+.backline .ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+[data-layout="phone"] .backline .lnk {
+  min-height: 44px;
+}

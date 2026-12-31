@@ -62,7 +62,7 @@ async fn rows(engine: &Engine, new: Vec<Arrived>) -> Vec<MailRow> {
         let page: MailPage = serde_json::from_value(answer).unwrap_or_default();
         found.extend(page.mails.into_iter().filter(|mail| ids.contains(&mail.id)));
     }
-    found.sort_by_key(|mail| std::cmp::Reverse(mail.date));
+    found.sort_by_key(|mail| std::cmp::Reverse(mail.back.unwrap_or(mail.date)));
     found.dedup_by_key(|mail| mail.id);
     found
 }
@@ -166,6 +166,8 @@ mod tests {
             answered: false,
             has_files: false,
             code: None,
+            snoozed: None,
+            back: None,
         }
     }
 

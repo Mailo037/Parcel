@@ -29,7 +29,8 @@ const PIECE: u32 = 256 * 1024;
 const LIMIT: usize = 200 * 1024 * 1024;
 /// So much text is kept for each mailbox. The mails that were not opened for the longest time go first.
 const BUDGET: i64 = 300 * 1024 * 1024;
-/// The texts of so many of the newest mails in the inbox are loaded ahead, up to this size each.
+/// The texts of so many of the newest mails in the inbox are loaded ahead, up to this size each. The same number of the
+/// ones that came back or will do so next.
 const AHEAD: u32 = 60;
 const AHEAD_SIZE: u32 = 300 * 1024;
 
@@ -78,11 +79,19 @@ pub fn prune(tx: &Transaction<'_>, account: &str) -> Result<()> {
     Ok(())
 }
 
-/// Mails near the top of the inbox without a text: id, folder, number and size.
+/// Mails without a text that somebody will probably open: on top of the inbox, and what waits to come back there.
+/// As id, folder, number and size. A mail can be in there twice.
 pub fn missing_ahead(tx: &Transaction<'_>, account: &str) -> Result<Vec<(MailId, i64, u32, u32)>> {
     tx.prepare_cached(
         "SELECT id, folder, uid, size FROM (
-           SELECT id, folder, uid, size FROM mails WHERE account = ?1 AND role = 'inbox' ORDER BY date DESC, id DESC LIMIT ?2) m
+           SELECT * FROM (SELECT id, folder, uid, size FROM mails INDEXED BY mails_back
+                          WHERE back IS NOT NULL AND account = ?1 AND role = 'inbox' ORDER BY back DESC, id DESC LIMIT ?2)
+           UNION ALL
+           SELECT * FROM (SELECT id, folder, uid, size FROM mails
+                          WHERE account = ?1 AND role = 'inbox' ORDER BY date DESC, id DESC LIMIT ?2)
+           UNION ALL
+           SELECT * FROM (SELECT id, folder, uid, size FROM mails INDEXED BY mails_snoozed
+                          WHERE snoozed IS NOT NULL AND account = ?1 ORDER BY snoozed, id LIMIT ?2)) m
          WHERE uid IS NOT NULL AND size <= ?3 AND NOT EXISTS (SELECT 1 FROM mail_texts t WHERE t.mail = m.id)",
     )?
     .query_map(params![account, AHEAD, AHEAD_SIZE], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))?

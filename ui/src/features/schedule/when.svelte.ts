@@ -2,11 +2,14 @@ import { tick } from "svelte";
 import { notices } from "$lib/state/notices.svelte";
 import { Picker } from "./picker.svelte";
 
-/** The question when a mail should go out. */
+/** The question when a mail should go out, or come back. */
 export interface WhenQuestion {
-  /** `send` comes from the window where a mail is written, `move` from a mail that is planned already. */
-  mode: "send" | "move";
-  /** The time that is set now. Null means right away. */
+  /**
+   * `send` comes from the window where a mail is written, `move` from a mail that is planned already.
+   * `snooze` is for received mail that goes out of sight until then. Only that one is never answered with "right away".
+   */
+  mode: "send" | "move" | "snooze";
+  /** The time that is set now. Null means right away, and for `snooze` that there is none yet. */
   at: number | null;
   /** The phone shows the switch "Remind me if nobody replies" here. Left out, there is no such switch. */
   remind?: boolean;

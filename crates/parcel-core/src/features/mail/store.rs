@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use super::content::Envelope;
 use super::folders::Found;
 use super::people;
-use super::queue::{next_try, settle};
+use super::queue::{done, next_try, settle};
 use super::wire::{Flags, Head};
 
 /// A folder of a mailbox with what is known about it.
@@ -238,6 +238,12 @@ fn claim(
     gmail: Option<i64>,
 ) -> Result<Option<MailId>> {
     let (key, size, date) = (marks.map(|marks| marks.key), marks.map(|marks| marks.size), marks.map(|marks| marks.date));
+    // Gmail's folder with everything has a copy of what shows from another folder. A row that was lost elsewhere is not it.
+    // Hidden copies do not count, otherwise nothing would show at all.
+    let twin: bool = folder.everything
+        && tx
+            .prepare_cached("SELECT EXISTS (SELECT 1 FROM mails WHERE gmail = ?1 AND account = ?2 AND folder <> ?3)")?
+            .query_row(params![gmail, account, folder.id], |row| row.get(0))?;
     // Another server counts the bytes of the same mail differently, so the date is enough for one that is expected
     // here. What was written here and uploaded may look different altogether, because some servers rewrite it. But a
     // draft that certainly was not uploaded yet is not the one that another program saved with the same Message-ID.
@@ -248,10 +254,10 @@ fn claim(
                AND (gmail = ?3 OR key = ?2 AND (size = ?6 AND date = ?7 OR lost IS NULL AND (date = ?7 OR outgoing = 1
                       AND (folder IS NOT NULL OR role = 'sent'
                            OR EXISTS (SELECT 1 FROM mail_queue WHERE mail = mails.id AND sent = 1)))))
-               AND (folder = ?4 OR lost IS NOT NULL OR (folder IS NULL AND (role = ?5 OR role IS NULL)))
+               AND (folder = ?4 OR NOT ?8 AND (lost IS NOT NULL OR (folder IS NULL AND (role = ?5 OR role IS NULL))))
              ORDER BY size = ?6 AND date = ?7 DESC, folder IS NULL, lost IS NOT NULL, iif(lost IS NULL, -id, id) LIMIT 1",
         )?
-        .query_row(params![account, key, gmail, folder.id, folder.role.as_str(), size, date], |row| row.get(0))
+        .query_row(params![account, key, gmail, folder.id, folder.role.as_str(), size, date, twin], |row| row.get(0))
         .optional()?;
     if let Some(id) = homeless {
         // A lost mail shows again. One that the person moved or erased meanwhile keeps that wish.
@@ -342,11 +348,13 @@ pub fn moved(tx: &Transaction<'_>, id: MailId, from: &Folder, to: &Folder, uid: 
         set_rest(tx, from.id, old, rest::TWIN, Some(gmail))?;
     }
     if to.everything {
-        // Another program may have put it into the inbox meanwhile. Then it still has to get out of there.
+        // Another program may have put it into the inbox meanwhile. Then it still has to get out of there. In every other
+        // folder, such as sent mail, it stays.
         let elsewhere: Option<(MailId, i64, u32)> = tx
             .query_row(
-                "SELECT id, folder, uid FROM mails WHERE gmail = ?1 AND account = ?2 AND id <> ?3 AND folder <> ?4 AND uid IS NOT NULL",
-                params![gmail, account, id, to.id],
+                "SELECT m.id, m.folder, m.uid FROM mails m JOIN mail_folders f ON f.id = m.folder
+                 WHERE m.gmail = ?1 AND m.account = ?2 AND m.id <> ?3 AND f.role = 'inbox' AND m.uid IS NOT NULL",
+                params![gmail, account, id],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .optional()?;
@@ -561,11 +569,17 @@ pub fn gone(tx: &Transaction<'_>, folder: &Folder, uids: &[u32], now: i64) -> Re
     Ok(changed)
 }
 
-/// The mail is not in this folder anymore. What the person wanted with it beyond that stays.
+/// The mail is not in this folder anymore. What the person wanted with it beyond that stays. Parcel itself may have moved
+/// it when the answer got lost. When the person took that back since then, the wish counts also when it is this folder.
 fn lose(tx: &Transaction<'_>, id: MailId, folder: &Folder, now: i64) -> Result<()> {
     let (wish, gmail, account): (Option<String>, Option<i64>, String) = tx
-        .prepare_cached("SELECT nullif(role, ?2), gmail, account FROM mails WHERE id = ?1")?
+        .prepare_cached(
+            "SELECT iif(EXISTS (SELECT 1 FROM mail_queue WHERE mail = ?1 AND sent = 1 AND aim <> role), role, nullif(role, ?2)),
+                    gmail, account
+             FROM mails WHERE id = ?1",
+        )?
         .query_row(params![id, folder.role.as_str()], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+    done(tx, id)?;
     let set_role = |role: Option<&str>| {
         tx.prepare_cached("UPDATE mails SET role = ?2 WHERE id = ?1")?.execute(params![id, wish.as_deref().or(role)])
     };

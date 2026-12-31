@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use async_trait::async_trait;
 use parcel_model::{AccountId, AccountState, ApiError, ApiResult, ErrorCode, Event, MailId};
 use rusqlite::{Transaction, params};
-use tokio::sync::{mpsc, oneshot, watch};
+use tokio::sync::{Notify, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
@@ -73,6 +73,10 @@ pub struct Pace {
     pub own_copy: Duration,
     /// How long new mail waits for more of its text, in which there may be a code. After that it comes without.
     pub haste: Duration,
+    /// How long after the start mail comes back whose time is over.
+    pub greeting: Duration,
+    /// How often somebody looks at the clock while snoozed mail waits.
+    pub glance: Duration,
 }
 
 impl Default for Pace {
@@ -87,6 +91,8 @@ impl Default for Pace {
             refusal: Duration::from_secs(20),
             own_copy: Duration::from_secs(45),
             haste: Duration::from_secs(5),
+            greeting: Duration::from_secs(1),
+            glance: Duration::from_secs(30),
         }
     }
 }
@@ -128,6 +134,10 @@ pub struct Shared {
     pub context: Context,
     pub mailboxes: Arc<dyn Mailboxes>,
     pub pace: Pace,
+    /// Snoozed mail has another time than before.
+    pub snoozed: Notify,
+    /// Held while mail comes back, until everybody was told.
+    pub returning: tokio::sync::Mutex<()>,
     tasks: Mutex<HashMap<AccountId, Task>>,
     unread: Mutex<HashMap<AccountId, u32>>,
 }
@@ -143,7 +153,15 @@ const PATIENCE: Duration = Duration::from_secs(90);
 
 impl Shared {
     pub fn new(context: Context, mailboxes: Arc<dyn Mailboxes>, pace: Pace) -> Arc<Self> {
-        Arc::new(Self { context, mailboxes, pace, tasks: Mutex::default(), unread: Mutex::default() })
+        Arc::new(Self {
+            context,
+            mailboxes,
+            pace,
+            snoozed: Notify::new(),
+            returning: tokio::sync::Mutex::new(()),
+            tasks: Mutex::default(),
+            unread: Mutex::default(),
+        })
     }
 
     pub async fn db<T, F>(&self, work: F) -> ApiResult<T>
