@@ -30,7 +30,8 @@ jobs:
     runs-on: windows-latest
     env:
       CARGO_TERM_COLOR: always
-    # The signed build runs beside the certificate, so it uses nothing but the steps of GitHub and no cache.
+    # A signed build runs beside the certificate, so it uses nothing but the steps of GitHub and no cache.
+    # Without a certificate the release takes the cache of main, which pull requests cannot write to.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,8 +39,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Look for the certificate
+        id: has
+        shell: bash
+        env:
+          CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+        run: echo "certificate=${CERTIFICATE:+yes}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
-        if: ${{ !inputs.sign }}
+        if: ${{ !(inputs.sign && steps.has.outputs.certificate) }}
         with:
           path: |
             ~/.cargo/registry/index
@@ -48,8 +55,10 @@ jobs:
           key: ${{ runner.os }}-app-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ runner.os }}-app-
       - run: npm ci
-      # In release mode, so that the installer below does not build every library again.
+      # In release mode, so that the installer below does not build every library again. A release leaves the tests
+      # out: the push of the same commit ran this workflow with them already.
       - run: cargo test --locked --release -p parcel-app
+        if: ${{ !inputs.sign }}
 
       # Without a certificate the release goes out unsigned, and Windows shows a SmartScreen warning when it is installed.
       - name: Get the certificate ready

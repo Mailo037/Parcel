@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Android app is made for ARM processors only, which nearly every phone and tablet has. This makes the download smaller and releases faster.
+
 ## 0.1.1 - 2026-12-31
 
 - Every language in the settings shows the flag of its country. Parcel brings the flags along, because Windows draws them as two letters.

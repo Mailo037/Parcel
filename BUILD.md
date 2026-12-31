@@ -114,6 +114,8 @@ On GitHub, `check.yml` runs all of this for every pull request, except `npm run 
 2. Give `CHANGELOG.md` a heading for it, for example `## 1.2.0`, with what is new.
 3. Merge that into `main`. `release.yml` builds and signs the app for Windows and Android and publishes both with the text from the changelog. It does nothing when the version has no text or is released already.
 
+A release takes about ten minutes. The Android app is built for ARM only, which nearly every phone has, and reuses the Rust of the last release. The Windows installer leaves out the tests, which the push of the same commit runs, and reuses the cache of `main` as long as there is no certificate.
+
 The apps find a new release by themselves, fetch it and install it after one tap, see `crates/parcel-core/src/features/updates`. They know their files by the endings of the names, `_x64-setup.exe` and `universal.apk`, so keep those.
 
 These belong into the settings of the repository, under "Secrets and variables", "Actions":
