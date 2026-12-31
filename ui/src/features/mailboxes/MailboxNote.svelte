@@ -27,7 +27,9 @@
     if (shown.length > 0 && (away.length === shown.length || online.current === false))
       return { kind: "offline", text: t("mailboxes.offline") };
     const fresh = shown.find((account) => firstLoad.has(account.id) && account.state.kind === "syncing");
-    if (fresh) return { kind: "loading", text: t("mailboxes.loading_name", { name: fresh.name }) };
+    // While the list is still empty, it says so itself in large letters.
+    if (fresh && !mailboxes.firstDownload(place.account))
+      return { kind: "loading", text: t("mailboxes.loading_name", { name: fresh.name }) };
     if (away[0]) return { kind: "offline", text: t("mailboxes.offline_one", { name: away[0].name }) };
     return null;
   });

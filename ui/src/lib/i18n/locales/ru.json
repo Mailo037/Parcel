@@ -350,6 +350,7 @@
   "mailboxes.loading_name": "Загрузка почты из ящика {name}",
   "compose.write": "Написать",
   "compose.write_from": "Написать из этого ящика",
+  "compose.write_to": "Написать на этот адрес",
   "compose.send_file": "Отправить новым письмом",
   "compose.window": "Написание письма",
   "compose.title": "Новое письмо",

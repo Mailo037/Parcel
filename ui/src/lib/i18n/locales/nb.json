@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "Laster inn e-posten fra {name}",
   "compose.write": "Skriv",
   "compose.write_from": "Skriv fra denne postkassen",
+  "compose.write_to": "Skriv til denne adressen",
   "compose.send_file": "Send i en ny e-post",
   "compose.window": "Skriv en e-post",
   "compose.title": "Ny e-post",

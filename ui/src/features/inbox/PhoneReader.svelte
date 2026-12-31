@@ -18,6 +18,7 @@
   import { archiveOrReturn, mailMenu } from "./menu";
   import MorePeople from "./MorePeople.svelte";
   import { recipients } from "./people";
+  import PersonButton from "./PersonButton.svelte";
 
   const mail = $derived(box.mail && box.mail.id === box.selected ? box.mail : null);
   const mailbox = $derived(mail ? mailboxes.get(mail.account) : undefined);
@@ -30,13 +31,21 @@
   });
 </script>
 
-{#snippet who({ name, address }: Person)}
+{#snippet face({ name, address }: Person)}
+  {#if name}
+    <b dir="auto">{name}</b>
+    <em><Address {address} /></em>
+  {:else}
+    <b><Address {address} /></b>
+  {/if}
+{/snippet}
+
+{#snippet who(person: Person)}
   <p>
-    {#if name}
-      <b dir="auto">{name}</b>
-      <em><Address {address} /></em>
+    {#if person.address}
+      <PersonButton {person}>{@render face(person)}</PersonButton>
     {:else}
-      <b><Address {address} /></b>
+      {@render face(person)}
     {/if}
   </p>
 {/snippet}

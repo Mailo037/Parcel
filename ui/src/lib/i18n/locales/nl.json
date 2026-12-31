@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "Mail van {name} wordt geladen",
   "compose.write": "Opstellen",
   "compose.write_from": "Schrijven vanuit deze mailbox",
+  "compose.write_to": "Naar dit adres schrijven",
   "compose.send_file": "In nieuwe mail versturen",
   "compose.window": "Een mail schrijven",
   "compose.title": "Nieuwe mail",

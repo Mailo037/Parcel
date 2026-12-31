@@ -337,6 +337,7 @@
   "mailboxes.loading_name": "Se încarcă e-mailurile din {name}",
   "compose.write": "Scrie",
   "compose.write_from": "Scrie din această căsuță",
+  "compose.write_to": "Scrie la această adresă",
   "compose.send_file": "Trimite într-un e-mail nou",
   "compose.window": "Scrie un e-mail",
   "compose.title": "E-mail nou",

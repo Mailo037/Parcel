@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "Зареждане на пощата от кутия {name}",
   "compose.write": "Писане",
   "compose.write_from": "Писане от тази кутия",
+  "compose.write_to": "Писмо до този адрес",
   "compose.send_file": "Изпращане в ново писмо",
   "compose.window": "Писане на писмо",
   "compose.title": "Ново писмо",

@@ -30,7 +30,7 @@ Mail leaves only through the outbox of the feature `schedule`. [SENDING.md](SEND
 
 1. Create `ui/src/features/<name>/` with
    - `api.ts`: one typed function per method, made with `call` from `$lib/api`,
-   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries, pages of the settings, something small in the row of a mail, a field above its text, buttons below it, the title bar, the head of the phone and the row below its mailboxes, shortcuts,
+   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries (also for a person in the head of a mail), pages of the settings, something small in the row of a mail, a field above its text, buttons below it, the title bar, the head of the phone and the row below its mailboxes, shortcuts,
    - a page of the settings lists in `finds` the names of what stands on it, so that the search of the settings finds them,
    - `<name>.css` if it needs its own styles, with logical properties and tokens only,
    - `demo.ts`: exports `demo` with sample answers, so that `npm run demo` shows the feature.

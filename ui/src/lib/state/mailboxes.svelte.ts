@@ -19,6 +19,15 @@ class Mailboxes {
     return this.#sum("total", view, account);
   }
 
+  /** Not one mail anywhere yet while a mailbox downloads: its first download, no short look for new mail. */
+  firstDownload(account: string | null = null): boolean {
+    const VIEWS: View[] = ["inbox", "sent", "archive", "drafts", "spam", "bin"];
+    return (
+      this.all.some((box) => box.state.kind === "syncing" && (!account || box.id === account)) &&
+      VIEWS.every((view) => this.total(view, account) === 0)
+    );
+  }
+
   #sum(field: "unread" | "total", view: View, account: string | null): number {
     return this.#counts
       .filter((count) => count.view === view && (account === null || count.account === account))

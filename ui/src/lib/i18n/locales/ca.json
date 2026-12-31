@@ -337,6 +337,7 @@
   "mailboxes.loading_name": "S’estan carregant els correus de {name}",
   "compose.write": "Redacta",
   "compose.write_from": "Escriu des d’aquesta bústia",
+  "compose.write_to": "Escriu a aquesta adreça",
   "compose.send_file": "Envia en un correu nou",
   "compose.window": "Escriu un correu",
   "compose.title": "Correu nou",

@@ -311,6 +311,7 @@
   "mailboxes.loading_name": "Đang tải thư của {name}",
   "compose.write": "Soạn thư",
   "compose.write_from": "Soạn thư từ hộp thư này",
+  "compose.write_to": "Viết đến địa chỉ này",
   "compose.send_file": "Gửi trong thư mới",
   "compose.window": "Soạn thư",
   "compose.title": "Thư mới",

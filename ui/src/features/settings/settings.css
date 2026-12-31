@@ -358,9 +358,15 @@
 }
 .langbox .mi {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 20px;
+  grid-template-columns: 1.5em minmax(0, 1fr) minmax(0, 1fr) 20px;
+  align-items: center;
   padding-block: var(--s1);
   overflow-wrap: anywhere;
+}
+.langbox .mi .flag {
+  font-family: "Parcel Flags", sans-serif;
+  font-size: 1.15em;
+  line-height: 1;
 }
 .langbox .mi b {
   font-weight: 600;
@@ -370,7 +376,7 @@
   color: var(--ink2);
 }
 .langbox .mi .ic {
-  grid-column: 3;
+  grid-column: 4;
   color: var(--accent);
 }
 .seek {

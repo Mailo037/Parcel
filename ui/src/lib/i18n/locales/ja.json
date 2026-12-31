@@ -311,6 +311,7 @@
   "mailboxes.loading_name": "{name}のメールを読み込んでいます",
   "compose.write": "作成",
   "compose.write_from": "このメールボックスから作成",
+  "compose.write_to": "このアドレスにメールを書く",
   "compose.send_file": "新しいメールで送る",
   "compose.window": "メールの作成",
   "compose.title": "新規メール",

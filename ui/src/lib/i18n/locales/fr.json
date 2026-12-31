@@ -337,6 +337,7 @@
   "mailboxes.loading_name": "Chargement des e-mails de {name}",
   "compose.write": "Écrire",
   "compose.write_from": "Écrire depuis cette boîte",
+  "compose.write_to": "Écrire à cette adresse",
   "compose.send_file": "Envoyer dans un nouvel e-mail",
   "compose.window": "Écrire un e-mail",
   "compose.title": "Nouvel e-mail",

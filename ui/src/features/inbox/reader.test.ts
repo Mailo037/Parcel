@@ -58,12 +58,28 @@ describe.each(["Reader", "PhoneReader"])("the head of an open mail in %s", (name
   it("names everybody who got it", async () => {
     const head = await open({ to: people(2), cc: [{ name: "The Boss", address: "boss@x.example" }] });
     for (const person of ["Person 0", "Person 1", "The Boss"]) expect(head.textContent).toContain(person);
-    expect(head.querySelector("button")).toBeNull();
+    expect(head.querySelector("[aria-expanded]")).toBeNull();
+  });
+
+  it("opens the same menu for every person on a click", async () => {
+    const { menu } = await import("$lib/state/menu.svelte");
+    const head = await open({ to: people(2) });
+    const persons = [...head.querySelectorAll<HTMLButtonElement>(".person")];
+    expect(persons.map((person) => person.textContent!.trim().split(" ")[0])).toEqual([
+      "no-reply@notifications.x.example",
+      "Person",
+      "Person",
+    ]);
+    persons[2]!.click();
+    flushSync();
+    expect([menu.open, menu.head]).toEqual([true, ["Person 1", "p1@x.example"]]);
+    expect(menu.groups.flat().map((item) => item.text)).toEqual(["Copy address"]);
+    menu.close();
   });
 
   it("folds a long list away until somebody asks for it", async () => {
     const head = await open({ to: people(80) });
-    const [button, rest] = [head.querySelector("button")!, head.querySelector<HTMLElement>(".unf")!];
+    const [button, rest] = [head.querySelector<HTMLElement>("[aria-expanded]")!, head.querySelector<HTMLElement>(".unf")!];
     expect(button.textContent).toBe("77 more");
     expect([rest.dataset.open, rest.inert, button.getAttribute("aria-expanded")]).toEqual(["false", true, "false"]);
     expect(rest.textContent).toContain("Person 79");

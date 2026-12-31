@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Attachment } from "svelte/attachments";
-  import type { View } from "$lib/api";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { place } from "$lib/state/place.svelte";
@@ -19,12 +18,7 @@
     return () => observer.disconnect();
   };
 
-  const PLACES: View[] = ["inbox", "sent", "archive", "drafts", "spam", "bin"];
-  /** Not one mail anywhere yet, so this is the first download and no short look for new mail. */
-  const first = $derived(
-    mailboxes.all.some((account) => account.state.kind === "syncing" && (!place.account || account.id === place.account)) &&
-      PLACES.every((view) => mailboxes.total(view, place.account) === 0),
-  );
+  const first = $derived(mailboxes.firstDownload(place.account));
 </script>
 
 {#if box.next}

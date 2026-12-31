@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "{name} postaları yükleniyor",
   "compose.write": "Yaz",
   "compose.write_from": "Bu posta kutusundan yaz",
+  "compose.write_to": "Bu adrese yaz",
   "compose.send_file": "Yeni postayla gönder",
   "compose.window": "Posta yaz",
   "compose.title": "Yeni posta",

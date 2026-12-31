@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "{name} के मेल लोड हो रहे हैं",
   "compose.write": "लिखें",
   "compose.write_from": "इस मेलबॉक्स से लिखें",
+  "compose.write_to": "इस पते पर लिखें",
   "compose.send_file": "नए मेल में भेजें",
   "compose.window": "मेल लिखें",
   "compose.title": "नया मेल",

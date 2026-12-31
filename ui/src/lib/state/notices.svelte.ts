@@ -18,6 +18,8 @@ interface Question {
 }
 
 const TOAST_TIME = 6000;
+/** "Undo" after "Send" stays this long. The outbox holds the mail a little longer. */
+export const SEND_UNDO_TIME = 20_000;
 
 /** Short messages at the bottom, and questions before something that cannot be undone. */
 class Notices {
@@ -26,11 +28,14 @@ class Notices {
   question = $state<Question | null>(null);
   questionOpen = $state(false);
   #timer: ReturnType<typeof setTimeout> | undefined;
+  #time = TOAST_TIME;
 
-  say(text: string, undo: (() => void) | null = null): void {
+  /** `time` is how long the message stays, for an "Undo" that has more time than usual. */
+  say(text: string, undo: (() => void) | null = null, time = TOAST_TIME): void {
     clearTimeout(this.#timer);
     this.toast = { text, undo };
     this.toastOpen = true;
+    this.#time = time;
     this.go();
   }
 
@@ -39,6 +44,7 @@ class Notices {
     clearTimeout(this.#timer);
     this.toast = { text, undo: act, action };
     this.toastOpen = true;
+    this.#time = TOAST_TIME;
     this.go();
   }
 
@@ -48,7 +54,7 @@ class Notices {
   }
   go(): void {
     clearTimeout(this.#timer);
-    this.#timer = setTimeout(() => this.close(), TOAST_TIME);
+    this.#timer = setTimeout(() => this.close(), this.#time);
   }
 
   /** Whatever opens over the place of the message is more important than one without "Undo". */

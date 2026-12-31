@@ -244,13 +244,40 @@
 [dir="rtl"] .addr > span {
   text-align: end;
 }
-.who > span,
+.who .person > span,
 .via {
   color: var(--ink2);
 }
 .who > .via {
   margin-top: auto;
   padding-top: var(--s6);
+}
+/* A person in the head of a mail opens their menu. The text stays where it was, only the light around it shows the button. */
+.person {
+  display: inline;
+  margin: -2px -4px;
+  padding: 2px 4px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  border-radius: var(--radius-sm);
+  transition: background var(--fast) var(--ease);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.person:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.who > .person,
+.label p > .person {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: -4px -8px;
+  padding: 4px 8px;
+}
+.label p > .person {
+  max-width: calc(100% + 16px);
 }
 .paper .lnk {
   color: var(--accent-ink);
@@ -801,7 +828,7 @@
   container-type: inline-size;
 }
 @container (max-width: 480px) {
-  .who > span,
+  .who .person > span,
   .via {
     font-size: var(--t-sm);
   }
@@ -892,15 +919,27 @@
 .mailframe[data-paper="turned"] {
   filter: invert(0.92) hue-rotate(180deg);
 }
+/* A bar on the mail itself, as wide as a designed mail, so it belongs to the content and not to the subject. */
 .text .pictures,
 .pictures {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--s1);
-  margin-bottom: var(--s3);
+  gap: 0 var(--s2);
+  margin-bottom: var(--s2);
+  padding: var(--s1) var(--s1) var(--s1) var(--s4);
+  background: var(--raise);
+  border-radius: var(--radius);
   font-size: 14px;
-  color: var(--ink3);
+  line-height: 1.4;
+  color: var(--ink2);
+}
+/* The fold cuts off what reaches out of it, so the fold itself reaches out. */
+.text .unf:has(.pictures) {
+  margin-inline: calc(var(--side) * -1);
+}
+.pictures .lnk {
+  margin-inline-start: auto;
 }
 [data-layout="phone"] .pictures .lnk {
   min-height: 44px;

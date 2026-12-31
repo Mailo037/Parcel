@@ -350,6 +350,7 @@
   "mailboxes.loading_name": "Načítava sa pošta zo schránky {name}",
   "compose.write": "Napísať",
   "compose.write_from": "Napísať z tejto schránky",
+  "compose.write_to": "Napísať na túto adresu",
   "compose.send_file": "Poslať v novej správe",
   "compose.window": "Písanie správy",
   "compose.title": "Nová správa",

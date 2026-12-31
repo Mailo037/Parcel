@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "Φόρτωση μηνυμάτων του γραμματοκιβωτίου {name}",
   "compose.write": "Σύνταξη",
   "compose.write_from": "Σύνταξη από αυτό το γραμματοκιβώτιο",
+  "compose.write_to": "Γράψτε σε αυτή τη διεύθυνση",
   "compose.send_file": "Αποστολή σε νέο μήνυμα",
   "compose.window": "Σύνταξη μηνύματος",
   "compose.title": "Νέο μήνυμα",

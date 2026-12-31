@@ -13,7 +13,7 @@ import { addSent, getStored, removeStored, takeOut } from "$features/compose/dem
 import { TIMES, TROUBLE, UNANSWERED } from "./samples";
 
 /** A mail that is sent right away waits this long, so that "Undo" works. */
-const UNDO_TIME = 8000;
+const UNDO_TIME = 22_000;
 const TICK = 1000;
 const trouble = new URLSearchParams(location.search).has("trouble");
 

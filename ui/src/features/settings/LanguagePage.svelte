@@ -4,7 +4,7 @@
   import { notices } from "$lib/state/notices.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
-  import { findLanguages, nameIn } from "./languages";
+  import { addFlagFont, findLanguages, flagOf, nameIn } from "./languages";
 
   /** A short list needs no search. */
   const MANY = 8;
@@ -13,6 +13,8 @@
   let list: HTMLElement | undefined = $state();
   const found = $derived(findLanguages(languages, words, language()));
   const system = $derived(languages.find((entry) => entry.code === match(navigator.languages))?.name ?? "");
+
+  void addFlagFont();
 
   const choose = (code: string | null) => void setLanguage(code).catch((error: unknown) => notices.fail(error));
 
@@ -61,6 +63,7 @@
 {#snippet entry(code: string | null, name: string, other: string)}
   {const on = $derived(chosenLanguage() === code)}
   <button class="mi" role="radio" aria-checked={on} data-on={on} onclick={() => choose(code)}>
+    <span class="flag" aria-hidden="true">{code ? flagOf(code) : ""}</span>
     <b><bdi lang={code ?? undefined}>{name}</bdi></b>
     {#if other}<em><bdi>{other}</bdi></em>{/if}
     {#if on}<Icon name="check" />{/if}

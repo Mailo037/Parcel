@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "E-Mails von {name} werden geladen",
   "compose.write": "Schreiben",
   "compose.write_from": "Aus diesem Postfach schreiben",
+  "compose.write_to": "An diese Adresse schreiben",
   "compose.send_file": "In neuer E-Mail senden",
   "compose.window": "E-Mail schreiben",
   "compose.title": "Neue E-Mail",

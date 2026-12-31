@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findLanguages } from "./languages";
+import { findLanguages, flagOf } from "./languages";
 
 const all = [
   { code: "ar", name: "العربية" },
@@ -23,4 +23,15 @@ describe("searching a language", () => {
     expect(find("zh")).toEqual(["zh-Hant"]);
     expect(find("klingon")).toEqual([]);
   });
+});
+
+describe("the flag of a language", () => {
+  it("is the one of its country", () => {
+    expect(flagOf("de")).toBe("🇩🇪");
+    expect(flagOf("pt-BR")).toBe("🇧🇷");
+    expect(flagOf("pt-PT")).toBe("🇵🇹");
+    expect(flagOf("zh-Hant")).toBe("🇹🇼");
+    expect(flagOf("nb")).toBe("🇳🇴");
+  });
+  it("is empty for a code without a country", () => expect(flagOf("not a code")).toBe(""));
 });

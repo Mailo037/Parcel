@@ -324,6 +324,7 @@
   "mailboxes.loading_name": "{name} leveleinek betöltése",
   "compose.write": "Levélírás",
   "compose.write_from": "Írás ebből a postafiókból",
+  "compose.write_to": "Írás erre a címre",
   "compose.send_file": "Küldés új levélben",
   "compose.window": "Levél írása",
   "compose.title": "Új levél",
