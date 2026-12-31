@@ -49,7 +49,8 @@
       <IconButton icon="bin" danger label={t("common.delete")} onclick={() => box.remove(mail)} />
     </div>
     {#key mail.id}
-      <div class="scroll letter" tabindex="-1" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="scroll letter" tabindex="0" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
         <header class="face paper" data-tone={mailbox?.stamp ?? "other"}>
           <div class="who" data-selectable>
             {#if mail.from.name}
