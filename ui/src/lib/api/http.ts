@@ -104,6 +104,11 @@ export function httpBridge(): Bridge {
       const response = await send(`api/files/${mail}/${file.part}`);
       download(await response.blob().catch(offline), cleanName(response) || file.name);
     },
+    async readFile(mail, file) {
+      const response = await send(`api/files/${mail}/${file.part}`);
+      // The server always says "a download", so that a mail never opens as a page at its address.
+      return new Blob([await response.arrayBuffer().catch(offline)], { type: file.mime });
+    },
     saveData(name, data) {
       download(data, name);
       return Promise.resolve();

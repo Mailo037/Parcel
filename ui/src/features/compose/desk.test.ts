@@ -62,6 +62,7 @@ beforeEach(() => {
     listen: () => () => {},
     openLink: () => Promise.resolve(),
     saveFile: () => Promise.resolve(),
+    readFile: () => Promise.resolve(new Blob()),
     async saveData(name, data) {
       saved.push([name, await data.text()]);
     },
@@ -527,7 +528,7 @@ describe("files", () => {
     files().add([file("a.png", 3, "image/png"), file("notes.md", 3), file("b.pdf", 3, "application/pdf")]);
     await files().settled();
     expect(files().list.map(({ sight }) => sight)).toEqual(["image", "text", null]);
-    expect(await files().list[1]!.text()).toBe("AAA");
+    expect(await (await files().list[1]!.content()).text()).toBe("AAA");
     await saveCopy(files().list[1]!);
     expect(saved.at(-1)).toEqual(["notes.md", "AAA"]);
     expect(notices.toast.text).toBe("notes.md saved");

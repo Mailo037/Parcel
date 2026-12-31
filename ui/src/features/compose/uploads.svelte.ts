@@ -1,18 +1,12 @@
 import { CallError, host, type DraftFile, type FileKind } from "$lib/api";
 import { fileSize, t } from "$lib/i18n";
 import { notices } from "$lib/state/notices.svelte";
+import { sightOf, type Sight } from "$lib/state/viewer.svelte";
 import { attachFile, detachFile, readFile, renameFile, uploadPiece } from "./api";
 
 const PIECE = 750_000;
 /** For all files of a mail together. The engine takes a little more, but this is the number people read. */
 export const FILES_LIMIT = 25_000_000;
-
-/** What Parcel can show of a file itself. Everything else only the person who gets it opens. */
-export type Sight = "image" | "text";
-
-const TEXT = /\.(txt|md|csv|tsv|json|log|xml|ya?ml|ini|ics|vcf)$/i;
-/** More text than anybody reads to check a file. */
-const TEXT_LIMIT = 1_000_000;
 
 /** Without folders, as the engine keeps it. */
 export const cleanName = (name: string): string => (name.split(/[/\\]/).pop() ?? "").trim();
@@ -38,9 +32,7 @@ export class Upload {
   }
 
   get sight(): Sight | null {
-    if (this.mime.startsWith("image/")) return "image";
-    if (this.mime.startsWith("text/") || this.mime === "application/json" || (!this.mime && TEXT.test(this.name))) return "text";
-    return null;
+    return sightOf(this.mime, this.name);
   }
 
   /** What it holds: from this device while it is here, from the engine after that. */
@@ -49,11 +41,6 @@ export class Upload {
     if (this.id === null || this.state !== "done") throw new CallError({ code: "not_found" });
     const { mime, data } = await readFile(this.id);
     return new Blob([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], { type: mime });
-  }
-
-  /** The beginning of a text file, as text. */
-  async text(): Promise<string> {
-    return (await this.content()).slice(0, TEXT_LIMIT).text();
   }
 }
 

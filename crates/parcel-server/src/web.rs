@@ -41,7 +41,7 @@ const SESSION_CHECK: Duration = Duration::from_secs(60);
 /// after the person asked for them, and until then the frame's own stricter policy keeps them out.
 /// `frame-src 'none'` still allows that frame, but keeps links in a mail from opening inside of it.
 const POLICY: HeaderValue = HeaderValue::from_static(
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; \
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; \
      font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; \
      frame-ancestors 'none'",
 );

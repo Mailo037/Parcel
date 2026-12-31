@@ -19,6 +19,7 @@ export async function nativeBridge(): Promise<Bridge> {
     },
     openLink: (url) => openUrl(url),
     saveFile: (mail, file) => invoke("save_file", { mail, part: file.part }),
+    readFile: async (mail, file) => new Blob([await invoke<ArrayBuffer>("read_file", { mail, part: file.part })], { type: file.mime }),
     // A header carries only plain letters, so the name goes as JSON with every other one escaped.
     saveData: async (name, data) => invoke("save_data", new Uint8Array(await data.arrayBuffer()), { headers: { name: asciiJson(name) } }),
     drawn: (theme) => void invoke("drawn", { dark: theme === "dark" }),

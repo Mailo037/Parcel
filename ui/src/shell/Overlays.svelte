@@ -8,6 +8,7 @@
   import { tip } from "$lib/state/tip.svelte";
   import { pullsAway } from "$lib/ui/away";
   import Button from "$lib/ui/Button.svelte";
+  import FileViewer from "$lib/ui/FileViewer.svelte";
   import Grip from "$lib/ui/Grip.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import Sheet from "$lib/ui/Sheet.svelte";
@@ -94,6 +95,8 @@
     {/each}
   {/key}
 </div>
+
+<FileViewer />
 
 <Sheet
   open={notices.questionOpen}

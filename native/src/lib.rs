@@ -39,6 +39,12 @@ async fn save_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<()> {
     save(&app, file).await
 }
 
+/// What a file from a mail holds, as plain bytes, to look at it inside Parcel.
+#[tauri::command]
+async fn read_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<tauri::ipc::Response> {
+    Ok(tauri::ipc::Response::new(engine(&app)?.file(mail, part).await?.bytes))
+}
+
 /// Saves what the interface holds in the downloads folder, such as a file of a mail that is still being written.
 /// The bytes are the body of the request, the name is in the header `name` as a JSON string.
 #[tauri::command]
@@ -144,7 +150,15 @@ pub fn run() {
             window::open(app)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![platform, call, save_file, save_data, update::install_update, window::drawn])
+        .invoke_handler(tauri::generate_handler![
+            platform,
+            call,
+            save_file,
+            read_file,
+            save_data,
+            update::install_update,
+            window::drawn
+        ])
         .build(tauri::generate_context!())
         .expect("the window of Parcel could not be created");
 

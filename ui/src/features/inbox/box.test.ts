@@ -122,6 +122,7 @@ beforeEach(async () => {
     },
     openLink: async () => {},
     saveFile: async () => {},
+    readFile: () => Promise.resolve(new Blob()),
     saveData: async () => {},
   });
   mailboxes.all = [{ id: "studio" } as Account];

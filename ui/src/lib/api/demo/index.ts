@@ -46,8 +46,19 @@ export async function demoBridge(): Promise<Bridge> {
     },
     saveFile: () => wait(200),
     saveData: () => wait(200),
+    // The demo keeps no content, so every picture is the same landscape.
+    readFile: (_, file) =>
+      wait(150).then(() =>
+        file.kind === "image"
+          ? new Blob([LANDSCAPE], { type: "image/svg+xml" })
+          : new Blob(["Shelf: 180 x 40 cm, oak, two brackets.\n"], { type: "text/plain" }),
+      ),
     installUpdate: platform === "windows" || platform === "android" ? () => wait(400).then(() => true) : undefined,
     window: platform === "windows" ? { minimize() {}, toggleMaximize() {}, close() {} } : undefined,
     phone: platform === "android" ? demoPhone() : undefined,
   };
 }
+
+const LANDSCAPE =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="#9cc8e8"/>' +
+  '<circle cx="250" cy="50" r="22" fill="#fff6d0"/><path d="M0 200 110 80l70 70 50-40 90 90z" fill="#3c7a5a"/></svg>';

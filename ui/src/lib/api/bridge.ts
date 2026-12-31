@@ -12,6 +12,8 @@ export interface Bridge {
   openLink(url: string): Promise<void>;
   /** Saves a file from a mail where downloads go. */
   saveFile(mail: number, file: MailFile): Promise<void>;
+  /** What a file from a mail holds, to look at it inside Parcel. Its type is the one the mail gives it. */
+  readFile(mail: number, file: MailFile): Promise<Blob>;
   /** Saves content that the interface holds where downloads go, such as a file of a mail that is being written. */
   saveData(name: string, data: Blob): Promise<void>;
   /** The interface is drawn in this theme. The app shows its window only now, so that nobody sees an empty one. */

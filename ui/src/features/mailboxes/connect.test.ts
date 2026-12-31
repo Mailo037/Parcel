@@ -127,6 +127,7 @@ describe("connecting a mailbox", () => {
       },
       openLink: async (url) => void opened.push(url),
       saveFile: async () => {},
+      readFile: () => Promise.resolve(new Blob()),
       saveData: async () => {},
     });
     mailboxes.all = [];

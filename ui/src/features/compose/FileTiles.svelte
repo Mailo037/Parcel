@@ -1,11 +1,12 @@
 <script lang="ts">
-  import type { Attachment } from "svelte/attachments";
   import { fade } from "svelte/transition";
   import { fileSize, t } from "$lib/i18n";
   import { holds, menu, type MenuGroups } from "$lib/state/menu.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
-  import { namer, viewer } from "./peek.svelte";
+  import { viewer } from "$lib/state/viewer.svelte";
+  import { preview } from "$lib/ui/preview";
+  import { namer } from "./peek.svelte";
   import { fold } from "./motion";
   import { saveCopy, type Upload, type Uploads } from "./uploads.svelte";
 
@@ -25,33 +26,24 @@
   const readable = (file: Upload) => file.source !== null || file.state === "done";
   const canView = (file: Upload) => file.sight !== null && readable(file);
 
-  /** A small copy of a picture in place of its icon. It shows once it is drawn. */
-  const preview =
-    (file: Upload): Attachment<HTMLImageElement> =>
-    (img) => {
-      if (!readable(file)) return;
-      let url: string | undefined;
-      let gone = false;
-      img.onload = () => (img.dataset.shown = "true");
-      file.content().then(
-        (blob) => {
-          if (gone) return;
-          url = URL.createObjectURL(blob);
-          img.src = url;
-        },
-        // The icon stays.
-        () => {},
-      );
-      return () => {
-        gone = true;
-        if (url) URL.revokeObjectURL(url);
-      };
-    };
+  function show(file: Upload) {
+    const sight = file.sight;
+    if (!sight) return;
+    void viewer.show({
+      get name() {
+        return file.name;
+      },
+      size: file.size,
+      sight,
+      load: () => file.content(),
+      save: () => saveCopy(file),
+    });
+  }
 
   function groups(file: Upload, tile?: HTMLElement): MenuGroups {
     return [
       [
-        ...(canView(file) ? [{ text: t("compose.view_file"), icon: "show" as const, act: () => void viewer.show(file) }] : []),
+        ...(canView(file) ? [{ text: t("files.view"), icon: "show" as const, act: () => show(file) }] : []),
         ...(readable(file) ? [{ text: t("common.save"), icon: "download" as const, act: () => void saveCopy(file) }] : []),
         { text: t("compose.rename_file"), icon: "pen" as const, act: () => namer.show(files, file) },
         ...(file.state === "failed" ? [{ text: t("common.try_again"), icon: "refresh" as const, act: () => files.retry(file) }] : []),
@@ -61,7 +53,7 @@
   }
 
   function open(event: MouseEvent & { currentTarget: HTMLElement }, file: Upload) {
-    if (canView(file)) void viewer.show(file);
+    if (canView(file)) show(file);
     else menu.under(event.currentTarget, groups(file, event.currentTarget));
   }
 </script>
@@ -89,12 +81,14 @@
         ></i>
         <button
           class="fhit"
-          aria-label={canView(file) ? t("compose.view_name", { name: file.name }) : file.name}
+          aria-label={canView(file) ? t("files.view_name", { name: file.name }) : file.name}
           aria-haspopup={canView(file) ? "dialog" : "menu"}
           onclick={(event) => open(event, file)}
         ></button>
         {#if file.sight === "image"}
-          <span class="fthumb"><Icon name="image" /><img alt="" draggable="false" {@attach preview(file)} /></span>
+          <span class="fthumb">
+            <Icon name="image" /><img alt="" draggable="false" {@attach preview(readable(file) ? () => file.content() : null)} />
+          </span>
         {:else}
           <Icon name={file.kind === "image" ? "image" : "draft"} />
         {/if}
