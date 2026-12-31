@@ -113,6 +113,17 @@ async function hold(selector, words) {
   const [x, y] = await spot(selector, words);
   shell(`input swipe ${x} ${y} ${x} ${y} 900`);
 }
+/** What the page got of the last finger. On a busy emulator the browser can take a finger away, and this shows it. */
+const followFinger = () =>
+  page(`(() => {
+    for (const kind of ["pointerdown", "pointermove", "pointerup", "pointercancel"])
+      addEventListener(kind, (event) => {
+        if (kind === "pointerdown") window.trail = [];
+        window.trail?.push([kind.slice(7), Math.round(event.timeStamp), Math.round(event.clientX), Math.round(event.clientY)].join(" "));
+      }, true);
+  })()`);
+const trail = () => page("window.trail");
+
 /** Pulls something aside by a part of its width. */
 async function pull(selector, words, part) {
   const [x, y, width] = await spot(selector, words);
@@ -533,6 +544,7 @@ async function pasted() {
 
 /** Pulling a mail aside, and holding it. */
 async function fingers(mail, me, listed) {
+  await followFinger();
   // The sign can be gone before this script is back.
   await page(`(() => {
     const look = () => document.querySelector(".fresh .spin") && (window.looked = true);
@@ -549,12 +561,14 @@ async function fingers(mail, me, listed) {
   await sleep(1000);
   check("a short pull does nothing", (await listed(timetable)) && archived() === 0);
   await pull(".prow", timetable, 0.7);
-  check("a long pull to the right archives", Boolean(await until(async () => !(await listed(timetable)))));
+  const gone = await until(async () => !(await listed(timetable)));
+  check("a long pull to the right archives", Boolean(gone), gone ? undefined : [await toast(), await trail()]);
   check("the mail is in the archive of the server", Boolean(await until(() => archived() === 1, 40)), archived());
 
   const subject = "Boathouse key on Saturday";
   await pull(".prow", subject, -0.7);
-  check("a long pull to the left deletes", Boolean(await until(async () => !(await listed(subject)))));
+  const left = await until(async () => !(await listed(subject)));
+  check("a long pull to the left deletes", Boolean(left), left ? undefined : [await toast(), await trail()]);
   // Undo goes away after six seconds.
   const deleted = () => mail.files(me, "Trash").length;
   check("the mail is in the bin of the server", Boolean(await until(() => deleted() === 1 && archived() === 1, 3)), [
