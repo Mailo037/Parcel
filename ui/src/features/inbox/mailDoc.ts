@@ -1,6 +1,6 @@
 import { ICONS } from "$lib/ui/icons";
 import { type Direction, directionOf } from "./direction";
-import { cut, foldsAway } from "./quotes";
+import { cut, foldsAway, LONG_TEXT } from "./quotes";
 
 /**
  * What a mail lies on. `open` is the panel itself, for mail without own colours. `card` is white paper.
@@ -116,7 +116,11 @@ export function buildDoc(html: string, { paper, dark, pictures, size }: Look): s
     "img{max-width:100%}pre{white-space:pre-wrap}body>:first-child,body>:first-child>:first-child{margin-top:0}",
     "blockquote{margin:0;margin-inline-start:12px}",
     // Columns stay as wide as their longest word. A table that is too wide then gets smaller as a whole, see HtmlFrame.
-    "td,th{overflow-wrap:break-word}.parcel-long{overflow-wrap:anywhere;min-width:8em}",
+    "td,th{overflow-wrap:break-word}.parcel-long{overflow-wrap:anywhere!important;min-width:8em}",
+    // Otherwise a wide table inside sticks out to the left, where nobody can scroll.
+    "[dir=rtl]{min-width:min-content}",
+    // Many templates forget that the padding comes on top.
+    '[style^="width:100%"],[style*=";width:100%"]{box-sizing:border-box}',
     '.parcel-picture{box-sizing:border-box;max-width:100%;max-height:120px;overflow:hidden;align-items:center;justify-content:center;padding:8px;font:13px/1.4 "Segoe UI",system-ui,sans-serif;text-align:center;background:rgba(127,150,190,.18);border-radius:8px}',
     // The same button as for plain mail, see .fold in inbox.css.
     `details>summary{display:grid;place-items:center;width:44px;height:28px;margin:12px 0;border-radius:8px;cursor:pointer;list-style:none;background:rgba(127,150,190,.22)}`,
@@ -205,10 +209,11 @@ export function holdPlaces(doc: Document): void {
   }
 }
 
-/** Longer than words of any language. Web addresses are. */
-const LONG_WORD = /\S{30}/;
-/** Longer than what somebody writes without a new paragraph. */
-const LONG_TEXT = 20_000;
+/** Longer than words of any language, but web addresses are. Some scripts have no spaces, and a line may break anywhere. */
+const LONG_WORD = new RegExp(
+  `[^\\s${["Han", "Hiragana", "Katakana", "Hangul", "Thai", "Lao", "Khmer", "Myanmar"].map((name) => `\\p{scx=${name}}`).join("")}]{30}`,
+  "u",
+);
 
 /**
  * Goes through the words of the mail once. The first letter says in which direction it reads.

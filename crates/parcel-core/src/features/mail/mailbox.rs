@@ -18,6 +18,9 @@ use super::wire::{self, Can, Opened};
 use super::{queue, watch};
 use crate::net::imap::{Session, exec};
 
+/// After so many steps of the queue it is time for a look.
+const STEPS: u32 = 20;
+
 /// Pauses that get longer, with a little randomness so that not everybody comes back at the same time.
 pub struct Pause {
     first: Duration,
@@ -191,6 +194,8 @@ async fn session(
         renewed: None,
         closed: vec![],
         trouble: Pause::new(shared.pace.refusal, shared.pace.round),
+        strikes: 0,
+        sent: 0,
         round: VecDeque::new(),
         round_started: 0,
         next_round: Instant::now(),
@@ -203,12 +208,25 @@ async fn session(
     let news = async {
         // The first look at the inbox is more important than a second connection.
         ready.notified().await;
-        let started = Instant::now();
-        if watch::watch(shared, account, line, &watching).await.is_err() && started.elapsed() >= shared.pace.steady {
-            // The password may have changed. This connection does not notice, but a new one does.
-            return Err(ApiError::with(ErrorCode::Offline, "the second connection was refused"));
+        let (mut worked, mut refusals) = (false, 0);
+        loop {
+            let started = Instant::now();
+            if watch::watch(shared, account, line, &watching).await.is_ok() {
+                break;
+            }
+            if started.elapsed() >= shared.pace.steady {
+                (worked, refusals) = (true, 0);
+            }
+            refusals += 1;
+            match (refusals, worked) {
+                // Many servers use the same words when they are in trouble, and the first connection still works.
+                (1, _) => sleep(shared.pace.round).await,
+                // The password may have changed. This connection does not notice, but a new one does.
+                (_, true) => return Err(ApiError::with(ErrorCode::Offline, "the second connection was refused")),
+                // The same sign-in worked for this connection, so the server only wants one.
+                (_, false) => break,
+            }
         }
-        // Otherwise the same sign-in worked a moment ago, so the server only wants one connection.
         std::future::pending().await
     };
     tokio::select! {
@@ -248,6 +266,10 @@ pub struct Worker<'a> {
     pub closed: Vec<i64>,
     /// Until that look.
     pub trouble: Pause,
+    /// How many changes in a row were refused because the server is in trouble.
+    pub strikes: u32,
+    /// How many steps of the queue were sent since the last look between them.
+    pub sent: u32,
     /// Folders that still have to be looked at.
     pub round: VecDeque<i64>,
     /// When all folders were started to be looked at, in milliseconds since 1970.
@@ -275,6 +297,7 @@ impl Worker<'_> {
             // What a person waits for comes first, what nobody notices comes last.
             let busy = self.read_again().await?
                 || self.answer().await?
+                || self.look_between().await?
                 || self.send_change().await?
                 || self.look().await?
                 || self.load().await?
@@ -285,6 +308,16 @@ impl Worker<'_> {
                 self.wait().await?;
             }
         }
+    }
+
+    /// A long queue must hold up neither new mail nor somebody who asks for it.
+    async fn look_between(&mut self) -> ApiResult<bool> {
+        if self.sent < STEPS {
+            return Ok(false);
+        }
+        self.sent = 0;
+        self.todo.look |= !self.watching.load(Ordering::Relaxed) && Instant::now() >= self.next_look;
+        self.look().await
     }
 
     async fn read_again(&mut self) -> ApiResult<bool> {
@@ -398,9 +431,15 @@ impl Worker<'_> {
     async fn answer(&mut self) -> ApiResult<bool> {
         let Some((load, tried)) = self.todo.loads.pop_front() else { return Ok(false) };
         let mail = load.mail();
-        let (folder, uid) = match self.shared.db(move |tx| store::place_of(tx, mail)).await? {
+        let found = self.shared.db(move |tx| {
+            let place = store::place_of(tx, mail)?;
+            let waits = matches!(place, Some((folder, None)) if store::waits(tx, folder, now())?);
+            Ok((place, waits))
+        });
+        let (place, waits) = found.await?;
+        let (folder, uid) = match place {
             Some((folder, Some(uid))) => (folder, uid),
-            Some((folder, None)) if self.closed.contains(&folder) => {
+            Some((folder, None)) if waits || self.closed.contains(&folder) => {
                 load.fail(ApiError::with(ErrorCode::Timeout, "the folder does not open right now"));
                 return Ok(true);
             }

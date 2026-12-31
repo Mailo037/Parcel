@@ -54,6 +54,8 @@ function unquoted(lines: string[]): Quoted[] {
   return result;
 }
 
+/** Longer than what somebody writes without a new paragraph. */
+export const LONG_TEXT = 10_000;
 /** The last line break in reach, or else the last space, or else just the length. */
 const BLOCK = /[^]{1,4000}(?:\n|$)|[^]{1,4000}\s|[^]{1,4000}/gu;
 

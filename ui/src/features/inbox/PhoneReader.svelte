@@ -71,7 +71,8 @@
   <main class="sheetbox">
     {#if mail}
       {#key mail.id}
-        <div class="scroll pletter" tabindex="-1" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="scroll pletter" tabindex="0" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
           <h1 dir="auto">{mail.subject || t("list.no_subject")}</h1>
           <div class="label paper" data-tone={mailbox?.stamp ?? "other"}>
             <div>
@@ -84,7 +85,11 @@
                 {#each people.first as person, index (index)}
                   {@render who(person)}
                 {:else}
-                  {@render who({ name: mailbox?.name ?? "", address: mailbox?.address ?? "" })}
+                  {#if mail.outgoing}
+                    <p>{t("list.no_recipient")}</p>
+                  {:else}
+                    {@render who({ name: mailbox?.name ?? "", address: mailbox?.address ?? "" })}
+                  {/if}
                 {/each}
                 <MorePeople count={people.rest.length}>
                   {#each people.rest as person, index (index)}{@render who(person)}{/each}

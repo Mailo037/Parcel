@@ -99,7 +99,7 @@
     if (!letter || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    letter.scrollBy({ top: letter.clientHeight * (event.shiftKey ? -0.875 : 0.875), behavior: calm ? "auto" : "smooth" });
+    letter.scrollBy({ top: letter.clientHeight * (event.shiftKey ? -0.875 : 0.875), behavior: calm || event.repeat ? "auto" : "smooth" });
   }
 </script>
 

@@ -2,6 +2,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import { t } from "$lib/i18n";
   import IconButton from "$lib/ui/IconButton.svelte";
+  import { directionOf } from "./direction";
   import LinkedText from "./LinkedText.svelte";
   import { MANY, parts } from "./quotes";
 
@@ -15,7 +16,7 @@
   };
 </script>
 
-<div class="plain" data-selectable>
+<div class="plain" dir={directionOf(text) ?? "ltr"} data-selectable>
   {#each found as part, index (index)}
     {#if part.kind === "text"}
       {#each part.paragraphs as paragraph, line (line)}<LinkedText text={paragraph} {links} />{/each}

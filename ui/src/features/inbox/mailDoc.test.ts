@@ -133,9 +133,16 @@ describe("the words of a mail", () => {
   it("keeps the words in the cells of a table whole, but may cut a web address", () => {
     const css = parse(buildDoc("", look)).querySelector("style")!.textContent;
     expect(css).toMatch(/body\{[^}]*overflow-wrap:anywhere/);
-    expect(css).toContain("td,th{overflow-wrap:break-word}.parcel-long{overflow-wrap:anywhere;");
+    expect(css).toContain("td,th{overflow-wrap:break-word}.parcel-long{overflow-wrap:anywhere!important;");
     const doc = arranged(`<p>${address}</p><table><tr><td>1,520.36</td><td>Outstanding</td><td><p>${address}</p></td></tr></table>`);
     expect([...doc.querySelectorAll(".parcel-long")]).toEqual([doc.querySelector("td:last-child")]);
+  });
+
+  it("does not take a sentence without spaces for a long word", () => {
+    const chinese = "上午九点到十二点由李明值班，下午一点到六点由王芳值班，晚上请关好门窗。";
+    const thai = "กรุณาส่งเอกสารทั้งหมดภายในวันศุกร์นี้ก่อนเวลาห้าโมงเย็น";
+    const doc = arranged(`<table><tr><td>${chinese}</td><td>${thai}</td></tr></table>`);
+    expect(doc.querySelector(".parcel-long")).toBeNull();
   });
 
   it("reads in the direction of the first letter, but not of a part with its own direction", () => {
