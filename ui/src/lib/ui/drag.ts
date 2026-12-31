@@ -12,7 +12,7 @@ export interface Drag {
 
 /** Before this, a finger may still mean something else. A browser that is not stopped by then scrolls, and takes the finger away. */
 const SLOP = 8;
-/** A tap may slip this far. The browser still sends a click after it. */
+/** A tap may slip this far, the browser still sends a click after it. With a mouse nothing moves before that: once it is held, its click goes astray. */
 const SLIP = 10;
 /** What was dragged would jump by the first step, but a quick thumb needs most of it. */
 const TAKEN = 16;
@@ -81,6 +81,13 @@ export function drags({ axis, may, move, end }: Drag): Attachment<HTMLElement> {
       start = event[main];
       wants(event, lose);
     };
+    const step = (event: PointerEvent) => {
+      dragged ||= Math.abs(event[main] - first[main]) > SLIP;
+      // The one before stays in any case, so that there is a speed when steps are missing.
+      steps = steps.filter(({ time }, index) => index === steps.length - 1 || event.timeStamp - time < MOMENT);
+      steps.push({ at: event[main], time: event.timeStamp });
+      move(event[main] - start);
+    };
     const go = (event: PointerEvent) => {
       if (event.pointerId !== finger) return;
       // A mouse that let go somewhere else.
@@ -88,7 +95,8 @@ export function drags({ axis, may, move, end }: Drag): Attachment<HTMLElement> {
       if (!moving) {
         const way = event[main] - start;
         const aside = Math.abs(event[cross] - first[cross]);
-        if (Math.hypot(way, aside) < SLOP) return;
+        const mouse = event.pointerType === "mouse";
+        if (mouse ? Math.hypot(way, aside) <= SLIP : Math.hypot(way, aside) < SLOP) return;
         if (aside >= Math.abs(way) || (may && !may(way, first))) {
           finger = undefined;
           return;
@@ -100,12 +108,12 @@ export function drags({ axis, may, move, end }: Drag): Attachment<HTMLElement> {
         // It keeps the finger also outside of itself, and when the row below the finger goes away.
         el.setPointerCapture?.(event.pointerId);
       }
-      dragged ||= Math.abs(event[main] - first[main]) > SLIP;
-      steps = [...steps.filter(({ time }) => event.timeStamp - time < MOMENT), { at: event[main], time: event.timeStamp }];
-      move(event[main] - start);
+      step(event);
     };
     const up = (event: PointerEvent) => {
       if (event.pointerId !== finger) return;
+      // A busy phone keeps the last steps to itself. Where the finger let go says how far it really came.
+      if (moving && event[main] !== steps.at(-1)?.at) step(event);
       const [old, last] = [steps[0], steps.at(-1)];
       // A finger that rested at the end does not flick, however fast it was before.
       const rested = !old || !last || last.time <= old.time || event.timeStamp - last.time > MOMENT;

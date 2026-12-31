@@ -87,6 +87,18 @@ it("knows a flick from a finger that rested", () => {
   expect(end.mock.lastCall).toEqual([0, 0, true]);
 });
 
+it("goes all the way when a busy phone leaves out the last steps", () => {
+  const el = add("<div></div>");
+  const { move, end } = dragged(el, "x");
+  send(el, "pointerdown", 0, 0);
+  for (const x of [25, 36, 57]) send(el, "pointermove", x, 0);
+  send(el, "pointerup", 277, 0, {}, 500);
+  expect(move.mock.lastCall).toEqual([261]);
+  const [way, speed, lost] = end.mock.lastCall!;
+  expect([way, lost]).toEqual([261, false]);
+  expect(speed).toBeCloseTo(0.44);
+});
+
 it("takes the main button of the mouse, and notices when it let go outside", () => {
   const el = add("<div></div>");
   const { move, end } = dragged(el, "x");
@@ -179,6 +191,12 @@ it("still is a click when the finger only slipped", () => {
     button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
   }
   expect(click).toHaveBeenCalledTimes(2);
+  // Once a mouse is held, the browser sends its click somewhere else.
+  const hold = (el.setPointerCapture = vi.fn());
+  pull(button, 0, 10, { pointerType: "mouse", buttons: 1 });
+  expect(hold).not.toHaveBeenCalled();
+  pull(button, 0, 20, { pointerType: "mouse", buttons: 1 });
+  expect(hold).toHaveBeenCalled();
 });
 
 it("gives way less and less", () => {

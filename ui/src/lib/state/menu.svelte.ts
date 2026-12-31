@@ -109,9 +109,9 @@ export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachme
       if (Math.abs(event.clientX - x) + Math.abs(event.clientY - y) > DRIFT) clearTimeout(timer);
     };
     const up = () => clearTimeout(timer);
-    // The click that ends a long press must not open the thing underneath.
+    // The click that ends a long press must not open the thing underneath. One without a pointer comes from a keyboard.
     const click = (event: MouseEvent) => {
-      if (!held) return;
+      if (!held || event.detail === 0) return;
       held = false;
       event.preventDefault();
       event.stopPropagation();

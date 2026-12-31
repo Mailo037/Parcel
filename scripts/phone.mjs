@@ -168,6 +168,7 @@ async function calm() {
 
 const back = () => shell("input keyevent KEYCODE_BACK");
 const inFront = () => /ResumedActivity.*app\.parcel\.mail/.test(shell("dumpsys activity activities"));
+const focused = () => /mCurrentFocus.*app\.parcel\.mail/.test(shell("dumpsys window"));
 const start = (extra = "") => shell(`am start -W -n ${APP}/.MainActivity ${extra}`);
 const state = () =>
   page(`(() => {
@@ -466,8 +467,14 @@ async function realMail() {
     ["back", back, "The kiln is free on Friday"],
   ];
   for (const [way, leave, subject] of ways) {
+    await until(focused);
     leave();
-    await until(() => !inFront());
+    // A key can get lost while a busy Android still brings the window to the front.
+    if (!(await until(() => !inFront(), 8))) {
+      console.log(`     ${way} was pressed a second time`);
+      leave();
+      await until(() => !inFront());
+    }
     arrive("Kiln Works <hello@kiln.example>", subject);
     check(`new mail makes a notification after ${way}`, Boolean(await until(() => notified(subject), 40)));
     start();
