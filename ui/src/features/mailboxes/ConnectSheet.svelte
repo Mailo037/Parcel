@@ -4,6 +4,7 @@
   import { t, type Key } from "$lib/i18n";
   import { screen } from "$lib/state/screen.svelte";
   import Button from "$lib/ui/Button.svelte";
+  import { arrives, leaves } from "$lib/ui/elastic";
   import Field from "$lib/ui/Field.svelte";
   import { grow } from "$lib/ui/grow";
   import IconButton from "$lib/ui/IconButton.svelte";
@@ -11,7 +12,7 @@
   import { fadeEdges } from "$lib/ui/scroll";
   import Sheet from "$lib/ui/Sheet.svelte";
   import { inGroups, isThisComputer, OTHER } from "./connect";
-  import { connect } from "./connect.svelte";
+  import { connect, type Step } from "./connect.svelte";
   import MailboxCard from "./MailboxCard.svelte";
   import ProviderMark from "./ProviderMark.svelte";
   import SignInForm from "./SignInForm.svelte";
@@ -36,6 +37,15 @@
   const back = $derived((step === "sign_in" || step === "stuck") && !connect.again);
   /** Bridge on the same computer is the usual case. For every other server the careful answer comes first. */
   const usual = $derived(kind === "bridge" && isThisComputer(connect.servers.imap.host));
+  /** The steps lie side by side in this order. A new one comes from where it lies. */
+  const ORDER: Step[] = ["start", "stuck", "sign_in", "waiting", "certificate", "done"];
+  let last: Step = "start";
+  let x = 0;
+  function way() {
+    if (step !== last) x = ORDER.indexOf(step) < ORDER.indexOf(last) ? -1 : 1;
+    last = step;
+    return { x };
+  }
   let form: HTMLFormElement;
 
   // Every new step takes the keyboard along, and after an error the first wrong field gets it.
@@ -47,7 +57,8 @@
     const wrong = untrack(() => Object.keys(connect.wrong).length > 0);
     if (!connect.open) return;
     void tick().then(() => {
-      const target = form.querySelector<HTMLElement>(wrong ? "[aria-invalid=true]" : "[data-autofocus]");
+      // The step before this one may still be on its way out.
+      const target = form.querySelector<HTMLElement>(`${wrong ? "[aria-invalid=true]" : "[data-autofocus]"}:not([inert] *)`);
       if (target) target.focus({ preventScroll: !wrong });
       else if (!wrong && !form.contains(document.activeElement)) form.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
     });
@@ -70,7 +81,7 @@
     <div class="scroll grow" {@attach fadeEdges} {@attach grow}>
       <div>
         {#key `${step} ${kind}`}
-          <div class="step">
+          <div class="step" in:arrives={{ way, far: 48 }} out:leaves={{ way }}>
             {#if step === "start"}
               <p>{t("mailboxes.pick")}</p>
               <div class="provs">

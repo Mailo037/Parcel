@@ -2,31 +2,25 @@
 // starring, archiving and new mail. Usage: npm run e2e -- [folder for pictures]
 // Needs Linux with dovecot-imapd, the built interface and server (npm run build, cargo build -p parcel-server), and
 // Playwright: npm install --global playwright && npx playwright install chromium
-const { execFileSync, execSync, spawn } = require("node:child_process");
-const crypto = require("node:crypto");
+const { execSync, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const { createRequire } = require("node:module");
-const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
 
 const global = createRequire(`${execSync("npm root --global").toString().trim()}/`);
 const { chromium, devices } = global("playwright");
+const { PASSWORD, freePort, mailServer, plain } = require("./mail-server.cjs");
 
 const root = path.join(__dirname, "..");
 const samples = path.join(root, "crates/parcel-core/tests/mails");
 const pictures = process.argv[2] ?? path.join(root, "shots", "e2e");
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "parcel-e2e-"));
-const PASSWORD = "s3cret";
 const end = [];
 
-const freePort = () =>
-  new Promise((resolve) => {
-    const server = net.createServer().listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      server.close(() => resolve(port));
-    });
-  });
+/** The open mail. The one before it is still there for a moment, on its way out. */
+const MAIL = ".letter:not([inert])";
+
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(what, test, seconds = 20) {
   for (const limit = Date.now() + seconds * 1000; Date.now() < limit; await pause(100)) if (await test()) return;
@@ -37,123 +31,6 @@ function equal(found, wanted, what) {
     throw new Error(`${what}: found ${JSON.stringify(found)}, wanted ${JSON.stringify(wanted)}`);
   }
   console.log(`ok  ${what}`);
-}
-
-/** A mail server with a certificate that nobody vouches for, like the one at home of many people. */
-async function mailServer() {
-  const port = await freePort();
-  const id = (...args) => execFileSync("id", args).toString().trim();
-  const [user, group] = [id("-un"), id("-gn")];
-  // Dovecot does not sign in root and does not keep mail for it.
-  const somebody = user === "root" ? "nobody" : user;
-  fs.chmodSync(work, 0o755);
-  for (const name of ["mail", "home"]) {
-    fs.mkdirSync(path.join(work, name));
-    fs.chmodSync(path.join(work, name), 0o777);
-  }
-  const quiet = { stdio: "ignore" };
-  const certificate = ["-subj", "/CN=mail.x.example", "-days", "2", "-keyout", `${work}/key.pem`, "-out", `${work}/cert.pem`];
-  execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", ...certificate], quiet);
-  const config = path.join(work, "dovecot.conf");
-  fs.writeFileSync(
-    config,
-    `base_dir = ${work}/run
-state_dir = ${work}/state
-log_path = ${work}/dovecot.log
-protocols = imap
-listen = 127.0.0.1
-ssl = required
-ssl_cert = <${work}/cert.pem
-ssl_key = <${work}/key.pem
-default_internal_user = ${user}
-default_internal_group = ${group}
-default_login_user = ${somebody}
-first_valid_uid = 1
-first_valid_gid = 1
-mail_location = maildir:${work}/mail/%u
-mail_max_userip_connections = 100
-mailbox_idle_check_interval = 1 s
-passdb {
-  driver = static
-  args = password=${PASSWORD}
-}
-userdb {
-  driver = static
-  args = uid=${id("-u", somebody)} gid=${id("-g", somebody)} home=${work}/home/%u
-}
-namespace inbox {
-  inbox = yes
-  separator = /
-  mailbox Drafts {
-    auto = subscribe
-    special_use = \\Drafts
-  }
-  mailbox Sent {
-    auto = subscribe
-    special_use = \\Sent
-  }
-  mailbox Archive {
-    auto = subscribe
-    special_use = \\Archive
-  }
-  mailbox Trash {
-    auto = subscribe
-    special_use = \\Trash
-  }
-  mailbox Junk {
-    auto = subscribe
-    special_use = \\Junk
-  }
-}
-service imap-login {
-  chroot =
-  inet_listener imap {
-    port = 0
-  }
-  inet_listener imaps {
-    port = ${port}
-    ssl = yes
-  }
-}
-service anvil {
-  chroot =
-}
-service stats {
-  chroot =
-  unix_listener stats-writer {
-    mode = 0666
-  }
-}
-`,
-  );
-  execFileSync("/usr/sbin/dovecot", ["-c", config], { stdio: ["ignore", "ignore", "inherit"] });
-  end.push(() => execFileSync("/usr/sbin/dovecot", ["-c", config, "stop"], quiet));
-
-  let number = 0;
-  /** Puts a mail into a mailbox, as another mail server would. */
-  const deliver = (address, raw, seen = false) => {
-    const box = path.join(work, "mail", address);
-    for (const name of ["", "cur", "new", "tmp"]) {
-      const folder = path.join(box, name);
-      if (fs.existsSync(folder)) continue;
-      fs.mkdirSync(folder, { recursive: true });
-      fs.chmodSync(folder, 0o777);
-    }
-    const name = `${Math.floor(Date.now() / 1000)}.${++number}.parcel`;
-    const file = path.join(box, seen ? "cur" : "new", seen ? `${name}:2,S` : name);
-    fs.writeFileSync(path.join(box, "tmp", name), raw);
-    fs.chmodSync(path.join(box, "tmp", name), 0o666);
-    fs.renameSync(path.join(box, "tmp", name), file);
-  };
-  /** The flags of the mails in a folder as the server knows them. The inbox is "". */
-  const files = (address, folder = "") => {
-    const place = path.join(work, "mail", address, folder && `.${folder}`);
-    return ["cur", "new"].flatMap((name) => {
-      const list = path.join(place, name);
-      return fs.existsSync(list) ? fs.readdirSync(list).map((file) => file.split(":2,")[1] ?? "") : [];
-    });
-  };
-  return { port, deliver, files };
 }
 
 async function website() {
@@ -197,22 +74,10 @@ async function website() {
   return { start, stop };
 }
 
-const plain = (from, subject, text, minutesAgo) =>
-  [
-    `From: ${from}`,
-    "To: ana@x.example",
-    `Subject: ${subject}`,
-    `Date: ${new Date(Date.now() - minutesAgo * 60_000).toUTCString()}`,
-    `Message-ID: <${crypto.randomUUID()}@x.example>`,
-    "Content-Type: text/plain; charset=utf-8",
-    "",
-    text,
-    "",
-  ].join("\r\n");
-
 async function run() {
   fs.mkdirSync(pictures, { recursive: true });
-  const mail = await mailServer();
+  const mail = await mailServer(work);
+  end.push(mail.stop);
   for (const file of fs.readdirSync(samples).filter((name) => name.endsWith(".eml"))) {
     mail.deliver("ana@x.example", fs.readFileSync(path.join(samples, file)), true);
   }
@@ -252,15 +117,23 @@ async function run() {
     await page.keyboard.type(text);
     if ((await field.inputValue()) !== text) throw new Error(`typed ${text}, but the field has ${await field.inputValue()}`);
   };
+  /** The robot is quicker than any person. It waits here until everything that moves has arrived. */
+  const settle = () =>
+    page.evaluate(() => {
+      const ends = document.getAnimations().filter((one) => Number.isFinite(one.effect?.getComputedTiming().endTime));
+      return Promise.allSettled(ends.map((one) => one.finished)).then(() => {});
+    });
   // Two mailboxes on a server that Parcel cannot find by itself.
   const connect = async (address, first) => {
     if (first) await page.locator(".stage, main").getByRole("button", { name: "Add mailbox" }).first().click();
     else await page.locator(".navs").getByRole("button", { name: "Add mailbox" }).click();
     const sheet = page.locator(".conn[data-open=true]");
     await sheet.getByRole("button", { name: "Other mailbox" }).click();
+    await settle();
     await write(sheet.getByLabel("Address", { exact: true }), address);
     await write(sheet.getByLabel("Password", { exact: true }), PASSWORD);
     await sheet.getByRole("button", { name: "Server settings" }).click();
+    await settle();
     for (const [index, port] of [mail.port, 465].entries()) {
       await write(sheet.getByLabel("Server", { exact: true }).nth(index), "127.0.0.1");
       await write(sheet.getByLabel("Port", { exact: true }).nth(index), String(port));
@@ -310,8 +183,8 @@ async function run() {
 
   // HTML mail stays in its box and asks nobody.
   await row("Neue Bücher").click();
-  await page.frameLocator(".mailframe").locator("h1, h2").first().waitFor();
-  await page.getByText("Pictures from the web are not loaded").waitFor();
+  await page.locator(MAIL).frameLocator(".mailframe").locator("h1, h2").first().waitFor();
+  await page.locator(MAIL).getByText("Pictures from the web are not loaded").waitFor();
   await picture("5-newsletter");
   equal(outside, [], "nothing was loaded from other servers");
 
@@ -320,6 +193,25 @@ async function run() {
   await row("The kiln is hot").waitFor({ timeout: 15_000 });
   console.log("ok  new mail shows up by itself");
   await picture("6-new-mail");
+
+  // A code is ready to be copied as soon as it is there: on a card, in the list and in its mail.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const pasted = () => page.evaluate(() => navigator.clipboard.readText());
+  const words = "Your code to sign in is 482913. It works for 10 minutes.";
+  mail.deliver("ana@x.example", plain("Slipway Tickets <no-reply@slipway.example>", "Your sign-in code", words, 0));
+  const card = page.locator(".codecard[data-open=true]");
+  await card.getByRole("button", { name: "Copy 4 8 2 9 1 3" }).waitFor({ timeout: 15_000 });
+  await pause(400);
+  await picture("7-code");
+  await card.getByRole("button", { name: "Copy 4 8 2 9 1 3" }).click();
+  await until("the copied code", async () => (await pasted()) === "482913");
+  await card.waitFor({ state: "hidden" });
+  await page.evaluate(() => navigator.clipboard.writeText(""));
+  await row("Your sign-in code").locator(".codechip").click();
+  await until("the code from the list", async () => (await pasted()) === "482913");
+  equal(await row("Your sign-in code").getAttribute("data-un"), "true", "copying a code does not open its mail");
+  await row("Your sign-in code").locator(".hit").click();
+  await page.locator(".codeblock").waitFor();
 
   // Another start of the server keeps the login, the mailboxes and the mail.
   const open = fs.statSync(`${work}/data/parcel.db`).size;
@@ -336,13 +228,14 @@ async function run() {
   }
   console.log("ok  no password lies in the data folder");
   const log = fs.readFileSync(`${work}/server.log`, "utf8");
-  for (const secret of [PASSWORD, "correct horse battery", "Liebe Leserin", "second key", "Boathouse"]) {
+  for (const secret of [PASSWORD, "correct horse battery", "Liebe Leserin", "second key", "Boathouse", "482913"]) {
     if (log.includes(secret)) throw new Error(`the log holds "${secret}"`);
   }
   console.log("ok  no password and no mail lies in the log, not even with every detail");
 
   // Folding the sidebar and switching the view: icons and mails stay visible in every single picture on the way.
   for (const name of ["Hide sidebar", "Show sidebar", "Compact view", "Spacious view"]) {
+    await settle();
     const seen = await page.getByRole("button", { name, exact: true }).evaluate(async (button) => {
       const strength = (el) => (el ? getComputedStyle(el).opacity * strength(el.parentElement) : 1);
       const parts = [...document.querySelectorAll(".side .nic, .row .st, .row .l1, .read .tools, .read .text")];
@@ -366,7 +259,7 @@ async function run() {
   const settings = page.getByRole("dialog", { name: "Settings" });
   const sizes = new Set();
   const measure = async () => {
-    await pause(300);
+    await settle();
     const { width, height } = await settings.boundingBox();
     sizes.add(`${width} x ${height}`);
   };
@@ -402,11 +295,11 @@ async function run() {
   await small.getByRole("button", { name: "Log in" }).click();
   await small.locator(".prow").first().waitFor();
   equal(await small.locator(".app").evaluate((app) => ((app.scrollTop = 99), app.scrollTop)), 0, "nothing moves the whole screen away");
-  await picture("7-phone", small);
+  await picture("8-phone", small);
   await small.locator(".prow").filter({ hasText: "Neue Bücher" }).click();
   await small.frameLocator(".mailframe").locator("h1, h2").first().waitFor();
   await pause(400);
-  await picture("8-phone-mail", small);
+  await picture("9-phone-mail", small);
   await small.goBack();
   await small.locator('.pread[data-open="false"]').waitFor({ state: "attached" });
   equal(await small.locator(".prow").first().isVisible(), true, "the back button of the phone leads from the mail to the list");

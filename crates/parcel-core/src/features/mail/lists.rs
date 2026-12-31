@@ -5,7 +5,7 @@ use rusqlite::types::Value;
 use rusqlite::{OptionalExtension, Result, Row, Transaction, params_from_iter};
 
 const COLUMNS: &str = "m.id, m.account, m.role, m.from_name, m.from_address, m.recipients, m.outgoing, m.subject, m.snippet, \
-                       m.date, m.unread, m.starred, m.answered, m.has_files";
+                       m.date, m.unread, m.starred, m.answered, m.has_files, m.code";
 
 fn read_row(row: &Row<'_>) -> Result<MailRow> {
     let role: String = row.get(2)?;
@@ -24,6 +24,7 @@ fn read_row(row: &Row<'_>) -> Result<MailRow> {
         starred: row.get(11)?,
         answered: row.get(12)?,
         has_files: row.get(13)?,
+        code: row.get(14)?,
     })
 }
 
@@ -102,7 +103,7 @@ pub fn page(tx: &Transaction<'_>, params: &ListMail, cursor: Option<Cursor>) -> 
             break;
         }
         let mail = read_row(row)?;
-        if !row.get::<_, bool>(14)? && row.get::<_, Option<u32>>(15)?.is_some() {
+        if !row.get::<_, bool>(15)? && row.get::<_, Option<u32>>(16)?.is_some() {
             bare.push((mail.account.clone(), mail.id));
         }
         page.mails.push(mail);
@@ -163,6 +164,23 @@ mod tests {
         )
         .unwrap();
         conn
+    }
+
+    #[test]
+    fn mail_from_before_codes_stays() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(schema::STEPS[0]).unwrap();
+        conn.execute_batch(
+            "INSERT INTO mails (account, role, unread, starred, answered, server, key, refs, date, outgoing, from_name, from_address,
+                                recipients, subject, snippet, has_files, peeked, size)
+             VALUES ('a', 'inbox', 1, 0, 0, 0, 'key', '', 1, 0, 'Bea', 'bea@y.example', '[]', 'Hello', 'Words', 0, 1, 5000);",
+        )
+        .unwrap();
+        for step in &schema::STEPS[1..] {
+            conn.execute_batch(step).unwrap();
+        }
+        let row = mail(&conn.transaction().unwrap(), 1).unwrap().unwrap();
+        assert_eq!((row.subject.as_str(), row.code), ("Hello", None));
     }
 
     #[test]

@@ -158,4 +158,6 @@ UPDATE mail_rest SET state = 0 WHERE state = 2;
 DROP INDEX mail_queue_order;
 CREATE INDEX mail_queue_order ON mail_queue (account, due, seq);
 ",
+    // What has to be typed in somewhere else, see `content::code`. NULL when there is none, and for own mail.
+    "ALTER TABLE mails ADD COLUMN code TEXT;",
 ];

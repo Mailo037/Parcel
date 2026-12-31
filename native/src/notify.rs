@@ -76,7 +76,14 @@ fn words(mails: &[MailRow]) -> Option<(String, String)> {
             senders.push(name);
         }
     }
-    let subject = |mail: &MailRow| one_line(if mail.subject.trim().is_empty() { &mail.snippet } else { &mail.subject });
+    let subject = |mail: &MailRow| {
+        let text = one_line(if mail.subject.trim().is_empty() { &mail.snippet } else { &mail.subject });
+        // A code is what the person waits for. A click then brings up Parcel, which offers to copy it.
+        match &mail.code {
+            Some(code) => format!("{} · {text}", one_line(code)),
+            None => text,
+        }
+    };
     let mut lines: Vec<String> = mails.iter().take(NAMED).map(subject).filter(|line| !line.is_empty()).collect();
     if mails.len() > NAMED {
         lines.push(format!("+{}", mails.len() - NAMED));
@@ -158,6 +165,7 @@ mod tests {
             starred: false,
             answered: false,
             has_files: false,
+            code: None,
         }
     }
 
@@ -179,6 +187,12 @@ mod tests {
         assert_eq!(words(&two), pair("Ada", "One\nTwo"));
         let five = ["Ada", "Ben", "Ada", "Cleo", "Dan"].map(|name| mail(name, name));
         assert_eq!(words(&five), pair("Ada, Ben, Cleo +1", "Ada\nBen\nAda\n+2"));
+    }
+
+    #[test]
+    fn a_code_comes_first() {
+        let code = MailRow { code: Some("482913".into()), ..mail("Ada", "Your code") };
+        assert_eq!(words(&[code, mail("Ben", "Lunch?")]), pair("Ada, Ben", "482913 · Your code\nLunch?"));
     }
 
     #[test]

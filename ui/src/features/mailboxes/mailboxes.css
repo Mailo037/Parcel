@@ -34,30 +34,47 @@
   /* The edge of a field or a focus ring needs room to the side. */
   margin-inline: calc(var(--s6) * -1);
   transition:
-    height var(--slow) var(--ease),
+    height var(--spring),
     --ft var(--fast),
     --fb var(--fast);
 }
 .conn .grow > div {
-  display: flow-root;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   padding-inline: var(--s6);
 }
 .conn .acts {
   flex: none;
   margin-top: var(--s4);
 }
+/* A phone on its side has hardly any room above the keyboard. */
+@media (max-height: 420px) {
+  .conn {
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+  .conn .grow {
+    flex: none;
+  }
+  .conn > .grip {
+    position: sticky;
+    top: calc(var(--s6) * -1);
+    flex: none;
+    width: 100%;
+    height: 20px;
+    margin-top: calc(var(--s6) * -1);
+    margin-inline-end: -100%;
+    background: inherit;
+    pointer-events: auto;
+  }
+}
 .step {
+  grid-area: 1 / 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
   padding-block: var(--s2);
-  animation: arrive var(--slow) var(--ease);
-}
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateX(calc(12px * var(--dir)));
-  }
 }
 .step p {
   color: var(--ink2);
@@ -170,7 +187,7 @@ div.says .btn {
   background: var(--raise);
 }
 .more .ic {
-  transition: transform var(--slow) var(--ease);
+  transition: transform var(--bounce);
 }
 .more[aria-expanded="true"] .ic {
   transform: rotate(180deg);
@@ -226,7 +243,7 @@ div.says .btn {
 }
 .stamps .stamp {
   width: 40px;
-  transition: transform var(--fast) var(--ease);
+  transition: transform var(--bounce);
 }
 .stamps button[data-on="true"] .stamp {
   transform: scale(1.12);
@@ -318,7 +335,9 @@ div.says .btn {
 }
 .sheetbox .welcome {
   height: 100%;
-  padding-bottom: 96px;
+  justify-content: safe center;
+  overflow-y: auto;
+  padding-bottom: calc(82px + var(--dock));
 }
 /* One line above the list. */
 .mbnote {

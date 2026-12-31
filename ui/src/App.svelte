@@ -13,6 +13,7 @@
   import { followHistory } from "./shell/back.svelte";
   import Desktop from "./shell/Desktop.svelte";
   import Overlays from "./shell/Overlays.svelte";
+  import { follow } from "./shell/device.svelte";
   import Phone from "./shell/Phone.svelte";
 
   let { Gate }: { Gate: GatePage | null } = $props();
@@ -28,6 +29,8 @@
     for (const feature of features) void feature.start?.();
   }
 
+  const phone = host().phone;
+  if (phone) follow(phone);
   if (host().platform === "web") followHistory();
 
   $effect(() => {

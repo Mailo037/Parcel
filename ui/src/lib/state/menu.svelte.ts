@@ -1,14 +1,20 @@
 import type { Attachment } from "svelte/attachments";
+import { takes, wants } from "$lib/ui/drag";
 import type { IconName } from "$lib/ui/icons";
 
 export interface MenuItem {
   text: string;
   icon: IconName;
   danger?: boolean;
+  /** One of several, and this is the one right now. Items that say so become a choice. */
+  chosen?: boolean;
   act: () => void;
 }
 /** Items in groups. A line separates the groups. Dangerous things come last, in a group of their own. */
 export type MenuGroups = MenuItem[][];
+
+/** What a menu is about, when that is not clear from what lies under the finger. The first part is always shown whole. */
+export type MenuHead = readonly [string, string?];
 
 const HOLD = 480;
 const DRIFT = 10;
@@ -17,16 +23,18 @@ const DRIFT = 10;
 class Menu {
   open = $state(false);
   groups = $state.raw<MenuGroups>([]);
+  head = $state.raw<MenuHead | undefined>();
   x = $state(0);
   y = $state(0);
   /** `x` is where the menu ends, not where it begins. */
   ends = $state(false);
 
-  show(groups: MenuGroups, x: number, y: number, ends = false): void {
+  show(groups: MenuGroups, x: number, y: number, { head, ends = false }: { head?: MenuHead; ends?: boolean } = {}): void {
     this.groups = groups.filter((group) => group.length > 0);
     if (this.groups.length === 0) return;
     this.x = x;
     this.y = y;
+    this.head = head;
     this.ends = ends;
     this.open = true;
   }
@@ -35,7 +43,7 @@ class Menu {
   under(button: HTMLElement, groups: MenuGroups): void {
     const box = button.getBoundingClientRect();
     const rtl = getComputedStyle(button).direction === "rtl";
-    this.show(groups, rtl ? box.left : box.right, box.bottom + 6, !rtl);
+    this.show(groups, rtl ? box.left : box.right, box.bottom + 6, { ends: !rtl });
   }
 
   close(): void {
@@ -48,47 +56,65 @@ export const menu = new Menu();
 /** The press that an element inside of another one took already. */
 let taken: Event | undefined;
 
-/** A finger marks text with a long press, and only the browser's own menu can copy marked text or the address of a link. */
-function isText(event: MouseEvent): boolean {
+/** A finger marks text with a long press, and only the browser's own menu can copy marked text. */
+function isText(event: MouseEvent, el: HTMLElement): boolean {
   const target = event.target as Element;
-  if (!target.closest("[data-selectable]")) return false;
-  return (event as PointerEvent).pointerType === "touch" || target.closest("a[href]") !== null || Boolean(getSelection()?.toString());
+  const touch = (event as PointerEvent).pointerType === "touch";
+  const text = target.closest("[data-selectable]");
+  const inFrame = el.ownerDocument !== document;
+  if (!text && !inFrame) return false;
+  const selection = el.ownerDocument.getSelection();
+  const marked = !touch && Boolean(selection?.toString()) && selection!.getRangeAt(0).intersectsNode(el);
+  // A link in the text has a menu of its own, also for a finger.
+  if (inFrame || text!.contains(el)) return marked;
+  return touch || marked || target.closest("a[href]") !== null;
 }
 
 /** Gives an element its menu on right click and on long press. Of two elements inside each other the inner one opens its menu. */
-export function holds(groups: () => MenuGroups): Attachment<HTMLElement> {
+export function holds(groups: () => MenuGroups, head?: () => MenuHead): Attachment<HTMLElement> {
   return (el) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let held = false;
     let x = 0;
     let y = 0;
+    /** Inside of the frame of a mail, places count from its corner. */
+    const show = (x: number, y: number) => {
+      const frame = el.ownerDocument.defaultView?.frameElement?.getBoundingClientRect();
+      menu.show(groups(), x + (frame?.left ?? 0), y + (frame?.top ?? 0), { head: head?.() });
+    };
     const open = (event: MouseEvent) => {
-      if (isText(event)) return;
+      if (isText(event, el)) return;
       event.preventDefault();
       event.stopPropagation();
       clearTimeout(timer);
-      if (!held) menu.show(groups(), event.clientX, event.clientY);
+      if (held) return;
+      takes(lose);
+      show(event.clientX, event.clientY);
     };
+    /** Something else has taken the finger. */
+    const lose = () => clearTimeout(timer);
     const down = (event: PointerEvent) => {
       held = false;
-      if (event.pointerType === "mouse" || taken === event || isText(event)) return;
+      if (event.pointerType === "mouse" || event.isPrimary === false || taken === event || isText(event, el)) return;
       taken = event;
+      wants(event, lose);
       x = event.clientX;
       y = event.clientY;
       clearTimeout(timer);
       timer = setTimeout(() => {
         held = true;
+        takes(lose);
         navigator.vibrate?.(12);
-        menu.show(groups(), x, y);
+        show(x, y);
       }, HOLD);
     };
     const move = (event: PointerEvent) => {
       if (Math.abs(event.clientX - x) + Math.abs(event.clientY - y) > DRIFT) clearTimeout(timer);
     };
     const up = () => clearTimeout(timer);
-    // The click that ends a long press must not open the thing underneath.
+    // The click that ends a long press must not open the thing underneath. One without a pointer comes from a keyboard.
     const click = (event: MouseEvent) => {
-      if (!held) return;
+      if (!held || event.detail === 0) return;
       held = false;
       event.preventDefault();
       event.stopPropagation();

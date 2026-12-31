@@ -3135,6 +3135,7 @@ dependencies = [
  "keyring-core",
  "notify-rust",
  "parcel-core",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",

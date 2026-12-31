@@ -5,11 +5,15 @@ import { t } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { notices } from "$lib/state/notices.svelte";
 import type { MenuItem } from "$lib/state/menu.svelte";
+import { prefs } from "$lib/state/prefs.svelte";
+import { screen } from "$lib/state/screen.svelte";
 import { emptyView, markMail, readAll } from "./api";
 import { box } from "./box.svelte";
 import InboxLoader from "./InboxLoader.svelte";
 import { archiveOrReturn } from "./menu";
 import { tellRefusals } from "./refused";
+import SwipePage from "./SwipePage.svelte";
+import { swipeChoice } from "./swipes";
 import UnreadFilter from "./UnreadFilter.svelte";
 
 const allRead = (view: View, account: string | null): MenuItem => ({
@@ -23,6 +27,12 @@ const allRead = (view: View, account: string | null): MenuItem => ({
       })
       .catch((error: unknown) => notices.fail(error));
   },
+});
+
+const look = (account: string | null): MenuItem => ({
+  text: t("list.refresh"),
+  icon: "refresh",
+  act: () => void box.refresh(account),
 });
 
 const clearOut = (view: "bin" | "spam", account: string | null): MenuItem => ({
@@ -70,8 +80,24 @@ export const inbox: Feature = {
   },
   Layers: InboxLoader,
   PhoneHead: UnreadFilter,
+  settings: [
+    {
+      id: "swipes",
+      name: "swipe.title",
+      icon: "archive",
+      order: 40,
+      value: () => [prefs.swipeRight, prefs.swipeLeft].map((choice) => swipeChoice(choice).text).join(", "),
+      hidden: () => !screen.phone,
+      Body: SwipePage,
+    },
+  ],
   folders: [
-    entry("inbox", 10, { icon: "inbox", tab: true, count: (account) => mailboxes.unread("inbox", account) }),
+    entry("inbox", 10, {
+      icon: "inbox",
+      tab: true,
+      count: (account) => mailboxes.unread("inbox", account),
+      menu: (account) => [[look(account), allRead("inbox", account)]],
+    }),
     entry("starred", 20, { icon: "star", tab: true }),
     entry("drafts", 50, { icon: "draft", count: (account) => mailboxes.total("drafts", account), menu: undefined }),
     entry("sent", 60, { icon: "send", menu: undefined }),
@@ -86,7 +112,7 @@ export const inbox: Feature = {
   keys: {
     j: () => box.step(1),
     k: () => box.step(-1),
-    e: () => aimed((mail) => archiveOrReturn(mail)),
+    e: () => aimed((mail) => void archiveOrReturn(mail)),
     s: () => aimed((mail) => void box.mark([mail], { starred: !mail.starred })),
     u: () => aimed((mail) => void box.mark([mail], { unread: !mail.unread })),
     Delete: () => aimed((mail) => box.remove(mail)),

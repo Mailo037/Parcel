@@ -1,5 +1,6 @@
 import type { Bridge } from "../bridge";
 import { CallError } from "../bridge";
+import { demoPhone } from "./phone";
 import type { Event } from "../types.gen";
 
 export type DemoCall = (params: never) => unknown;
@@ -45,5 +46,6 @@ export async function demoBridge(): Promise<Bridge> {
     },
     saveFile: () => wait(200),
     window: platform === "windows" ? { minimize() {}, toggleMaximize() {}, close() {} } : undefined,
+    phone: platform === "android" ? demoPhone() : undefined,
   };
 }

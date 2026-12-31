@@ -1,6 +1,8 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
   import { layers } from "$lib/state/layers.svelte";
+  import { screen } from "$lib/state/screen.svelte";
+  import Grip from "./Grip.svelte";
 
   interface Props {
     open: boolean;
@@ -8,10 +10,12 @@
     /** Extra class for the size of this sheet. */
     look?: string;
     role?: "dialog" | "alertdialog";
+    /** Other sheets open from this one, so it stays below them in any case. */
+    lowest?: boolean;
     onclose: () => void;
     children: Snippet;
   }
-  let { open, label, look = "", role = "dialog", onclose, children }: Props = $props();
+  let { open, label, look = "", role = "dialog", lowest = false, onclose, children }: Props = $props();
   let el: HTMLElement | undefined = $state();
   /** A sheet that opens from another one lies above it. */
   let depth = $state(0);
@@ -19,11 +23,9 @@
   // Escape, the back button of the phone and a click beside the sheet all close it.
   $effect(() => {
     if (!open) return;
-    depth = Math.min(
-      untrack(() => layers.count),
-      2,
-    );
-    return layers.push(() => onclose(), el);
+    const below = untrack(() => layers.count);
+    depth = lowest ? 0 : Math.min(below, 2);
+    return layers.push(() => onclose(), el, lowest);
   });
 
   /** Tab stays inside the sheet, because everything behind it is out of reach. */
@@ -53,5 +55,7 @@
   style:z-index={35 + depth * 2}
   onkeydown={round}
 >
+  <!-- On the phone it comes from below. A question stays in the middle, it wants an answer. -->
+  {#if screen.phone && role === "dialog"}<Grip {onclose} />{/if}
   {@render children()}
 </section>

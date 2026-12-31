@@ -28,7 +28,16 @@ class Notices {
     clearTimeout(this.#timer);
     this.toast = { text, undo };
     this.toastOpen = true;
-    this.#timer = setTimeout(() => (this.toastOpen = false), TOAST_TIME);
+    this.go();
+  }
+
+  /** The message stays as long as somebody has it in the hand. */
+  hold(): void {
+    clearTimeout(this.#timer);
+  }
+  go(): void {
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => this.close(), TOAST_TIME);
   }
 
   /** Says what went wrong, in the person's language. */
@@ -36,8 +45,12 @@ class Notices {
     this.say(errorText(CallError.from(error)));
   }
 
-  undo(): void {
+  close(): void {
     this.toastOpen = false;
+  }
+
+  undo(): void {
+    this.close();
     this.toast.undo?.();
   }
 

@@ -16,6 +16,7 @@ export interface SampleMail {
   text: string;
   /** As the engine hands it out: cleaned, pictures from the web only in `data-remote-src`, earlier mails in `parcel-quote`. */
   html?: string;
+  code?: string;
   files: { name: string; size: number }[];
 }
 
@@ -42,6 +43,21 @@ export const SAMPLES: SampleMail[] = [
         size: 640000,
       },
     ],
+  },
+  {
+    account: "private",
+    folder: "inbox",
+    name: "Slipway Tickets",
+    address: "no-reply@slipway-tickets.example",
+    outgoing: false,
+    subject: "Your sign-in code",
+    days: 0,
+    time: "09:24",
+    unread: true,
+    starred: false,
+    text: "Hi Mara,\n\nyour code to sign in is 482913. It works for 10 minutes.\n\nIf you did not try to sign in, you can ignore this mail.\n\nSlipway Tickets",
+    code: "482913",
+    files: [],
   },
   {
     account: "club",
@@ -394,3 +410,20 @@ export const SAMPLES: SampleMail[] = [
     files: [],
   },
 ];
+
+/** Comes in a moment after the start when the address of the demo has `?code`. */
+export const LATE: SampleMail = {
+  account: "studio",
+  folder: "inbox",
+  name: "Millrace Bank",
+  address: "security@millrace-bank.example",
+  outgoing: false,
+  subject: "Confirm your new device",
+  days: 0,
+  time: "23:59",
+  unread: true,
+  starred: false,
+  text: "Hello Mara,\n\nuse this code to confirm your new device:\n\n730 164\n\nNobody from Millrace Bank will ever ask you for it.",
+  code: "730164",
+  files: [],
+};

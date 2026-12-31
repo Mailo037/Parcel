@@ -15,12 +15,13 @@ const small = { width: 330, height: 640 };
 
 // Steps find things by class, so that they work in every language.
 const click = (what) => (page) => page.locator(what).first().click();
-const fill = (label, text) => (page) => page.locator(".conn[data-open=true]").getByLabel(label, { exact: true }).fill(text);
+const fill = (label, text) => (page) =>
+  page.locator(".conn[data-open=true] .step:not([inert])").getByLabel(label, { exact: true }).fill(text);
 const wait = (ms) => (page) => page.waitForTimeout(ms);
 const row = (n) => (page) => page.locator(".row, .prow").nth(n).click();
 /** Opens the mail with these words in its subject. */
 const mail = (words) => (page) => page.locator(".row, .prow").filter({ hasText: words }).first().click();
-const inFrame = (what) => (page) => page.frameLocator(".mailframe").locator(what).first().click();
+const inFrame = (what) => (page) => page.frameLocator(".mailframe:not([inert] .mailframe)").locator(what).first().click();
 const bottom = (what) => (page) => page.locator(what).evaluate((box) => (box.scrollTop = box.scrollHeight));
 
 const add = (page) => page.locator(".navs .nav").last().click();
@@ -141,6 +142,14 @@ const shots = [
   ["phone-loading", phone, "en", "light", "spacious", [], "?loading"],
   ["phone-offline", phone, "en", "dark", "spacious", [], "?offline"],
   ["phone-trouble", phone, "en", "light", "spacious", [], "?trouble"],
+
+  ["code", desktop, "en", "light", "spacious", [wait(1800), mail("Your sign-in code")], "?code"],
+  ["code-dark", desktop, "en", "dark", "compact", [wait(1800)], "?code"],
+  ["phone-code", phone, "en", "light", "spacious", [wait(1800)], "?code"],
+  ["phone-code-arabic", small, "ar", "dark", "spacious", [wait(1800)], "?code"],
+  ["phone-code-mail", phone, "en", "light", "spacious", [mail("Your sign-in code")]],
+  ["phone-chosen", phone, "en", "light", "spacious", [click(".facehit"), row(3)]],
+  ["phone-chosen-compact", small, "en", "dark", "compact", [click(".facehit"), row(3)]],
 
   ["mail-pictures-off", desktop, "en", "light", "spacious", [mail("Six films for cold evenings")]],
   ["mail-pictures-on", desktop, "en", "light", "spacious", [mail("Six films for cold evenings"), click(".pictures button"), wait(500)]],

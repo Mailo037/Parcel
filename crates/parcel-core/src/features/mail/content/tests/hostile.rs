@@ -49,6 +49,9 @@ fn check(raw: &[u8]) {
         assert_harmless(html);
     }
     assert!(read.envelope.snippet.chars().count() <= 200);
+    if let Some(code) = &read.envelope.code {
+        assert!((4..=11).contains(&code.len()) && code.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'));
+    }
     for listed in &read.files {
         assert!(!listed.name.is_empty() && !listed.name.contains(['/', '\\', '\0', '\u{202e}']));
         assert_eq!(file(raw, listed.part).map(|file| file.bytes.len() as u64), Some(listed.size));

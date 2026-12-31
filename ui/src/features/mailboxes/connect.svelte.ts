@@ -260,17 +260,21 @@ export class Connect {
   }
 
   async #signIn(account: Account, turn: number): Promise<void> {
+    if (account.provider === OTHER.id) await host().phone?.allowServers([]);
     await signInAgain({ id: account.id, password: cleanPassword(this.password, this.kind) });
     if (turn === this.#turn) await this.#arrived(account.id);
   }
 
   async #add(turn: number): Promise<void> {
     if (!(await this.#rightProvider(turn))) return;
+    const servers = this.ownServers ? toSettings(this.servers, this.userName.trim() || this.address) : undefined;
+    if (servers) await host().phone?.allowServers([servers.imap.host, servers.smtp.host]);
+    if (turn !== this.#turn) return;
     const account = await addAccount({
       provider: this.provider.id,
       address: this.address.trim(),
       password: cleanPassword(this.password, this.kind),
-      servers: this.ownServers ? toSettings(this.servers, this.userName.trim() || this.address) : undefined,
+      servers,
       trust_certificate: this.#trusted,
     });
     if (turn === this.#turn) await this.#arrived(account.id, account);

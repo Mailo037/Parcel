@@ -43,6 +43,17 @@ describe("the menu of an element", () => {
     expect(shown()).toBe("file");
   });
 
+  it("keeps the click that ends a long press, but not a key", () => {
+    const opened = vi.fn();
+    at("mail").addEventListener("click", opened);
+    const click = (detail: number) => at("head").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail }));
+    press("head");
+    click(0);
+    expect(opened).toHaveBeenCalledOnce();
+    click(1);
+    expect(opened).toHaveBeenCalledOnce();
+  });
+
   it("leaves a finger on a text to the browser, which marks words", () => {
     press("text");
     expect(send("text", "contextmenu", "touch").defaultPrevented).toBe(false);
@@ -60,5 +71,25 @@ describe("the menu of an element", () => {
     // Around the text it is still the menu of the mail.
     send("head", "contextmenu", "mouse");
     expect(shown()).toBe("mail");
+  });
+
+  it("gives a link its own menu, as long as it is not marked", () => {
+    stop.push(
+      holds(
+        () => groups("link"),
+        () => ["x.example"],
+      )(at("link")) as () => void,
+    );
+    press("link");
+    expect(shown()).toBe("link");
+    expect(menu.head).toEqual(["x.example"]);
+    menu.close();
+    send("link", "pointerdown", "mouse");
+    send("link", "contextmenu", "mouse");
+    expect(shown()).toBe("link");
+    menu.close();
+    getSelection()!.selectAllChildren(at("text"));
+    expect(send("link", "contextmenu", "mouse").defaultPrevented).toBe(false);
+    expect(shown()).toBeNull();
   });
 });

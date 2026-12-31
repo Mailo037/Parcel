@@ -27,7 +27,7 @@
   });
 </script>
 
-<section class="pg pset" bind:this={el} aria-label={name} data-open={open} inert={!open || covered}>
+<section class="pg pset" bind:this={el} aria-label={name} data-open={open} data-covered={covered} inert={!open || covered}>
   <header class="phd slim">
     <IconButton look="pib" icon="back" label={t("common.back")} onclick={() => settings.back()} />
     <h1>{name}</h1>

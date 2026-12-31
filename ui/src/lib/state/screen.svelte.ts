@@ -13,6 +13,9 @@ class Screen {
   readonly narrow = $derived(!this.phone && this.width < NARROW_WIDTH);
   readonly theme = $derived(prefs.theme === "system" ? (this.#dark ? "dark" : "light") : prefs.theme);
 
+  /** A page with a light top sets this while it covers the phone, so that the clock above it stays readable. */
+  lightTop = $state(false);
+
   constructor() {
     addEventListener("resize", () => (this.width = window.innerWidth));
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => (this.#dark = event.matches));

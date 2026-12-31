@@ -2,7 +2,6 @@
 node_modules
 /ui/dist
 /native/gen/schemas
-/native/gen/android
 /data
 .env
 .env.*

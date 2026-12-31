@@ -12,7 +12,7 @@ import {
 } from "$lib/api";
 import { emit, type Demo } from "$lib/api/demo";
 import { accounts, onLoaded, samples } from "$features/mailboxes/demo";
-import { SAMPLES } from "./samples";
+import { LATE, SAMPLES, type SampleMail } from "./samples";
 
 const VIEWS: View[] = ["inbox", "starred", "drafts", "sent", "archive", "spam", "bin"];
 const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
@@ -21,11 +21,13 @@ function when(days: number, clock: string): number {
   const [hour = 0, minute = 0] = clock.split(":").map(Number);
   const now = new Date();
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour, minute).getTime();
-  // Today's samples must not lie in the future, however early the demo is opened.
-  return days === 0 ? Math.min(date, now.getTime() - (24 - hour) * 60_000) : date;
+  // Today's samples must not lie in the future, however early the demo is opened, and they keep their order.
+  return days === 0 ? Math.min(date, now.getTime() - (24 * 60 - hour * 60 - minute) * 1000) : date;
 }
 
-const mails: Mail[] = SAMPLES.map((sample, index) => {
+const mails: Mail[] = SAMPLES.map(toMail);
+
+function toMail(sample: SampleMail, index: number): Mail {
   const own = samples.find((account) => account.id === sample.account)!;
   const me = { name: own.sender_name, address: own.address };
   const other = { name: sample.name, address: sample.address };
@@ -44,6 +46,7 @@ const mails: Mail[] = SAMPLES.map((sample, index) => {
     starred: sample.starred,
     answered: false,
     has_files: sample.files.length > 0,
+    code: sample.code,
     cc: [],
     bcc: [],
     reply_to: [],
@@ -56,7 +59,15 @@ const mails: Mail[] = SAMPLES.map((sample, index) => {
       kind: IMAGE.test(file.name) ? "image" : "document",
     })),
   };
-});
+}
+
+if (new URLSearchParams(location.search).has("code"))
+  setTimeout(() => {
+    const mail = { ...toMail(LATE, mails.length), id: Math.max(...mails.map(({ id }) => id)) + 1, date: Date.now() };
+    mails.push(mail);
+    changed([mail.id]);
+    emit({ kind: "mail_arrived", account: mail.account, ids: [mail.id] });
+  }, 1500);
 
 /** A mailbox that was just connected gets two mails of its own. */
 onLoaded.push((account) => {
@@ -89,7 +100,7 @@ export const demo: Demo = {
     "mail.list": ({ view, account, unread_only, cursor, limit = 60 }: ListMail): MailPage => {
       const all = inView(view, account)
         .filter((mail) => !unread_only || mail.unread)
-        .sort((a, b) => b.date - a.date);
+        .sort((a, b) => b.date - a.date || b.id - a.id);
       const from = Number(cursor ?? 0);
       const next = from + limit < all.length ? String(from + limit) : undefined;
       return { mails: all.slice(from, from + limit).map(row), next };
@@ -136,6 +147,6 @@ export const demo: Demo = {
       for (const mail of inView(view, account)) mails.splice(mails.indexOf(mail), 1);
       changed([]);
     },
-    "mail.refresh": () => null,
+    "mail.refresh": () => new Promise((done) => setTimeout(() => done(null), 1200)),
   },
 };

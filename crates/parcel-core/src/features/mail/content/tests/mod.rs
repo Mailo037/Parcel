@@ -1,5 +1,6 @@
 //! Reads the sample mails in `crates/parcel-core/tests/mails`, small mails written here, and broken versions of both.
 
+mod codes;
 mod envelopes;
 mod files;
 mod hostile;

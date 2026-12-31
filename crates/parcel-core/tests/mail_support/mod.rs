@@ -137,6 +137,7 @@ pub fn pace() -> Pace {
         steady: Duration::from_secs(2),
         refusal: Duration::from_millis(30),
         own_copy: Duration::from_millis(300),
+        haste: Duration::from_secs(60),
     }
 }
 

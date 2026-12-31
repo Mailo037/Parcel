@@ -79,6 +79,15 @@
 .navs::-webkit-scrollbar {
   width: 0;
 }
+.navset {
+  position: relative;
+  flex: none;
+  display: grid;
+  gap: 2px;
+}
+.navset .spot {
+  background: var(--panel);
+}
 .nav {
   flex: none;
   position: relative;
@@ -97,7 +106,7 @@
   color: var(--ink);
 }
 .nav[data-on="true"] {
-  background: var(--panel);
+  background: none;
   color: var(--ink);
   font-weight: 600;
 }
@@ -205,15 +214,45 @@
   color: var(--ink);
 }
 .plist {
+  z-index: 1;
   transition:
     opacity 180ms var(--ease),
+    transform var(--glide),
     visibility 0s;
 }
+/* The head and the sheet of two pages look the same, so only what stands on them moves. */
+.plist > .phd > *,
+.plist > .sheetbox > .scroll {
+  transition:
+    --ft var(--fast),
+    --fb var(--fast),
+    transform var(--spring),
+    translate var(--spring),
+    opacity var(--fast) var(--ease);
+}
+/* The list hangs on the finger that pulls it down. */
+.plist > .sheetbox > .fresh[data-moving="true"] ~ .scroll {
+  transition: none;
+}
+.plist[data-shown="false"] > .phd > *,
+.plist[data-shown="false"] > .sheetbox > .scroll {
+  translate: calc(var(--side) * var(--dir) * 72px) 0;
+  opacity: 0;
+  transition:
+    translate 180ms var(--ease),
+    opacity 110ms var(--ease);
+}
+/* An open mail pushes the list a little to the side. */
+.ph[data-reading="true"] > .plist {
+  transform: translateX(calc(-18% * var(--dir)));
+}
+/* The new page fades in over the old one, so that nothing shines through both. */
 .plist[data-shown="false"] {
+  z-index: 0;
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 180ms var(--ease),
+    opacity 0s 180ms,
     visibility 0s 180ms;
 }
 .phd {
@@ -241,10 +280,74 @@
   flex-direction: column;
   justify-content: center;
 }
+/* The names of all folders on a wheel. It lies exactly over the name that is there at rest, and shows a little of the ones beside it. */
+.ptitle {
+  touch-action: pan-x;
+}
 .ptitle h1 {
+  position: relative;
+}
+.ptitle[data-wheel] .turn {
+  visibility: hidden;
+}
+.wheel {
+  --line: 36px;
+  --above: 12px;
+  --below: 28px;
+  position: absolute;
+  inset-inline-start: 0;
+  width: 100%;
+  top: calc(50% - var(--line) / 2 - var(--above));
+  height: calc(var(--line) + var(--above) + var(--below));
+  padding-top: var(--above);
+  overflow: hidden;
+  /* allowed: no colour, the names fade at the edges of the wheel */
+  mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
+}
+.wheel > span {
+  display: block;
+  transition: transform var(--spring);
+}
+.ptitle[data-wheel="turns"] .wheel > span {
+  transition: none;
+}
+.wheel > span > span {
   display: flex;
   align-items: center;
   gap: var(--s1);
+  height: var(--line);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+.ptitle[data-wheel="turns"] .wheel > span > span {
+  opacity: 0.6;
+}
+.ptitle[data-wheel] .wheel [data-on="true"] {
+  opacity: 1;
+}
+/* The line below the name makes room for the next name. */
+.ptitle > span {
+  transition: opacity var(--fast) var(--ease);
+}
+.ptitle[data-wheel="turns"] > span {
+  opacity: 0;
+}
+.ptitle h1 .turn > span {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  white-space: nowrap;
+}
+/* Always one line, or the head would jump when the wheel goes away. Letters may still hang below it. */
+.ptitle h1 .cut {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+.ptitle h1 .ic {
+  flex: none;
+}
+.ptitle h1 {
   font-size: 30px;
   font-weight: 700;
   line-height: 1.1;
@@ -280,6 +383,7 @@
   color: var(--head);
 }
 .strip {
+  position: relative;
   display: flex;
   gap: var(--s1);
   margin: var(--s2) calc(var(--s2) * -1) 0;
@@ -289,7 +393,11 @@
 .strip::-webkit-scrollbar {
   display: none;
 }
+.strip .spot {
+  background: var(--head2);
+}
 .strip button {
+  position: relative;
   flex: 1 0 auto;
   min-width: 60px;
   max-width: 112px;
@@ -304,15 +412,11 @@
   white-space: nowrap;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: background var(--fast) var(--ease);
 }
 .strip button > span:last-child {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.strip button[data-on="true"] {
-  background: var(--head2);
 }
 .allst .sb {
   fill: var(--on-head);
@@ -324,6 +428,7 @@
   color: var(--head);
 }
 .sheetbox {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -334,7 +439,7 @@
   height: 100%;
 }
 .plist .scroll {
-  padding-bottom: 96px;
+  padding-bottom: calc(82px + var(--dock));
   -webkit-mask-image: linear-gradient(transparent, #000 var(--ft), #000 calc(100% - var(--fb) * 4), transparent calc(100% - var(--fb) * 2));
   mask-image: linear-gradient(transparent, #000 var(--ft), #000 calc(100% - var(--fb) * 4), transparent calc(100% - var(--fb) * 2));
 }
@@ -357,9 +462,22 @@
   align-items: center;
   gap: var(--s2);
   pointer-events: none;
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--bounce),
+    visibility 0s;
 }
 .ptabs > * {
   pointer-events: auto;
+}
+.ptabs[data-away="true"] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(48px) scale(0.94);
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--slow) var(--ease),
+    visibility 0s var(--slow);
 }
 .dock {
   position: relative;
@@ -368,6 +486,7 @@
   padding: 6px;
   background: var(--nav);
   border-radius: var(--radius-bar);
+  touch-action: none;
 }
 .dock button {
   position: relative;
@@ -382,6 +501,8 @@
   line-height: 16px;
   font-weight: 600;
   color: var(--ink2);
+  user-select: none;
+  -webkit-touch-callout: none;
   border-radius: calc(var(--radius-bar) - 6px);
   transition: color var(--slow) var(--ease);
 }
@@ -397,12 +518,13 @@
   height: 24px;
 }
 .pon {
+  --wall: 6px;
   position: absolute;
-  left: 0; /* allowed: a script measures from the left */
-  top: 6px;
-  bottom: 6px;
-  width: var(--w);
-  transform: translateX(var(--x));
+  left: var(--ml); /* allowed: a script measures from the left */
+  top: var(--wall);
+  bottom: var(--wall);
+  width: calc(var(--mr) - var(--ml));
+  transform-origin: 0 0;
   border-radius: calc(var(--radius-bar) - 6px);
   background: var(--nav-on);
   opacity: 0;
@@ -410,10 +532,15 @@
 }
 .dock[data-lit] .pon {
   opacity: 1;
-  transition:
-    opacity var(--slow) var(--ease),
-    transform 280ms var(--ease),
-    width 280ms var(--ease);
+}
+.dock button .tic {
+  transition: transform var(--bounce);
+}
+.dock button[data-on="true"] .tic {
+  transform: translateY(-1px) scale(1.1);
+}
+.dock button:active .tic {
+  transform: scale(0.88);
 }
 .fab {
   flex: none;
@@ -426,31 +553,38 @@
   color: var(--on-accent);
   transition:
     background var(--fast) var(--ease),
-    transform var(--fast) var(--ease);
+    transform var(--bounce);
 }
 .fab .ic {
   width: 24px;
   height: 24px;
 }
 .fab:active {
-  transform: scale(0.96);
+  transform: scale(0.92);
+  transition-duration: 90ms;
 }
 .pg[data-open="true"] {
   transform: none;
   visibility: visible;
-  transition-delay: 0s;
+  transition:
+    transform var(--glide),
+    visibility 0s;
 }
 .pfold {
   position: absolute;
   z-index: 24;
   inset-inline: var(--s2);
   top: calc(var(--sb) - 4px);
+  max-height: calc(100% - var(--sb) - var(--dock));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--s2);
   background: var(--panel);
   border-radius: var(--radius-lg);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-12px);
+  transform: translateY(-28px) scale(0.95);
+  transform-origin: 50% 0;
   transition:
     opacity var(--slow) var(--ease),
     transform var(--slow) var(--ease),
@@ -460,7 +594,10 @@
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition-delay: 0s;
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--spring),
+    visibility 0s;
 }
 .pfold .mi {
   min-height: 48px;
@@ -511,6 +648,12 @@
 [data-layout="phone"][data-density="compact"] .ptitle > span {
   font-size: 13px;
 }
+[data-layout="phone"][data-density="compact"] .wheel {
+  /* The title is only as wide as the name that is there now. */
+  width: max-content;
+  --above: 8px;
+  --below: 10px;
+}
 [data-layout="phone"][data-density="compact"] .ptile {
   width: 44px;
   height: 44px;
@@ -543,15 +686,14 @@
   min-height: 44px;
 }
 [data-layout="phone"][data-density="compact"] .pon {
-  top: 4px;
-  bottom: 4px;
+  --wall: 4px;
   border-radius: calc(var(--radius-bar) - 4px);
 }
 [data-layout="phone"][data-density="compact"] .ptabs {
   justify-content: center;
 }
 [data-layout="phone"][data-density="compact"] .plist .scroll {
-  padding-bottom: 84px;
+  padding-bottom: calc(70px + var(--dock));
 }
 [data-layout="phone"][data-density="compact"] .pfold .mi {
   min-height: 44px;

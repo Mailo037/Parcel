@@ -110,7 +110,7 @@ impl Worker<'_> {
         if first && !folder.everything && opened.exists > 0 {
             // Something to see before the whole folder is counted.
             let newest = Which::Last(opened.exists.saturating_sub(49).max(1));
-            if let Ok(heads) = wire::heads(&mut self.session, &newest, true, self.can).await? {
+            if let Ok(heads) = wire::heads(&mut self.session, &newest, Some(wire::START), self.can).await? {
                 self.add(&folder, heads, true, false).await?;
             }
         }
@@ -292,7 +292,8 @@ impl Worker<'_> {
         if self.at(&folder).await? != At::Open {
             return Ok(false);
         }
-        let (id, start) = (folder.id, kind != Kind::Older);
+        let start = (kind != Kind::Older).then_some(wire::START);
+        let (id, since) = (folder.id, Instant::now());
         let mut refused = vec![];
         let heads = match wire::heads(&mut self.session, &Which::Uids(uids.clone()), start, self.can).await? {
             Ok(heads) => heads,
@@ -334,8 +335,45 @@ impl Worker<'_> {
                 store::skip(tx, id, &silent)
             })
             .await?;
-        self.add(&folder, heads, start, kind == Kind::New).await?;
+        if kind == Kind::New {
+            self.add_new(&folder, heads, since).await?;
+        } else {
+            self.add(&folder, heads, start.is_some(), false).await?;
+        }
         Ok(true)
+    }
+
+    /// Short mails go into the lists at once. Of long ones in the inbox more is loaded first, because their code
+    /// should be there when they are announced. That happens in small groups and only for a while: on a slow line
+    /// all mail has to be here before the phone goes back to sleep.
+    async fn add_new(&mut self, folder: &Folder, heads: Vec<Head>, since: Instant) -> ApiResult<()> {
+        let (mut long, short): (Vec<Head>, Vec<Head>) = heads.into_iter().partition(|head| {
+            folder.role == FolderRole::Inbox
+                && head.start.len() >= wire::START as usize
+                && !head.deleted
+                && head.flags.is_none_or(|flags| flags.unread)
+        });
+        self.add(folder, short, true, true).await?;
+        long.sort_by_key(|head| std::cmp::Reverse(head.uid));
+        let mut group = 1;
+        while !long.is_empty() {
+            let mut some: Vec<Head> = long.drain(..group.min(long.len())).collect();
+            // Putting mail into the lists can lead to another folder.
+            if since.elapsed() < self.shared.pace.haste && self.at(folder).await? == At::Open {
+                let which = Which::Uids(some.iter().map(|head| head.uid).collect());
+                let more = wire::heads(&mut self.session, &which, Some(wire::LONG_START), self.can).await?;
+                for longer in more.unwrap_or_default() {
+                    if let Some(head) = some.iter_mut().find(|head| head.uid == longer.uid) {
+                        *head = longer;
+                    }
+                }
+            } else {
+                some.append(&mut long);
+            }
+            self.add(folder, some, true, true).await?;
+            group *= 2;
+        }
+        Ok(())
     }
 
     /// Reads headers and puts the mails into the lists.
@@ -419,7 +457,8 @@ impl Worker<'_> {
                 continue;
             }
             for uids in uids.chunks(50) {
-                let Ok(heads) = wire::heads(&mut self.session, &Which::Uids(uids.to_vec()), true, self.can).await? else {
+                let Ok(heads) = wire::heads(&mut self.session, &Which::Uids(uids.to_vec()), Some(wire::START), self.can).await?
+                else {
                     continue;
                 };
                 if heads.len() < uids.len() && self.round.front() != Some(&id) {
@@ -434,9 +473,10 @@ impl Worker<'_> {
                         for head in heads {
                             let envelope = content::envelope(&head.header, &head.start);
                             tx.prepare_cached(
-                                "UPDATE mails SET snippet = ?3, has_files = ?4, peeked = 1 WHERE folder = ?1 AND uid = ?2",
+                                "UPDATE mails SET snippet = ?3, has_files = ?4, code = CASE WHEN outgoing = 0 THEN ?5 END, peeked = 1
+                                 WHERE folder = ?1 AND uid = ?2",
                             )?
-                            .execute(params![id, head.uid, envelope.snippet, envelope.has_files])?;
+                            .execute(params![id, head.uid, envelope.snippet, envelope.has_files, envelope.code])?;
                         }
                         Ok(())
                     })

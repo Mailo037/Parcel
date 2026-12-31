@@ -1,0 +1,114 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", docs/**, crates/parcel-server/**, .github/workflows/check.yml]
+  pull_request:
+    paths:
+      - native/**
+      - crates/parcel-core/**
+      - crates/parcel-model/**
+      - Cargo.*
+      - package*.json
+      - scripts/phone.mjs
+      - scripts/mail-server.cjs
+      - .github/workflows/android.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Without debug info the libraries are a tenth of the size.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: apk
+          cache-on-failure: true
+      - run: npm ci
+      # Android only updates an app that has the same key. This one is made up on the first run and only for test
+      # versions. When GitHub drops it from the cache, the next version needs a fresh installation.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore
+      - run: npm run tauri android build -- --debug --apk --target aarch64 x86_64
+        env:
+          # Newer than the default one, for phones with memory pages of 16 KB.
+          NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+      - run: ls -lh native/gen/android/app/build/outputs/apk/universal/debug/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parcel-debug-apk
+          path: native/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+          retention-days: 14
+
+  # Starts the app on an emulator and tries what only Android can show.
+  phone:
+    needs: apk
+    # The test starts Dovecot 2.3. Newer images have 2.4, which reads another configuration.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: parcel-debug-apk
+      - name: Install a mail server for the test
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends dovecot-core dovecot-imapd
+      # The emulator needs about 12 GB and stops in the middle of a test without them.
+      - run: sudo rm -rf /usr/local/lib/android/sdk/ndk
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          # Without the apps of Google, which keep a fresh emulator busy for minutes.
+          target: default
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 3072M
+          # The processor draws everything here. A quarter of the pixels at the same size is a lot faster.
+          script: |
+            adb shell wm size 540x1200
+            adb shell wm density 210
+            node scripts/phone.mjs app-universal-debug.apk shots
+      - name: Say why the emulator stopped
+        if: failure()
+        run: |
+          df -h /
+          free -m
+          sudo dmesg | grep -iE "out of memory|killed|segfault" | tail
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phone-pictures
+          path: shots
+          retention-days: 7

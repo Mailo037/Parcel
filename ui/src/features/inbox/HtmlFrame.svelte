@@ -1,8 +1,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { host } from "$lib/api";
   import { t } from "$lib/i18n";
-  import { notices } from "$lib/state/notices.svelte";
+  import { linkHead, linkMenu, openLink } from "$lib/links";
+  import { holds } from "$lib/state/menu.svelte";
   import { prefs } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import { followSize } from "./frameSize";
@@ -10,6 +10,8 @@
   import { arrangeTexts, buildDoc, edgeOf, foldQuotes, hasOwnColours, holdPlaces, paperFor } from "./mailDoc";
 
   let { id, html }: { id: number; html: string } = $props();
+
+  const SAFE = /^(https?|mailto|tel):/i;
 
   let frame: HTMLIFrameElement;
   const own = $derived(hasOwnColours(html));
@@ -61,9 +63,15 @@
       untrack(() => suit(doc));
       for (const link of doc.querySelectorAll<HTMLAnchorElement>("a[href]")) {
         // The text of a link can lie about where it goes. The title says it.
-        link.title = link.getAttribute("href")!;
+        const href = link.getAttribute("href")!;
+        link.title = linkHead(href).join("");
         link.target = "_blank";
         link.rel = "noopener noreferrer";
+        if (SAFE.test(href))
+          holds(
+            () => linkMenu(href),
+            () => linkHead(href),
+          )(link);
       }
 
       unfollow = followSize(frame, doc);
@@ -87,16 +95,13 @@
     if (!link || event.button > 1) return;
     event.preventDefault();
     const url = link.getAttribute("href")!;
-    if (/^(https?|mailto|tel):/i.test(url))
-      host()
-        .openLink(url)
-        .catch((error: unknown) => notices.fail(error));
+    if (SAFE.test(url)) openLink(url);
   }
 
   /** A right click opens the menu of the mail, as it does around the frame. With marked text the browser's own menu can copy it. */
   function openMenu(event: MouseEvent) {
     const touch = (event as PointerEvent).pointerType === "touch";
-    if (touch || (event.target as Element | null)?.closest?.("a[href]") || frame.contentDocument?.getSelection()?.toString()) return;
+    if (touch || frame.contentDocument?.getSelection()?.toString()) return;
     event.preventDefault();
     const box = frame.getBoundingClientRect();
     const place = { clientX: box.left + event.clientX, clientY: box.top + event.clientY };

@@ -2,16 +2,22 @@ import { recast } from "$lib/ui/recast";
 
 export type Theme = "system" | "light" | "dark";
 export type Density = "spacious" | "compact";
+/** What happens to a mail that is pulled aside on the phone. */
+export const SWIPES = ["archive", "delete", "read", "star", "none"] as const;
+export type SwipeChoice = (typeof SWIPES)[number];
 
 interface Prefs {
   theme: Theme;
   density: Density;
   /** The sidebar of the desktop is open. Otherwise only its icons show. */
   sidebar: boolean;
+  swipeRight: SwipeChoice;
+  swipeLeft: SwipeChoice;
 }
 
 const STORE = "parcel.view";
-const defaults: Prefs = { theme: "system", density: "spacious", sidebar: true };
+const defaults: Prefs = { theme: "system", density: "spacious", sidebar: true, swipeRight: "archive", swipeLeft: "delete" };
+const swipe = (saved: SwipeChoice | undefined, other: SwipeChoice) => (saved && SWIPES.includes(saved) ? saved : other);
 
 function load(): Prefs {
   try {
@@ -20,6 +26,8 @@ function load(): Prefs {
       theme: saved.theme === "light" || saved.theme === "dark" ? saved.theme : defaults.theme,
       density: saved.density === "compact" ? "compact" : defaults.density,
       sidebar: saved.sidebar ?? defaults.sidebar,
+      swipeRight: swipe(saved.swipeRight, defaults.swipeRight),
+      swipeLeft: swipe(saved.swipeLeft, defaults.swipeLeft),
     };
   } catch {
     return { ...defaults };

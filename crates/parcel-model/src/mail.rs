@@ -83,6 +83,10 @@ pub struct MailRow {
     pub starred: bool,
     pub answered: bool,
     pub has_files: bool,
+    /// A code in the mail that somebody has to type in somewhere else, for example to sign in. Ready to be copied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub code: Option<String>,
 }
 
 /// Parameters of `mail.list`.
@@ -281,6 +285,7 @@ mod tests {
                 starred: false,
                 answered: false,
                 has_files: false,
+                code: None,
             },
             cc: vec![],
             bcc: vec![],

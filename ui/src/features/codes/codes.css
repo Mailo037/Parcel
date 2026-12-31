@@ -1,0 +1,194 @@
+.digits {
+  display: inline-flex;
+  gap: 0.28em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+/* In a list. The finger gets more room than the eye sees. */
+.codechip {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
+  padding-inline: 10px var(--s2);
+  background: var(--mark);
+  color: var(--accent-ink);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  transition: background var(--fast) var(--ease);
+}
+.codechip::after {
+  content: "";
+  position: absolute;
+  inset: -9px -8px;
+}
+.codechip .ic,
+.codechip .swap {
+  width: 16px;
+  height: 16px;
+}
+.codechip .digits {
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* The first words of such a mail say little more than the code itself. */
+.l3:has(.codechip) > span:not(.ico) {
+  display: none;
+}
+.l3:has(.codechip) {
+  overflow: visible;
+}
+.prow .l3 .codechip {
+  margin-inline-end: auto;
+}
+[data-layout="phone"][data-density="compact"] .prow .l3:has(.codechip) .tag {
+  display: none;
+}
+[data-density="compact"] .codechip {
+  min-height: 22px;
+}
+/* On the desktop, Compact has no third line. The code goes to the end of the second one. */
+[data-layout="desktop"][data-density="compact"] .row .tx:has(.codechip) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--s2);
+}
+[data-layout="desktop"][data-density="compact"] .row .l1 {
+  grid-column: 1 / -1;
+}
+[data-layout="desktop"][data-density="compact"] .row .l3:has(.codechip) {
+  display: flex;
+}
+[data-layout="desktop"][data-density="compact"] .row .l3 .ico {
+  display: none;
+}
+/* The rows are low there. The finger gets all of their height. */
+[data-layout="phone"][data-density="compact"] .codechip::after {
+  inset: -24px -8px -9px;
+}
+/* In an open mail. */
+.codeblock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 72px;
+  margin-bottom: var(--s4);
+  padding: var(--s3);
+  padding-inline-start: var(--s4);
+  background: var(--raise);
+  color: var(--ink);
+  border-radius: var(--radius);
+  font-size: 26px;
+  line-height: 1.2;
+  text-align: start;
+  transition: background var(--fast) var(--ease);
+}
+.codeblock:hover {
+  background: var(--raise2);
+}
+.codecopy {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 48px;
+  padding-inline: var(--s3) var(--s4);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: calc(var(--radius) - 4px);
+  font-size: var(--t);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* It comes up when a code arrives, on the desktop below the place of short messages. */
+.codecard {
+  position: absolute;
+  z-index: 45;
+  container-type: inline-size;
+  left: 50%;
+  bottom: var(--s6);
+  width: min(400px, calc(100% - 32px));
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2);
+  background: var(--head);
+  color: var(--on-head);
+  border-radius: var(--radius);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 48px) scale(0.92);
+  transition:
+    opacity var(--slow) var(--ease),
+    transform var(--slow) var(--ease),
+    visibility 0s var(--slow);
+}
+.codecard[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--bounce),
+    visibility 0s;
+}
+.codewho {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  padding: var(--s1) var(--s2);
+  font-size: 22px;
+  line-height: 1.25;
+  text-align: start;
+}
+.codewho > span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--t-sm);
+  color: var(--on-head2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* On a small phone the code needs the room of the word. */
+@container (max-width: 320px) {
+  .codecard .codecopy > span:last-child {
+    display: none;
+  }
+  .codecard .codecopy {
+    padding-inline: var(--s4);
+  }
+}
+.codecard .codecopy {
+  background: var(--on-head);
+  color: var(--head);
+}
+.codecard .ib {
+  color: var(--on-head);
+}
+.codecard .ib:hover {
+  background: var(--head2);
+}
+[data-layout="phone"] .codecard {
+  inset: auto calc(var(--s4) + var(--edge-right)) calc(84px + var(--dock)) calc(var(--s4) + var(--edge-left));
+  width: auto;
+  padding: var(--s3);
+  transform: translateY(48px) scale(0.92);
+}
+[data-layout="phone"] .codecard[data-open="true"] {
+  transform: none;
+}
+/* A message at the bottom gets its place, the code moves up. */
+[data-layout="phone"] .codecard[data-open="true"][data-above="true"] {
+  transform: translateY(-64px);
+}
+[data-layout="phone"] .codecard .codecopy {
+  min-height: 56px;
+}

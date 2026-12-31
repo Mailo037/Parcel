@@ -1,4 +1,5 @@
 import { flushSync } from "svelte";
+import { relook } from "./marks.svelte";
 
 const TIME = 240;
 const EASE = "cubic-bezier(0.22, 0.8, 0.3, 1)";
@@ -73,7 +74,7 @@ function places(app: Element): Compare {
     // What stands below the scrolled part of the sidebar keeps to the lower edge.
     const [edge, inside] = box.matches(below)
       ? (["bottom", ":scope > .navs ~ .nav"] as const)
-      : (["top", ".boxnav, :not(.boxnav) > .nav, h2, .row"] as const);
+      : (["top", ".boxnav, :not(.boxnav) > .nav, h2, .row, .spot"] as const);
     const items = [...box.querySelectorAll(inside)];
     return { box, edge, items, around: box.getBoundingClientRect(), before: items.map((item) => item.getBoundingClientRect()) };
   });
@@ -89,7 +90,7 @@ function places(app: Element): Compare {
         if (Math.abs(way) >= 1) moves.push(() => play(item, { transform: `translateY(${way}px)` }));
         // A row that gets taller shows its new lines only as far as the next one has made room.
         const more = now.height - old.height;
-        if (more >= 1 && item.matches(".row")) {
+        if (more >= 1 && item.matches(".row, .rows > .spot")) {
           const { borderRadius } = getComputedStyle(item);
           const cut = (by: number) => ({ clipPath: `inset(0 0 ${by}px round ${borderRadius})` });
           moves.push(() => play(item, cut(more), cut(0)));
@@ -184,6 +185,19 @@ function openMail(app: Element): Compare {
   };
 }
 
+/** On the phone the sheet with the mail, the tab bar and the sheet of folders glide as a whole. */
+function sheets(root: Element): Compare {
+  const parts = [...root.querySelectorAll('.plist[data-shown="true"] > .sheetbox, .dock, .pfold')];
+  const before = parts.map((part) => part.getBoundingClientRect());
+  return () =>
+    parts.flatMap((part, index) => {
+      const [old, now] = [before[index]!, part.getBoundingClientRect()];
+      const [x, y] = [old.left + old.width / 2 - now.left - now.width / 2, old.top - now.top];
+      if (now.width === 0 || (Math.abs(x) < 1 && Math.abs(y) < 1)) return [];
+      return [() => play(part, { transform: `translate(${x}px, ${y}px)` })];
+    });
+}
+
 /**
  * Changes how the whole app looks: the view, the sidebar, the theme. Everything takes its new look at once and then
  * glides from its old place to the new one. Nothing is hidden or faded meanwhile, because that looks like a flicker.
@@ -191,8 +205,7 @@ function openMail(app: Element): Compare {
 export function recast(change: () => void): void {
   const root = document.documentElement;
   const side = root.querySelector(".body > .side");
-  // The phone has no sidebar, and nothing there changes its place.
-  const compare = side ? [sizes(root), places(root), names(side), openMail(root)] : [];
+  const compare = side ? [sizes(root), places(root), names(side), openMail(root)] : [sheets(root)];
   const lists = holdLists(root);
   settle();
 
@@ -200,11 +213,12 @@ export function recast(change: () => void): void {
   root.dataset.recast = "";
   try {
     flushSync(change);
+    relook();
     void root.offsetHeight;
     for (const back of lists) back();
   } finally {
     delete root.dataset.recast;
   }
-  if (!side?.isConnected || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (side?.isConnected === false || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   for (const move of compare.flatMap((look) => look())) move();
 }

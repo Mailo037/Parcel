@@ -46,7 +46,7 @@ fn mark_as_foreign(path: &Path) {
 }
 
 /// A name that every system accepts and that stays inside the folder.
-fn clean(wanted: &str) -> String {
+pub fn clean(wanted: &str) -> String {
     let last = wanted.rsplit(['/', '\\']).next().unwrap_or_default();
     let name: String = last.chars().filter(|&c| !c.is_control() && !r#"<>:"|?*"#.contains(c) && !turns_around(c)).collect();
     let name = name.trim_matches(['.', ' ']);

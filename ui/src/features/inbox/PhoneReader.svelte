@@ -5,6 +5,7 @@
   import { layers } from "$lib/state/layers.svelte";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds, menu } from "$lib/state/menu.svelte";
+  import { comes } from "$lib/ui/elastic";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Postmark from "$lib/ui/Postmark.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
@@ -24,7 +25,7 @@
   let el: HTMLElement;
 
   $effect(() => {
-    if (box.reading) return layers.push(() => (box.reading = false), el);
+    if (box.reading) return layers.push(() => (box.reading = false), el, true);
   });
 </script>
 
@@ -72,7 +73,13 @@
     {#if mail}
       {#key mail.id}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="scroll pletter" tabindex="0" {@attach fadeEdges} {@attach holds(() => mailMenu(mail))}>
+        <div
+          class="scroll pletter"
+          tabindex="0"
+          {@attach comes(() => ({ x: 1 }), { parts: ":scope > *", far: 72 })}
+          {@attach fadeEdges}
+          {@attach holds(() => mailMenu(mail))}
+        >
           <h1 dir="auto">{mail.subject || t("list.no_subject")}</h1>
           <div class="label paper" data-tone={mailbox?.stamp ?? "other"}>
             <div>

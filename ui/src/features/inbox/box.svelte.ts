@@ -7,10 +7,17 @@ import { screen } from "$lib/state/screen.svelte";
 import { eraseMail, getMail, listMail, markMail, moveMail, refreshMail } from "./api";
 
 /** Time a row needs to fold away. The same as in inbox.css. */
-const LEAVE = 220;
+const LEAVE = 320;
+/** So much new mail unfolds between the rows. With more at once, nobody could follow it. */
+const UNFOLD = 3;
+/** The least time that a person sees Parcel look for new mail. */
+const SEEN = 700;
 const PAGE = 60;
 /** The engine gives at most this many rows at once. */
 const MOST = 200;
+
+type Mails = MailRow | readonly MailRow[];
+const many = (mails: Mails): readonly MailRow[] => ("id" in mails ? [mails] : mails);
 
 /** The list on screen, the mail that is open, and everything that can happen to a mail. */
 export class Box {
@@ -19,17 +26,30 @@ export class Box {
   unreadOnly = $state(false);
   /** The list in `rows` belongs to the place where the person is now. */
   ready = $state(false);
+  /** New with every place, and where that place lies seen from the one before. The list on screen is exchanged with it. */
+  turn = $state.raw<{ way: number }>({ way: 0 });
+  /** The same for the open mail: 1 when it stands below the one before. */
+  mailWay = 0;
+  /** What just came into the list. It unfolds there. */
+  arrived = $state.raw<ReadonlySet<number>>(new Set());
   failed = $state(false);
   selected = $state<number | null>(null);
   mail = $state.raw<Mail | null>(null);
   /** On the phone the open mail covers the list. */
   reading = $state(false);
   leaving = $state.raw<ReadonlySet<number>>(new Set());
+  /** Somebody asked for new mail and the providers have not answered yet. */
+  refreshing = $state(false);
   /** The row that a shortcut chose. The list scrolls there and gives it the keyboard. */
   pointed = $state<number | null>(null);
+  /** Several mails that the person chose on the phone, to do the same with all of them. */
+  picks = $state.raw<ReadonlySet<number>>(new Set());
+  readonly picked = $derived(this.rows.filter((row) => this.picks.has(row.id)));
+  readonly picking = $derived(this.picked.length > 0);
   /** Read while only unread mail is shown. It stays until the person goes elsewhere, so that no row moves under the pointer. */
   #read = new Set<number>();
   #turn = 0;
+  #at = "";
   #openTurn = 0;
   #soon: ReturnType<typeof setTimeout> | undefined;
   #loading: Promise<void> = Promise.resolve();
@@ -61,14 +81,21 @@ export class Box {
 
   async #load(): Promise<void> {
     const turn = ++this.#turn;
+    const at = `${place.folder} ${place.account}`;
+    const way = at === this.#at ? 0 : place.way;
+    this.#at = at;
     this.ready = false;
     this.#read.clear();
+    this.pickNone();
     try {
       const page = await this.#fetch(turn, PAGE);
       if (!page) return;
       this.rows = page.mails;
       this.next = page.next;
       this.failed = false;
+      this.arrived = new Set();
+      this.leaving = new Set();
+      this.turn = { way };
       if (!screen.phone) {
         const first = this.rows.find((row) => row.id === this.selected) ?? this.rows[0];
         if (!first) this.close();
@@ -79,6 +106,7 @@ export class Box {
       // The mail of the last place must not stand under the name of this one.
       this.rows = [];
       this.next = undefined;
+      this.turn = { way };
       this.close();
       this.failed = true;
       notices.fail(error);
@@ -91,18 +119,22 @@ export class Box {
   async #fetch(turn: number, wanted: number): Promise<MailPage | null> {
     const rows = new Map<number, MailRow>();
     let cursor: string | undefined;
+    let last: MailRow | undefined;
+    // New mail pushes the old one down. A chosen mail that only went further down is still chosen.
+    const awaited = () => last !== undefined && this.picked.some((row) => !rows.has(row.id) && row.date <= last!.date);
     do {
       const page = await listMail({
         view: this.view,
         account: place.account ?? undefined,
         unread_only: this.unreadOnly,
         cursor,
-        limit: Math.min(MOST, wanted - rows.size),
+        limit: rows.size < wanted ? Math.min(MOST, wanted - rows.size) : PAGE,
       });
       if (turn !== this.#turn) return null;
       for (const row of page.mails) rows.set(row.id, row);
       cursor = page.next;
-    } while (cursor && rows.size < wanted);
+      last = page.mails.at(-1);
+    } while (cursor && (rows.size < wanted || awaited()));
     return { mails: [...rows.values()], next: cursor };
   }
 
@@ -115,8 +147,8 @@ export class Box {
   async #catchUp(): Promise<void> {
     while (this.#stale) {
       this.#stale = false;
-      await this.#loading;
-      await this.#growing;
+      // The person can go on to other places meanwhile. Only the last one counts.
+      for (let loading; loading !== this.#loading; await this.#growing) await (loading = this.#loading);
       await this.#renew();
     }
   }
@@ -127,9 +159,13 @@ export class Box {
     try {
       const page = await this.#fetch(turn, Math.max(PAGE, this.rows.length));
       if (!page) return;
+      const old = new Set(this.rows.map((row) => row.id));
+      const fresh = page.mails.filter((row) => !old.has(row.id));
+      this.arrived = new Set(old.size > 0 && fresh.length <= UNFOLD ? fresh.map((row) => row.id) : []);
       this.rows = this.#withStaying(page.mails);
       this.next = page.next;
       this.failed = false;
+      this.picks = new Set(this.picked.map((row) => row.id));
       await this.#follow();
     } catch {
       // The old rows are still good. The next event tries again.
@@ -190,17 +226,26 @@ export class Box {
     }
   }
 
-  async refresh(): Promise<void> {
+  /** Asks the providers for new mail now. */
+  async refresh(account = place.account): Promise<void> {
+    if (this.refreshing) return;
+    this.refreshing = true;
     try {
-      await refreshMail(place.account ?? undefined);
+      // An answer that is there at once would only make the sign flicker.
+      await Promise.all([refreshMail(account ?? undefined), new Promise((done) => setTimeout(done, SEEN))]);
     } catch (error) {
       notices.fail(error);
+    } finally {
+      this.refreshing = false;
     }
   }
 
   /** Opens a mail. `read` marks it as read, which only happens when a person opened it. */
   async show(row: MailRow, read = true): Promise<void> {
     const turn = ++this.#openTurn;
+    const at = (id: number | null) => this.rows.findIndex((other) => other.id === id);
+    const old = at(this.selected);
+    this.mailWay = old < 0 ? 0 : Math.sign(at(row.id) - old);
     this.selected = row.id;
     if (read && screen.phone) this.reading = true;
     try {
@@ -216,6 +261,17 @@ export class Box {
     }
   }
 
+  /** Adds a mail to the chosen ones or takes it out again. */
+  pick(mail: MailRow): void {
+    const picks = new Set(this.picks);
+    if (!picks.delete(mail.id)) picks.add(mail.id);
+    this.picks = picks;
+  }
+
+  pickNone(): void {
+    this.picks = new Set();
+  }
+
   close(): void {
     this.#openTurn += 1;
     this.selected = null;
@@ -223,10 +279,15 @@ export class Box {
     this.reading = false;
   }
 
+  /** The row with the keyboard on it. */
+  get #keyed(): MailRow | null {
+    const id = Number(document.activeElement?.closest<HTMLElement>("[data-mail]")?.dataset.mail);
+    return this.rows.find((row) => row.id === id) ?? null;
+  }
+
   /** What a shortcut means: the row with the keyboard on it, or else the open mail. */
   get aimed(): MailRow | null {
-    const id = Number(document.activeElement?.closest<HTMLElement>("[data-mail]")?.dataset.mail);
-    return this.rows.find((row) => row.id === id) ?? this.mail;
+    return this.#keyed ?? this.mail;
   }
 
   step(by: 1 | -1): void {
@@ -246,9 +307,14 @@ export class Box {
   async mark(mails: MailRow[], change: { unread?: boolean; starred?: boolean }): Promise<void> {
     const ids = mails.map((mail) => mail.id);
     if (this.unreadOnly && change.unread === false) for (const id of ids) this.#read.add(id);
+    // Without its star a mail is gone from the starred ones. An open one stays open.
+    const goes = this.view === "starred" && change.starred === false;
     this.#patch(ids, change);
     try {
-      await markMail(ids, change);
+      if (goes) {
+        await this.#fold(new Set(ids), () => markMail(ids, change), this.#keyed);
+        notices.say(t("mail.star_removed"), () => void this.mark(mails, { starred: true }).then(() => this.reload()));
+      } else await markMail(ids, change);
       void mailboxes.recount().catch(() => {});
     } catch (error) {
       for (const mail of mails) this.#patch([mail.id], { unread: mail.unread, starred: mail.starred });
@@ -256,53 +322,117 @@ export class Box {
     }
   }
 
-  async move(mail: MailRow, to: FolderRole, text: string): Promise<void> {
-    await this.#leave(mail, () => moveMail([mail.id], to));
+  /** Mail that goes there disappears from this list. Starred mail keeps its star wherever it lies. */
+  leaves(to: FolderRole): boolean {
+    return this.view !== "starred" || to === "bin" || to === "spam";
+  }
+
+  async move(mails: Mails, to: FolderRole, text: string): Promise<void> {
+    const moved = many(mails).filter((mail) => mail.folder !== to);
+    const ids = moved.map((mail) => mail.id);
+    const wasOpen = !screen.phone && ids.length === 1 && this.selected === ids[0];
+    if (this.leaves(to)) await this.#leave(moved, () => moveMail(ids, to));
+    else {
+      await moveMail(ids, to);
+      this.#patch(ids, { folder: to });
+    }
+    const openNow = this.selected;
     notices.say(text, () => {
-      void moveMail([mail.id], mail.folder)
+      const back = [...new Set(moved.map((mail) => mail.folder))].map((folder) =>
+        moveMail(
+          moved.filter((mail) => mail.folder === folder).map((mail) => mail.id),
+          folder,
+        ),
+      );
+      void Promise.all(back)
         .then(() => this.reload())
-        // The person can be in another folder by now. The mail stays closed there.
-        .then(() => this.rows.some((row) => row.id === mail.id) && void this.show(mail, false))
+        .then(() => {
+          // The person can be in another folder by now, or read another mail. That one stays open.
+          const still = wasOpen && this.selected === openNow;
+          if (still && this.rows.some((row) => row.id === ids[0])) void this.show(moved[0]!, false);
+        })
         .catch((error: unknown) => notices.fail(error));
     });
   }
 
-  remove(mail: MailRow): void {
-    const subject = mail.subject || t("list.no_subject");
-    const forGood = mail.folder === "bin" || mail.folder === "spam";
+  /** In the bin and in the spam, deleting cannot be taken back. */
+  forGood(mails: readonly MailRow[]): boolean {
+    return mails.every((mail) => mail.folder === "bin" || mail.folder === "spam");
+  }
+
+  /** Asks, then deletes. */
+  remove(mails: Mails): void {
+    const all = many(mails);
+    const n = all.length;
+    const subject = all[0]?.subject || t("list.no_subject");
+    const forGood = this.forGood(all);
+    const title = forGood ? t("mail.erase_title") : t("mail.delete_title");
+    const text = forGood ? t("mail.erase_text", { subject }) : t("mail.delete_text", { subject });
     notices.ask({
-      title: forGood ? t("mail.erase_title") : t("mail.delete_title"),
-      text: forGood ? t("mail.erase_text", { subject }) : t("mail.delete_text", { subject }),
+      title: n === 1 ? title : forGood ? t("mail.erase_many", { n }) : t("mail.delete_many", { n }),
+      text: n === 1 ? text : forGood ? t("mail.erase_many_text") : t("mail.delete_many_text"),
       yes: t("common.delete"),
       act: () => {
-        if (!forGood) void this.move(mail, "bin", t("mail.moved_to_bin")).catch((error: unknown) => notices.fail(error));
-        else
-          void this.#leave(mail, () => eraseMail([mail.id]))
-            .then(() => notices.say(t("mail.erased")))
-            .catch((error: unknown) => notices.fail(error));
+        const work = forGood
+          ? this.#leave(all, () => eraseMail(all.map((mail) => mail.id))).then(() =>
+              notices.say(n === 1 ? t("mail.erased") : t("mail.erased_many", { n })),
+            )
+          : this.move(all, "bin", t("mail.moved_to_bin"));
+        void work.catch((error: unknown) => notices.fail(error));
       },
     });
   }
 
-  /** Folds the row away, then opens the next one on the desktop. */
-  async #leave(mail: MailRow, act: () => Promise<unknown>): Promise<void> {
-    const at = this.rows.findIndex((row) => row.id === mail.id);
-    const next = this.rows[at + 1] ?? this.rows[at - 1];
-    this.leaving = new Set([...this.leaving, mail.id]);
+  /** Deletes without a question when Undo can bring the mail back. */
+  async discard(mail: MailRow): Promise<void> {
+    if (this.forGood([mail])) this.remove(mail);
+    else await this.move(mail, "bin", t("mail.moved_to_bin")).catch((error: unknown) => notices.fail(error));
+  }
+
+  /** The row next to those that go, without the ones that are on their way already. */
+  #nextTo(ids: ReadonlySet<number>): MailRow | undefined {
+    const stays = ({ id }: MailRow) => !ids.has(id) && !this.leaving.has(id);
+    const at = this.rows.findIndex((row) => ids.has(row.id));
+    return this.rows.slice(at + 1).find(stays) ?? this.rows.slice(0, Math.max(0, at)).findLast(stays);
+  }
+
+  /** Folds rows away while `act` runs, and brings them back when it fails. */
+  async #fold(ids: ReadonlySet<number>, act: () => Promise<unknown>, aimed: MailRow | null): Promise<void> {
+    // The keyboard goes on at once. Somebody quick already means the next row.
+    const next = this.#nextTo(ids);
+    if (next && ids.has(aimed?.id ?? 0)) this.pointed = next.id;
+    this.leaving = new Set([...this.leaving, ...ids]);
+    const { turn } = this;
     try {
       await Promise.all([act(), new Promise((done) => setTimeout(done, LEAVE))]);
-      const aimed = this.aimed?.id === mail.id;
-      this.#read.delete(mail.id);
-      this.rows = this.rows.filter((row) => row.id !== mail.id);
-      if (aimed && next) this.pointed = next.id;
-      if (this.selected === mail.id) {
-        if (screen.phone || !next) this.close();
-        else void this.show(next, false);
-      }
-      void mailboxes.recount().catch(() => {});
+      for (const id of ids) this.#read.delete(id);
+      // The person can be where the mail went by now. There it stays.
+      if (turn === this.turn) this.rows = this.rows.filter((row) => !ids.has(row.id));
     } finally {
-      this.leaving = new Set([...this.leaving].filter((id) => id !== mail.id));
+      this.leaving = new Set([...this.leaving].filter((id) => !ids.has(id)));
+      this.picks = new Set([...this.picks].filter((id) => !ids.has(id)));
     }
+  }
+
+  /** Mail goes somewhere else. The desktop opens the next one meanwhile. */
+  async #leave(mails: readonly MailRow[], act: () => Promise<unknown>): Promise<void> {
+    const ids = new Set(mails.map((mail) => mail.id));
+    const { aimed } = this;
+    const open = mails.find((mail) => mail.id === this.selected);
+    const next = screen.phone ? undefined : this.#nextTo(ids);
+    if (open) {
+      if (next) void this.show(next, false);
+      else this.close();
+    }
+    const then = this.selected;
+    try {
+      await this.#fold(ids, act, aimed);
+    } catch (error) {
+      // It is still there. Whoever did not go on meanwhile gets it back.
+      if (open && this.selected === then) void this.show(open, false);
+      throw error;
+    }
+    void mailboxes.recount().catch(() => {});
   }
 }
 

@@ -22,6 +22,53 @@ export interface Bridge {
     /** Tells now and after every change whether the window fills the screen. Returns a function that stops it. */
     watchMaximized?(listener: (maximized: boolean) => void): () => void;
   };
+  /** Only inside the Android app. */
+  phone?: Phone;
+}
+
+/** How far the bars and camera holes of a phone reach into the page, in pixels. */
+export interface Edges {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** What Android allows Parcel to do. `ask` means that the question of Android can still be shown. */
+export interface Allowed {
+  notifications: "on" | "off" | "ask";
+  /** Planned mail goes out on the minute. Otherwise Android may let it wait for up to an hour. */
+  onTime: boolean;
+}
+
+/** What the interface needs from a phone. */
+export interface Phone {
+  /** The back button calls this. With null it does what Android wants, which is to leave Parcel. */
+  onBack(act: (() => void) | null): void;
+  /** Calls the listener once before it returns, and after every change. */
+  onEdges(listener: (edges: Edges) => void): Promise<void>;
+  /** Dark or light symbols in the bars, and the theme for the next start. */
+  bars(look: { darkTop: boolean; darkBottom: boolean; theme: "system" | "light" | "dark" }): void;
+  /** `secret` keeps the text out of the preview. Answers whether Android itself tells the person that something was copied. */
+  copy(text: string, secret: boolean): Promise<boolean>;
+  /** The first picture is drawn. Until then Android shows the icon of Parcel. */
+  ready(): void;
+  /** Text for the moments when the interface is not there. */
+  words(words: Record<"newMail" | "copyCode" | "copied" | "lockedTitle" | "lockedText" | "tryAgain" | "startOver", string>): void;
+  /** Somebody tapped the notification of a mail, maybe before Parcel had even started. */
+  onTapped(listener: (mail: number) => void): void;
+  /** Somebody copied the code of a mail from its notification. */
+  onCopied(listener: (mail: number) => void): void;
+  allowed(): Promise<Allowed>;
+  askNotifications(): Promise<Allowed>;
+  /**
+   * Newer versions of Android ask the person before an app may reach the home network. Call it before the first
+   * connection to servers that somebody typed, and without any when a mailbox of that kind has no connection.
+   * It only asks when one of them, or one from before, really is at home.
+   */
+  allowServers(hosts: string[]): Promise<void>;
+  /** Opens the page of Android for it. */
+  openSettings(page: "notifications" | "on_time"): void;
 }
 
 /** A failed call. `code` has a sentence for the person under `error.<code>`. */
@@ -38,7 +85,8 @@ export class CallError extends Error {
 
   static from(value: unknown): CallError {
     if (value instanceof CallError) return value;
-    if (typeof value === "object" && value !== null && "code" in value) return new CallError(value as ApiError);
+    if (typeof value === "object" && value !== null && "code" in value && typeof value.code === "string")
+      return new CallError(value as ApiError);
     return new CallError({ code: "internal", detail: String(value) });
   }
 }

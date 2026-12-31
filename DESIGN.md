@@ -7,10 +7,10 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - **Feel**: a friendly mail desk. Every mailbox is a stamp with its own paper colour.
 - **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head. Things are kept apart by space and colour. Only the groups of a menu, and the folders and mailboxes of the folded sidebar, have a thin line between them.
 - **Shape**: 16 px radius, 8 px for small things, 26 px for the sheets on the phone. Fully round only for the phone's tab bar, the unread dot, the switch knob and the postmark.
-- **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first, and for what went wrong.
+- **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first or with Undo, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
 - **Icons**: own rounded set, 1.75 px line, outline when off and filled when on.
-- **Motion**: 160 to 280 ms ease-out. Things fade, slide or fold out. Reduced motion is respected.
+- **Motion**: elastic. What comes swings in on a spring from the side where it lies, what goes is gone quickly. Nothing just pops up. See "How things move". Reduced motion is respected.
 - **Never**: gradients, shadows, outlines, capitals, dead text, or pills anywhere but in the phone's tab bar.
 
 ## What ties desktop and phone together
@@ -30,6 +30,56 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 | Sender         | Menu beside the address                             | One tap on a stamp                                                                                                                                                  |
 | Send later     | List and calendar side by side                      | Tiles, with a calendar behind "Another time"                                                                                                                        |
 | More actions   | Right-click                                         | Long press or the three dots                                                                                                                                        |
+| Quick actions  | Buttons above the mail, and keys                    | Pull a row to the left or right                                                                                                                                     |
+| New mail now   | Button above the list                               | Pull the list down                                                                                                                                                  |
+| Several mails  | One after the other with the keys                   | "Select" in the menu or a tap on the initials. A bar with the actions takes the place of the tab bar                                                                |
+
+## Pulling a mail aside
+
+- The row follows the finger. Behind it stands what will happen, quiet at first. After about a third of the way it gets its colour and the phone ticks. Letting go before that does nothing.
+- To the right archives and to the left deletes, until the settings say something else. The sides are the same in every language.
+- Deleting this way does not ask first, because Undo brings the mail back. What cannot be undone still asks.
+- Accent for moving, red for deleting, `--mark` for what changes back as easily. A side that makes no sense for a mail gives way a little and stays empty.
+
+## Things that hang on the finger
+
+- What can be moved follows the finger without any delay. Something happens only when the finger lets go: after a flick, or about a third of the way. Otherwise it goes back.
+- Menus, sheets and the folders have a bar at their edge and are pulled back to it: menus and sheets down, the folders up. Whole pages, such as an open mail, go back with their arrow. The dark ground gets lighter on the way. The finger may take hold anywhere, as long as nothing scrolls there. A question has no bar, because it wants an answer.
+- The mark in the tab bar can be dragged from tab to tab. The tab below it lights up and the phone ticks. It opens when the finger lets go.
+- The name of the folder on the phone is a wheel. Up brings the next folder, down the one before, in the order of the folder list, and after the last one comes the first again. A quick swipe is always one folder, and whoever stays on it goes on through all of them. The names beside it show a little, the line below already says what is in the folder, and it opens when the finger lets go.
+- Pulling a list down at its start looks for new mail. On the desktop a button in the head of the list does that.
+- A message at the bottom and the card with a code can be pushed away to either side.
+- A side where nothing is gives way a little, less and less.
+- Nothing works only this way. There is always a button, a menu or a key too. With reduced motion things still follow the finger, only the way back is short.
+
+## How things move
+
+- There are three springs, and `tokens.css` has them as `--glide`, `--spring` and `--bounce`, each with its time and its curve. Nothing makes up its own. Only a change of the view has a calmer curve of 240 ms, because the whole window moves then (`lib/ui/recast.ts`).
+
+  | Spring   | Time   | Over its goal | For                                                                     |
+  | -------- | ------ | ------------- | ----------------------------------------------------------------------- |
+  | `glide`  | 340 ms | not at all    | whole pages, because there would be a hole behind them                  |
+  | `spring` | 510 ms | about 7 %     | sheets, rows, titles and everything else with weight                    |
+  | `bounce` | 580 ms | about 16 %    | small things: marks, menus, switches, messages. It is there after 0.2 s |
+
+- The direction says where something lies. Starred stands to the right of the inbox in the tab bar and below it in the folders, so its mail comes from there, and the inbox comes back from the other side. A mail further down comes from below.
+- The old goes first, in 110 ms and out of the way, so that nobody has to read two things at once. The new comes in one row after the other, 10 ms apart, for the first 12 rows, so that the sheet is never empty. The list can be used from the first moment.
+- The mark on the current folder, tab, mailbox or choice is one thing that moves. Its front edge is faster than its back edge, so it stretches on the way. It is squeezed at the ends of its row and never leaves it. It goes on smoothly while a slow phone builds the new list, because only its picture moves (`puts` in `marks.svelte`). When somebody goes through a list quickly, for example with `J` held down, it stays on the current one and does not swing.
+- A list closes its gap with a swing when a mail leaves, and up to three new mails unfold in it. When more come at once, they are simply there.
+- What swings over its goal needs something behind its edge: sheets go on below the edge of the screen.
+- A row leaves without holding anybody up: the next one is chosen at once, also when several go one after the other.
+- When the view or the theme changes, everything has its new look at once and glides from its old place to the new one. Text breaks its lines only once, and nothing fades (`lib/ui/recast.ts`).
+- Closing takes 160 to 280 ms and never swings. Hover and focus take 160 ms.
+- When only the size of the window changes, nothing moves. With reduced motion things fade and stay where they are. Only what lies under a finger moves.
+
+## Codes
+
+- A code from a mail is one tap away wherever it shows. One tap copies it, and the sign turns into a tick for two seconds.
+- In a list it takes the place of the first words, for one day. In an open mail it stands above the text and the whole field is the button.
+- When a code arrives, a card in the blue of the phone's head comes up at the bottom, whatever the person is doing. It goes when the code is copied, when the mail is read, archived or deleted anywhere, and after 5 minutes. It waits while a menu is open.
+- Six and eight digits are shown in two halves. The copy has no space.
+- When Parcel is not sure, it shows no code: a wrong one is worse than none. Vouchers, order numbers, receipts, appointments and meetings are no codes, and neither is one that the mail calls expired.
+- The code of older mail may only show up once the mail is opened, because lists load just the beginning of it.
 
 ## Tokens
 
@@ -57,7 +107,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 - Spacing: 4, 8, 12, 16, 24, 32 px.
 - Sizes: touch targets at least 44 px, main buttons on the phone 56 px.
-- Tab bar: 64 px high, `--radius-bar` 32 px, 14 px above the bottom edge or the system's safe area, 12 px from the sides, at most 460 px wide. Write is a 52 px square with `--radius`, 8 px beside it. The mark of the current tab glides to the next one in 280 ms. The list runs underneath and fades out before the edge.
+- Tab bar: 64 px high, `--radius-bar` 32 px, 14 px above the bottom edge or just above the system's safe area (`--dock`), 12 px from the sides, at most 460 px wide. Write is a 52 px square with `--radius`, 8 px beside it. The mark of the current tab swings to the next one. The list runs underneath and fades out before the edge.
 - Text contrast: calculated at 4.5:1 or more for the text levels used for reading, on panels and on paper colours.
 
 ## Two views: Spacious and Compact
@@ -88,7 +138,7 @@ Spacious is the default. The app remembers the choice per device.
 
 ## Settings
 
-- One subject, one page: Appearance, Language, Mailboxes, Security. A feature adds a page of its own instead of rows on somebody else's.
+- One subject, one page: Appearance, Language, Mailboxes, Security, on the phone also Swiping and Notifications. A feature adds a page of its own instead of rows on somebody else's.
 - On the desktop one window with the list of pages on the side. It is 820 by 600 px on every page, or smaller when the app is. A page that is longer scrolls. Nothing in the settings opens a second window, only connecting a mailbox and questions do.
 - On the phone a list of the pages with what is chosen right now. Each page slides in, and back leads out the same way.
 - What changes the look shows itself: small flat drawings of the app in the colours of the theme they stand for.
