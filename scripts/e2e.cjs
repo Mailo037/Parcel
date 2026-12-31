@@ -480,8 +480,18 @@ async function run() {
   };
   /** How far the sheet of this page still is from the title. */
   const below = (page) => small.locator(`${page} .snaps`).evaluate((box) => box.querySelector(".sheetbox").offsetTop - box.scrollTop);
+  /** Whether the first step above the sheet, the row of mailboxes, is out of sight. */
+  const firstGone = (page) =>
+    small.locator(`${page} .snaps`).evaluate((box) => {
+      const first = box.querySelector(".above").firstElementChild;
+      return first.offsetTop + first.clientHeight <= box.scrollTop + 1;
+    });
   await swipe(90);
-  await until("the mailboxes to go away", async () => (await below(".plist")) === 0);
+  await until("the mailboxes to go away", () => firstGone(".plist"));
+  await pause(400);
+  // The search field below them is the next step.
+  if ((await below(".plist")) !== 0) await swipe(90);
+  await until("the search field to go away", async () => (await below(".plist")) === 0);
   mail.deliver("ana@x.example", plain("Ferry Line <info@ferry.example>", "The last boat", "It leaves at nine.", 0));
   await small.locator(".prow").filter({ hasText: "The last boat" }).waitFor({ timeout: 20_000 });
   await pause(300);
