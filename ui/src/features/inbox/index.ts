@@ -1,5 +1,5 @@
 import "./inbox.css";
-import type { View } from "$lib/api";
+import type { MailRow, View } from "$lib/api";
 import type { Feature, Folder } from "$lib/feature";
 import { t } from "$lib/i18n";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
@@ -9,6 +9,7 @@ import { emptyView, markMail, readAll } from "./api";
 import { box } from "./box.svelte";
 import InboxLoader from "./InboxLoader.svelte";
 import { archiveOrReturn } from "./menu";
+import { tellRefusals } from "./refused";
 import UnreadFilter from "./UnreadFilter.svelte";
 
 const allRead = (view: View, account: string | null): MenuItem => ({
@@ -47,6 +48,10 @@ function status(view: View, account: string | null): string {
   return t("list.mails", { n: mailboxes.total(view, account) });
 }
 
+const aimed = (act: (mail: MailRow) => void): void => {
+  if (box.aimed) act(box.aimed);
+};
+
 const entry = (id: View, order: number, more: Partial<Folder> & Pick<Folder, "icon">): Folder => ({
   id,
   order,
@@ -59,7 +64,10 @@ const entry = (id: View, order: number, more: Partial<Folder> & Pick<Folder, "ic
 
 export const inbox: Feature = {
   id: "inbox",
-  start: () => box.start(),
+  start: () => {
+    box.start();
+    tellRefusals();
+  },
   Layers: InboxLoader,
   PhoneHead: UnreadFilter,
   folders: [
@@ -78,9 +86,9 @@ export const inbox: Feature = {
   keys: {
     j: () => box.step(1),
     k: () => box.step(-1),
-    e: () => box.mail && archiveOrReturn(box.mail),
-    s: () => box.mail && void box.mark([box.mail], { starred: !box.mail.starred }),
-    u: () => box.mail && void box.mark([box.mail], { unread: !box.mail.unread }),
-    Delete: () => box.mail && box.remove(box.mail),
+    e: () => aimed((mail) => archiveOrReturn(mail)),
+    s: () => aimed((mail) => void box.mark([mail], { starred: !mail.starred })),
+    u: () => aimed((mail) => void box.mark([mail], { unread: !mail.unread })),
+    Delete: () => aimed((mail) => box.remove(mail)),
   },
 };

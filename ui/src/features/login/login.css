@@ -1,0 +1,95 @@
+.entry {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s4);
+  padding-block: var(--s4);
+  overflow: auto;
+  background: var(--ground);
+}
+/* In the middle, but a low window can still scroll to the top. */
+.entry > .brand {
+  margin-top: auto;
+}
+.entry > .panel {
+  flex: none;
+  margin-bottom: auto;
+  width: min(440px, calc(100% - 32px));
+  padding: var(--s2);
+  container-type: inline-size;
+}
+.entry .face {
+  border-radius: calc(var(--radius) - 8px);
+}
+.entry .face > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.entry .face h1 {
+  font-size: var(--t-h);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.entry .face h1 + span {
+  margin-top: auto;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.entry form {
+  padding: var(--s6) var(--s4) var(--s4);
+}
+.entry form,
+.login-change {
+  display: grid;
+  gap: var(--s4);
+}
+.entry form > p,
+.login-change > p {
+  color: var(--ink2);
+}
+.login-send .btn {
+  width: 100%;
+  justify-content: center;
+}
+/* It says how long to wait, so it stays readable. */
+.login-send .btn:not(.main) {
+  opacity: 1;
+  color: var(--ink2);
+}
+.login-send .login-wrong {
+  padding-bottom: var(--s3);
+  color: var(--danger);
+  font-weight: 500;
+}
+.entry input[name="code"] {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+[data-layout="desktop"] .login-change .btn {
+  width: auto;
+  margin-inline-start: auto;
+}
+[data-layout="phone"] .entry {
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  background: var(--head);
+}
+[data-layout="phone"] .entry .phd {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s4);
+  padding-block: calc(var(--sb) + var(--s6)) var(--s6);
+}
+[data-layout="phone"] .entry .pst {
+  width: 52px;
+}
+[data-layout="phone"] .login-send .btn {
+  min-height: 56px;
+  font-size: 16px;
+}

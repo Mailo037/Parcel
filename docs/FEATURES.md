@@ -26,20 +26,21 @@ What a feature gets from `Context`:
 
 1. Create `ui/src/features/<name>/` with
    - `api.ts`: one typed function per method, made with `call` from `$lib/api`,
-   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries, buttons below a mail, the title bar, shortcuts,
+   - `index.ts`: exports a `Feature` from `$lib/feature`. That file explains every place a feature can fill: folders, the main button, pages, menu entries, pages of the settings, buttons below a mail, the title bar, shortcuts,
    - `<name>.css` if it needs its own styles, with logical properties and tokens only,
    - `demo.ts`: exports `demo` with sample answers, so that `npm run demo` shows the feature.
 2. Add it to the list in `ui/src/features/index.ts`.
-3. Put its texts into every file in `ui/src/lib/i18n/locales`, English first.
+3. Put its texts into `ui/src/lib/i18n/locales/en.json`. The other languages show English until somebody translates them, see [LANGUAGES.md](LANGUAGES.md).
 
 What is there already:
 
-|                               |                                                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| `$lib/ui/*`                   | Buttons, sheets, switches, segments, stamps, icons                                               |
-| `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                 |
-| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press                                 |
-| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one |
-| `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                          |
-| `$lib/state/place.svelte`     | The folder and the mailbox that are shown                                                        |
-| `$features/inbox/box.svelte`  | The list on screen and the open mail                                                             |
+|                               |                                                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$lib/ui/*`                   | Buttons, fields, sheets, switches, segments, stamps, icons, links that open outside. `SettingsPart` is a part of a settings page, `SettingRow` one line of it |
+| `$lib/state/notices.svelte`   | `say` with undo, `ask` before something final, `fail` for errors                                                                                              |
+| `$lib/state/menu.svelte`      | `holds` gives an element its menu for right click and long press. The innermost wins, marked text keeps the browser's menu                                    |
+| `$lib/state/layers.svelte`    | Everything that lies on top registers here, so that Escape and the back button close the top one                                                              |
+| `$lib/state/settings.svelte`  | `show` opens the settings, also straight at a page or at an inner page, such as one mailbox                                                                   |
+| `$lib/state/mailboxes.svelte` | The connected mailboxes                                                                                                                                       |
+| `$lib/state/place.svelte`     | The folder and the mailbox that are shown                                                                                                                     |
+| `$features/inbox/box.svelte`  | The list on screen and the open mail                                                                                                                          |

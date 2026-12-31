@@ -1,5 +1,6 @@
 <script lang="ts">
   import { folder } from "$features";
+  import MailboxNote from "$features/mailboxes/MailboxNote.svelte";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds } from "$lib/state/menu.svelte";
@@ -10,20 +11,27 @@
   import { box } from "./box.svelte";
   import ListEnd from "./ListEnd.svelte";
   import { mailMenu } from "./menu";
-  import { faceName, grouped, rowName, rowTime } from "./rows";
+  import { faceName, grouped, rowLabel, rowName, rowTime } from "./rows";
 
   const current = $derived(folder(place.folder));
   const groups = $derived(grouped(box.rows));
 </script>
 
 <div class="scroll prows" data-out={!box.ready} {@attach fadeEdges}>
+  <MailboxNote />
   {#each groups as group (group.label)}
     <section>
       <h2>{group.label}</h2>
       {#each group.rows as row (row.id)}
         {const mailbox = $derived(mailboxes.get(row.account))}
-        <article class="prow" data-un={row.unread} data-leaving={box.leaving.has(row.id)} {@attach holds(() => mailMenu(row))}>
-          <button class="hit" aria-label={row.subject || t("list.no_subject")} onclick={() => box.show(row)}></button>
+        <article
+          class="prow"
+          data-un={row.unread}
+          data-mail={row.id}
+          data-leaving={box.leaving.has(row.id)}
+          {@attach holds(() => mailMenu(row))}
+        >
+          <button class="hit" aria-label={rowLabel(row)} onclick={() => box.show(row)}></button>
           <Initials name={faceName(row)} tone={mailbox?.stamp ?? "other"} />
           <div class="tx">
             <div class="l1">

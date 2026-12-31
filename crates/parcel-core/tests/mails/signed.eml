@@ -1,0 +1,18 @@
+From: Tim Berg <tim@office.example>
+To: mara@studio.example
+Subject: Signed
+Date: Mon, 9 Mar 2026 08:00:00 +0100
+MIME-Version: 1.0
+Content-Type: multipart/signed; protocol="application/pkcs7-signature"; micalg=sha-256; boundary=sig
+
+--sig
+Content-Type: text/plain; charset=utf-8
+
+The contract is fine.
+--sig
+Content-Type: application/pkcs7-signature; name="smime.p7s"
+Content-Disposition: attachment; filename="smime.p7s"
+Content-Transfer-Encoding: base64
+
+bm90IGEgcmVhbCBzaWduYXR1cmU=
+--sig--

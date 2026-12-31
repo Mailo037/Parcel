@@ -1,0 +1,89 @@
+name: Release
+
+# Releases by itself when main has a version that CHANGELOG.md describes and that is not released yet.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      # Empty when there is nothing to release.
+      version: ${{ steps.look.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: look
+        name: Look for a new version
+        run: |
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          test -n "$version"
+          # Everything below "## 1.2.3" or "## [1.2.3]", with or without a date behind it, up to the next version.
+          awk -v version="$version" '/^## / { found = $2 == version || $2 == "[" version "]"; next } found' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "CHANGELOG.md has no text for $version, so nothing is released." >> "$GITHUB_STEP_SUMMARY"
+          elif git ls-remote --exit-code --tags origin "refs/tags/v$version"; then
+            echo "$version is released already." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Releasing $version." >> "$GITHUB_STEP_SUMMARY"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.look.outputs.version
+        name: Every language has every text
+        run: node scripts/check-locales.mjs --complete
+      - if: steps.look.outputs.version
+        name: The licenses of all libraries are in
+        run: node scripts/licenses.mjs --check
+      - uses: actions/upload-artifact@v7
+        if: steps.look.outputs.version
+        with:
+          name: notes
+          path: notes.md
+
+  check:
+    needs: plan
+    if: needs.plan.outputs.version
+    uses: ./.github/workflows/check.yml
+
+  windows:
+    needs: plan
+    if: needs.plan.outputs.version
+    uses: ./.github/workflows/windows.yml
+    with:
+      sign: true
+    secrets:
+      PARCEL_GOOGLE_CLIENT_SECRET: ${{ secrets.PARCEL_GOOGLE_CLIENT_SECRET }}
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+  # The Android job goes here. It builds the signed APK, uploads it as an artifact named "release-android"
+  # and is added to `needs` below. Every artifact whose name starts with "release-" is published.
+
+  publish:
+    needs: [plan, check, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: notes
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: files
+          merge-multiple: true
+      - name: Create the release and its tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          gh release create "v$VERSION" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Parcel $VERSION" --notes-file notes.md

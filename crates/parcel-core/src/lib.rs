@@ -7,10 +7,13 @@
 mod db;
 mod engine;
 pub mod features;
+mod log;
+pub mod net;
 mod secrets;
 
 pub use db::Db;
 pub use engine::{Config, Context, Engine, FileContent, OauthClient, OauthClients, Platform};
 pub use features::Feature;
+pub use log::log_rules;
 pub use parcel_model as model;
 pub use secrets::{MemorySecrets, SecretStore, Vault};

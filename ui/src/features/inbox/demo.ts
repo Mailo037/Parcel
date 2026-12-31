@@ -11,7 +11,7 @@ import {
   type ViewCount,
 } from "$lib/api";
 import { emit, type Demo } from "$lib/api/demo";
-import { accounts } from "$features/mailboxes/demo";
+import { accounts, onLoaded, samples } from "$features/mailboxes/demo";
 import { SAMPLES } from "./samples";
 
 const VIEWS: View[] = ["inbox", "starred", "drafts", "sent", "archive", "spam", "bin"];
@@ -26,7 +26,7 @@ function when(days: number, clock: string): number {
 }
 
 const mails: Mail[] = SAMPLES.map((sample, index) => {
-  const own = accounts.find((account) => account.id === sample.account)!;
+  const own = samples.find((account) => account.id === sample.account)!;
   const me = { name: own.sender_name, address: own.address };
   const other = { name: sample.name, address: sample.address };
   const lines = sample.text.split("\n\n");
@@ -45,8 +45,9 @@ const mails: Mail[] = SAMPLES.map((sample, index) => {
     answered: false,
     has_files: sample.files.length > 0,
     cc: [],
+    bcc: [],
     reply_to: [],
-    body: { text: sample.text, html: sample.html, remote_images: false },
+    body: { text: sample.text, html: sample.html, remote_images: sample.html?.includes("data-remote-src") ?? false },
     files: sample.files.map((file, part) => ({
       part,
       name: file.name,
@@ -57,10 +58,19 @@ const mails: Mail[] = SAMPLES.map((sample, index) => {
   };
 });
 
+/** A mailbox that was just connected gets two mails of its own. */
+onLoaded.push((account) => {
+  const me = { name: account.sender_name, address: account.address };
+  const first = mails.filter((mail) => ["home", "club"].includes(mail.account) && mail.folder === "inbox").slice(0, 2);
+  for (const mail of first)
+    mails.push({ ...structuredClone(mail), id: Math.max(...mails.map(({ id }) => id)) + 1, account: account.id, to: [me], unread: true });
+  changed(mails.map((mail) => mail.id));
+});
+
 const has = (mail: Mail, view: View) =>
   view === "starred" ? mail.starred && mail.folder !== "bin" && mail.folder !== "spam" : mail.folder === view;
 const live = (mail: Mail) => accounts.some((account) => account.id === mail.account);
-const row = ({ cc: _cc, reply_to: _reply, body: _body, files: _files, ...rest }: Mail): MailRow => rest;
+const row = ({ cc: _cc, bcc: _bcc, reply_to: _reply, body: _body, files: _files, ...rest }: Mail): MailRow => rest;
 
 function changed(ids: number[]): void {
   for (const account of accounts)

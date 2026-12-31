@@ -1,7 +1,9 @@
 <script lang="ts">
   import { features, folder, pages } from "$features";
+  import { box } from "$features/inbox/box.svelte";
   import PhoneList from "$features/inbox/PhoneList.svelte";
   import PhoneReader from "$features/inbox/PhoneReader.svelte";
+  import Welcome from "$features/mailboxes/Welcome.svelte";
   import { t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { place } from "$lib/state/place.svelte";
@@ -15,22 +17,24 @@
   const account = $derived(place.account ? mailboxes.get(place.account) : undefined);
   const status = $derived(current.status?.(place.account) ?? "");
   const heads = features.flatMap((feature) => feature.PhoneHead ?? []);
+  /** Nothing to filter, to count or to list yet. */
+  const none = $derived(mailboxes.loaded && mailboxes.all.length === 0);
 </script>
 
 <div class="ph">
-  <section class="pg plist" aria-label={t(current.name)} data-shown={place.page === "mail"} inert={place.page !== "mail"}>
+  <section class="pg plist" aria-label={t(current.name)} data-shown={place.page === "mail"} inert={place.page !== "mail" || box.reading}>
     <header class="phd">
       <div class="pbar">
         <button class="ptitle" aria-expanded={choosing} aria-label={t("nav.choose_folder")} onclick={() => (choosing = true)}>
           <h1>{t(current.name)}<Icon name="down" /></h1>
-          <span>{account ? t("list.mailbox_status", { mailbox: account.name, status }) : status}</span>
+          {#if !none}<span>{account ? t("list.mailbox_status", { mailbox: account.name, status }) : status}</span>{/if}
         </button>
-        {#each heads as Head, index (index)}<Head />{/each}
+        {#if !none}{#each heads as Head, index (index)}<Head />{/each}{/if}
       </div>
-      <MailboxStrip />
+      {#if !none}<MailboxStrip />{/if}
     </header>
     <main class="sheetbox">
-      {#if current.List}{const List = $derived(current.List)}<List />{:else}<PhoneList />{/if}
+      {#if none}<Welcome />{:else if current.List}{const List = $derived(current.List)}<List />{:else}<PhoneList />{/if}
     </main>
   </section>
 
@@ -40,7 +44,7 @@
     </section>
   {/each}
 
-  <TabBar />
+  <TabBar covered={box.reading} />
   <PhoneReader />
   <FolderSheet open={choosing} onclose={() => (choosing = false)} />
 </div>

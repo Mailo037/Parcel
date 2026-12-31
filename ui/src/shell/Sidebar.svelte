@@ -1,6 +1,6 @@
 <script lang="ts">
   import { extras, folders, main } from "$features";
-  import { accountMenu, addMailbox } from "$features/mailboxes";
+  import { accountMenu, addMailbox, helpMailbox, inTrouble, troubleText } from "$features/mailboxes";
   import { number, t } from "$lib/i18n";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
   import { holds } from "$lib/state/menu.svelte";
@@ -28,7 +28,7 @@
         class="nav"
         data-on={place.folder === folder.id}
         aria-current={place.folder === folder.id ? "page" : undefined}
-        aria-label={t(folder.name)}
+        aria-label={count > 0 ? `${t(folder.name)}, ${folder.status?.(place.account) ?? number(count)}` : t(folder.name)}
         onclick={() => place.go(folder.id)}
         {@attach label(t(folder.name))}
         {@attach holds(() => [
@@ -41,7 +41,7 @@
       </button>
     {/each}
 
-    <h2 class="lab">{t("mailboxes.title")}</h2>
+    <h2><span class="lab">{t("mailboxes.title")}</span></h2>
     <button
       class="nav"
       data-on={place.account === null}
@@ -52,21 +52,24 @@
       <span class="nic"><Icon name="all" /></span><span class="lab">{t("mailboxes.all")}</span>
     </button>
     {#each mailboxes.all as account (account.id)}
-      <button
-        class="nav"
-        data-on={place.account === account.id}
-        aria-label={account.name}
-        onclick={() => place.only(place.account === account.id ? null : account.id)}
-        {@attach label(account.name)}
-        {@attach holds(() => accountMenu(account))}
-      >
-        <span class="nic"><Stamp stamp={account.stamp} /></span><span class="lab">{account.name}</span>
-        {#if account.state.kind === "sign_in_needed" || account.state.kind === "failed"}
-          <span class="num trouble"><Icon name="alert" /></span>
-        {:else}
-          <span class="num" data-show={account.unread > 0}>{account.unread > 0 ? number(account.unread) : ""}</span>
+      <div class="boxnav">
+        <button
+          class="nav"
+          data-on={place.account === account.id}
+          aria-label={account.unread > 0 ? `${account.name}, ${t("list.unread", { n: account.unread })}` : account.name}
+          onclick={() => place.only(place.account === account.id ? null : account.id)}
+          {@attach label(account.name)}
+          {@attach holds(() => accountMenu(account))}
+        >
+          <span class="nic"><Stamp stamp={account.stamp} /></span><span class="lab">{account.name}</span>
+          <span class="num" data-show={account.unread > 0 && !inTrouble(account)}>{account.unread > 0 ? number(account.unread) : ""}</span>
+        </button>
+        {#if inTrouble(account)}
+          <button class="trouble" aria-label={troubleText(account)} title={troubleText(account)} onclick={() => helpMailbox(account)}>
+            <Icon name="alert" />
+          </button>
         {/if}
-      </button>
+      </div>
     {/each}
     <button class="nav" aria-label={t("mailboxes.add")} onclick={() => addMailbox()} {@attach label(t("mailboxes.add"))}>
       <span class="nic"><Icon name="plus" /></span><span class="lab">{t("mailboxes.add")}</span>

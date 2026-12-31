@@ -24,6 +24,8 @@ async fn a_new_engine_is_empty_and_can_be_opened_again() {
         assert_eq!(accounts, json!([]));
         let page = engine.call(Call { method: "mail.list".into(), params: json!({ "view": "inbox" }) }).await.unwrap();
         assert_eq!(page["mails"], json!([]));
+        engine.catch_up().await.unwrap();
+        assert_eq!(engine.wake_at().await.unwrap(), None);
         engine.stop().await;
     }
 }

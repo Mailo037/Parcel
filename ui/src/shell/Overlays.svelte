@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flushSync } from "svelte";
   import { t } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { menu } from "$lib/state/menu.svelte";
@@ -17,7 +18,7 @@
   // The menu stays inside the window. On the phone it is a sheet and the place does not matter.
   $effect(() => {
     if (!menu.open) return;
-    left = Math.max(GAP, Math.min(menu.x, window.innerWidth - el.offsetWidth - GAP));
+    left = Math.max(GAP, Math.min(menu.ends ? menu.x - el.offsetWidth : menu.x, window.innerWidth - el.offsetWidth - GAP));
     top = Math.max(GAP, Math.min(menu.y, window.innerHeight - el.offsetHeight - GAP));
     return layers.push(() => menu.close(), el);
   });
@@ -46,14 +47,15 @@
   onkeydown={arrows}
 >
   {#each menu.groups as group, index (index)}
-    {#if index > 0}<i class="space"></i>{/if}
-    {#each group as item (item.text)}
+    {#if index > 0}<hr class="line" />{/if}
+    {#each group as item, line (line)}
       <button
         class="mi"
         role="menuitem"
         data-danger={item.danger}
         onclick={() => {
-          menu.close();
+          // First the menu is gone, with its layer. What opens now lies above the right things and gets the focus back later.
+          flushSync(() => menu.close());
           item.act();
         }}
       >

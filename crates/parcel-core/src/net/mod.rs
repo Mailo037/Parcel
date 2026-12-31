@@ -1,0 +1,4 @@
+//! Connections to the outside. Everything secret goes through [`tls`], there is no other way out.
+
+pub mod imap;
+pub mod tls;

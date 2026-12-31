@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { untrack } from "svelte";
   import { features } from "$features";
   import { host } from "$lib/api";
+  import type { Gate as GatePage } from "$lib/feature";
   import { direction, language } from "$lib/i18n";
   import { layers } from "$lib/state/layers.svelte";
   import { mailboxes } from "$lib/state/mailboxes.svelte";
@@ -9,14 +10,25 @@
   import { prefs } from "$lib/state/prefs.svelte";
   import { screen } from "$lib/state/screen.svelte";
   import { sidebar } from "$lib/state/sidebar.svelte";
+  import { followHistory } from "./shell/back.svelte";
   import Desktop from "./shell/Desktop.svelte";
   import Overlays from "./shell/Overlays.svelte";
   import Phone from "./shell/Phone.svelte";
 
-  onMount(() => {
+  let { Gate }: { Gate: GatePage | null } = $props();
+  let passed = $state(false);
+  const open = $derived(passed || !Gate);
+
+  $effect(() => {
+    if (open) untrack(start);
+  });
+
+  function start() {
     void mailboxes.start().catch((error: unknown) => notices.fail(error));
     for (const feature of features) void feature.start?.();
-  });
+  }
+
+  if (host().platform === "web") followHistory();
 
   $effect(() => {
     document.documentElement.lang = language();
@@ -29,10 +41,13 @@
       );
   });
 
+  $effect(() => host().drawn?.(screen.theme));
+
   const typing = (target: EventTarget | null) =>
     target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
   function keys(event: KeyboardEvent) {
+    if (!open) return;
     if (event.key === "Escape") {
       if (layers.closeTop()) event.preventDefault();
       return;
@@ -73,9 +88,13 @@
   data-platform={host().platform}
   oncontextmenu={noMenu}
 >
-  {#if screen.phone}<Phone />{:else}<Desktop />{/if}
-  {#each features as feature (feature.id)}
-    {#if feature.Layers}<feature.Layers />{/if}
-  {/each}
+  {#if open}
+    {#if screen.phone}<Phone />{:else}<Desktop />{/if}
+    {#each features as feature (feature.id)}
+      {#if feature.Layers}<feature.Layers />{/if}
+    {/each}
+  {:else if Gate}
+    <Gate onpass={() => (passed = true)} />
+  {/if}
   <Overlays />
 </div>

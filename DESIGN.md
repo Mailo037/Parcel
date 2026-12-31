@@ -5,9 +5,9 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 ## Design language
 
 - **Feel**: a friendly mail desk. Every mailbox is a stamp with its own paper colour.
-- **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head.
+- **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head. Things are kept apart by space and colour. Only the groups of a menu, and the folders and mailboxes of the folded sidebar, have a thin line between them.
 - **Shape**: 16 px radius, 8 px for small things, 26 px for the sheets on the phone. Fully round only for the phone's tab bar, the unread dot, the switch knob and the postmark.
-- **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first.
+- **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
 - **Icons**: own rounded set, 1.75 px line, outline when off and filled when on.
 - **Motion**: 160 to 280 ms ease-out. Things fade, slide or fold out. Reduced motion is respected.
@@ -17,7 +17,8 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 - The same accent, font, icons and stamps.
 - One paper colour per mailbox. It colours the stamp, the address label of an open mail and the head of a new mail. On the phone it also colours the initials and the mailbox tag in the list.
-- The postmark carries date and time on every size.
+- The postmark carries date and time on every size. No name and no address runs under it, long ones break.
+- A mail to many people names the first three. The others wait behind a button with their number.
 - Choosing another sender changes the stamp and the paper colour.
 
 ## Differences on purpose
@@ -78,6 +79,21 @@ Spacious is the default. The app remembers the choice per device.
 - Switch: on the phone at the bottom of the folder sheet behind the title, on the desktop with an icon in the head of the list.
 - In Compact on the phone, the main targets stay at 44 px or more. The search filters, form fields and calendar days go down to 38 to 40 px. Check these on a real device.
 
+- Switching the view and folding the sidebar move everything from its old place to the new one. Icons and mails never fade or hide on the way, because that flickers, and nothing loads again. `ui/src/lib/ui/recast.ts` does that.
+
+## Menus
+
+- Small in both views: 32 px for an entry on the desktop with 14 px text, 44 to 48 px on the phone. As wide as the longest entry, at most 280 px.
+- A line separates the groups. What deletes something is always the last group, on its own.
+
+## Settings
+
+- One subject, one page: Appearance, Language, Mailboxes, Security. A feature adds a page of its own instead of rows on somebody else's.
+- On the desktop one window with the list of pages on the side. It is 820 by 600 px on every page, or smaller when the app is. A page that is longer scrolls. Nothing in the settings opens a second window, only connecting a mailbox and questions do.
+- On the phone a list of the pages with what is chosen right now. Each page slides in, and back leads out the same way.
+- What changes the look shows itself: small flat drawings of the app in the colours of the theme they stand for.
+- Every line lies on a flat block of its own. Parts of a page have a title and 24 px between them.
+
 ## Search
 
 - Searches names, addresses, subjects, text and file names in every folder except the bin. Accents do not matter, and every word has to match.
@@ -86,6 +102,15 @@ Spacious is the default. The app remembers the choice per device.
 - Filters: Unread, Starred, With files. The selected mailbox limits the search too.
 - No match: one line, and a button that searches everywhere when a filter or mailbox was set.
 - Desktop keys: `/` starts a search, the arrow keys step through the results, Escape ends it.
+
+## Mail with its own look
+
+- Mail without own colours lies on the panel and takes the text colour of the theme. Black on white counts as no colour, because mail programs write it by themselves.
+- Designed mail keeps its colours on a sheet of its own, as wide as the address label. In the dark theme the mail menu turns any mail around.
+- Mail that is wider than the window gets smaller, down to half its size. The words in its tables stay whole.
+- The frame is as tall as the mail. Only a mail that never comes to rest, or one that is taller than a browser can draw, scrolls inside of its frame.
+- Pictures from the web wait behind one quiet line. Until then their place shows their description.
+- Earlier mails are folded behind a button with three dots.
 
 ## Exceptions
 

@@ -53,7 +53,7 @@ pub enum View {
     Bin,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "types.gen.ts")]
 pub struct Person {
     /// May be empty. Then the address is shown.
@@ -132,6 +132,9 @@ pub struct Mail {
     #[ts(flatten)]
     pub row: MailRow,
     pub cc: Vec<Person>,
+    /// Only own drafts and sent mail have them.
+    #[serde(default)]
+    pub bcc: Vec<Person>,
     pub reply_to: Vec<Person>,
     pub body: MailBody,
     pub files: Vec<MailFile>,
@@ -141,7 +144,8 @@ pub struct Mail {
 #[ts(export, export_to = "types.gen.ts")]
 pub struct MailBody {
     /// Cleaned HTML without scripts, forms and remote addresses. Pictures from the web carry their
-    /// address in `data-remote-src` and stay unloaded until the person asks for them.
+    /// address in `data-remote-src`, or `data-remote-background` behind a cell, and stay unloaded until
+    /// the person asks for them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub html: Option<String>,
@@ -234,6 +238,20 @@ pub struct ViewCount {
     pub unread: u32,
 }
 
+/// `data` of the `feature` event with the name `mail`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export, export_to = "types.gen.ts")]
+pub enum MailEvent {
+    /// The server refused a change of these mails for good, so they are as they were before. A mail that could
+    /// not be uploaded stays on this computer.
+    Refused {
+        account: AccountId,
+        #[ts(type = "Array<number>")]
+        ids: Vec<MailId>,
+    },
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -265,6 +283,7 @@ mod tests {
                 has_files: false,
             },
             cc: vec![],
+            bcc: vec![],
             reply_to: vec![],
             body: MailBody::default(),
             files: vec![],

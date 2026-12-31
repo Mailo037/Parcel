@@ -1,10 +1,13 @@
-// Compares every language with English: missing or unknown texts, lost placeholders, missing plural forms.
+// Compares every language with English: unknown texts, lost placeholders, missing plural forms.
+// A text that is not translated yet shows in English. Only a release needs all of them: `--complete`.
 import { readFileSync, readdirSync } from "node:fs";
 
 const folder = new URL("../ui/src/lib/i18n/locales/", import.meta.url);
 const read = (file) => JSON.parse(readFileSync(new URL(file, folder), "utf8"));
 const english = read("en.json");
 const problems = [];
+const gaps = [];
+const complete = process.argv.includes("--complete");
 
 const texts = (message) => (typeof message === "string" ? [message] : Object.values(message));
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
@@ -26,7 +29,7 @@ for (const file of readdirSync(folder)) {
   for (const [key, original] of Object.entries(english)) {
     const message = messages[key];
     if (message === undefined) {
-      report(`${key} is missing`);
+      (complete ? problems : gaps).push(`${file}: ${key} is missing`);
       continue;
     }
     if (typeof message !== typeof original) {
@@ -54,4 +57,5 @@ if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`${readdirSync(folder).length} languages are complete.`);
+if (gaps.length > 0) console.warn(`${gaps.join("\n")}\n${gaps.length} texts still show in English.`);
+console.log(`${readdirSync(folder).length} languages are fine.`);

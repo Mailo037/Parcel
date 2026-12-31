@@ -7,7 +7,7 @@ export interface MenuItem {
   danger?: boolean;
   act: () => void;
 }
-/** Items in groups. A small space separates the groups, dangerous things come last. */
+/** Items in groups. A line separates the groups. Dangerous things come last, in a group of their own. */
 export type MenuGroups = MenuItem[][];
 
 const HOLD = 480;
@@ -19,12 +19,15 @@ class Menu {
   groups = $state.raw<MenuGroups>([]);
   x = $state(0);
   y = $state(0);
+  /** `x` is where the menu ends, not where it begins. */
+  ends = $state(false);
 
-  show(groups: MenuGroups, x: number, y: number): void {
+  show(groups: MenuGroups, x: number, y: number, ends = false): void {
     this.groups = groups.filter((group) => group.length > 0);
     if (this.groups.length === 0) return;
     this.x = x;
     this.y = y;
+    this.ends = ends;
     this.open = true;
   }
 
@@ -32,7 +35,7 @@ class Menu {
   under(button: HTMLElement, groups: MenuGroups): void {
     const box = button.getBoundingClientRect();
     const rtl = getComputedStyle(button).direction === "rtl";
-    this.show(groups, rtl ? box.left : box.right - 248, box.bottom + 6);
+    this.show(groups, rtl ? box.left : box.right, box.bottom + 6, !rtl);
   }
 
   close(): void {
@@ -42,7 +45,17 @@ class Menu {
 
 export const menu = new Menu();
 
-/** Gives an element its menu on right click and on long press. */
+/** The press that an element inside of another one took already. */
+let taken: Event | undefined;
+
+/** A finger marks text with a long press, and only the browser's own menu can copy marked text or the address of a link. */
+function isText(event: MouseEvent): boolean {
+  const target = event.target as Element;
+  if (!target.closest("[data-selectable]")) return false;
+  return (event as PointerEvent).pointerType === "touch" || target.closest("a[href]") !== null || Boolean(getSelection()?.toString());
+}
+
+/** Gives an element its menu on right click and on long press. Of two elements inside each other the inner one opens its menu. */
 export function holds(groups: () => MenuGroups): Attachment<HTMLElement> {
   return (el) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -50,6 +63,7 @@ export function holds(groups: () => MenuGroups): Attachment<HTMLElement> {
     let x = 0;
     let y = 0;
     const open = (event: MouseEvent) => {
+      if (isText(event)) return;
       event.preventDefault();
       event.stopPropagation();
       clearTimeout(timer);
@@ -57,7 +71,8 @@ export function holds(groups: () => MenuGroups): Attachment<HTMLElement> {
     };
     const down = (event: PointerEvent) => {
       held = false;
-      if (event.pointerType === "mouse") return;
+      if (event.pointerType === "mouse" || taken === event || isText(event)) return;
+      taken = event;
       x = event.clientX;
       y = event.clientY;
       clearTimeout(timer);
