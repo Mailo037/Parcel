@@ -489,8 +489,8 @@ async function run() {
   await swipe(90);
   await until("the mailboxes to go away", () => firstGone(".plist"));
   await pause(400);
-  // The search field below them is the next step.
-  if ((await below(".plist")) !== 0) await swipe(90);
+  // The search field below them is the next step. It is lower than the mailboxes, so a shorter swipe stays above the list.
+  if ((await below(".plist")) !== 0) await swipe(40);
   await until("the search field to go away", async () => (await below(".plist")) === 0);
   mail.deliver("ana@x.example", plain("Ferry Line <info@ferry.example>", "The last boat", "It leaves at nine.", 0));
   await small.locator(".prow").filter({ hasText: "The last boat" }).waitFor({ timeout: 20_000 });
