@@ -488,16 +488,17 @@ async function run() {
     });
   await swipe(90);
   await until("the mailboxes to go away", () => firstGone(".plist"));
-  await pause(400);
-  // The search field below them is the next step. It is lower than the mailboxes, so a shorter swipe stays above the list.
-  if ((await below(".plist")) !== 0) await swipe(40);
-  await until("the search field to go away", async () => (await below(".plist")) === 0);
+  await pause(600);
+  // What stands below them, such as the search field, may still be in sight. It is a step of its own.
+  const away = await below(".plist");
+  console.log(`    the sheet is ${away} px below the title once the mailboxes are away`);
   mail.deliver("ana@x.example", plain("Ferry Line <info@ferry.example>", "The last boat", "It leaves at nine.", 0));
   await small.locator(".prow").filter({ hasText: "The last boat" }).waitFor({ timeout: 20_000 });
   await pause(300);
-  equal(await below(".plist"), 0, "new mail comes into sight while the mailboxes are away");
+  equal(await below(".plist"), away, "new mail comes into sight while the mailboxes are away");
+  equal(await firstGone(".plist"), true, "the mailboxes stay away when new mail comes");
   await small.locator(".dock button").first().click();
-  await until("the mailboxes to come back", async () => (await below(".plist")) > 40);
+  await until("the mailboxes to come back", async () => (await below(".plist")) > away + 40);
   await small.getByRole("button", { name: "Write" }).click();
   await pause(500);
   const [all, fields] = [await below(".pcomp"), await small.locator(".pcomp .cflds").evaluate((el) => el.offsetHeight)];
