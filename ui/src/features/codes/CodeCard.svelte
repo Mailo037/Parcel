@@ -2,6 +2,7 @@
   import { t } from "$lib/i18n";
   import { menu } from "$lib/state/menu.svelte";
   import { notices } from "$lib/state/notices.svelte";
+  import { pullsAway } from "$lib/ui/away";
   import IconButton from "$lib/ui/IconButton.svelte";
   import Swap from "$lib/ui/Swap.svelte";
   import { openMail } from "$features/inbox/open";
@@ -14,6 +15,8 @@
   /** It would lie right where the finger is about to choose something in a menu. */
   const shown = $derived(codes.open && !menu.open);
 
+  let card: HTMLElement;
+
   function read() {
     if (!mail) return;
     codes.close();
@@ -21,7 +24,21 @@
   }
 </script>
 
-<aside class="codecard" role="status" data-open={shown} data-above={notices.toastOpen} inert={!shown}>
+<aside
+  class="codecard"
+  role="status"
+  data-open={shown}
+  data-above={notices.toastOpen}
+  inert={!shown}
+  bind:this={card}
+  {@attach pullsAway({
+    axis: "x",
+    sides: [-1, 1],
+    at: (way) => `translate(calc(-50% + ${way}), 0)`,
+    fades: () => card,
+    close: () => codes.close(),
+  })}
+>
   {#if mail?.code}
     <button class="codewho" onclick={read}>
       <span><bdi>{t("code.from", { name: mail.from.name || mail.from.address })}</bdi></span>

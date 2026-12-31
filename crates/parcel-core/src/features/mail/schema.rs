@@ -144,6 +144,15 @@ CREATE TABLE mail_words (
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX mail_words_person ON mail_words (person);
 ",
+    "
+-- What the server refuses is tried again later. `since` is the time of the first refusal, `due` the time of the
+-- next try. Both are 0 when there is no trouble. The `tries` of the queue are only the refusals that were meant.
+ALTER TABLE mail_queue ADD COLUMN since INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE mail_rest ADD COLUMN since INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE mail_rest ADD COLUMN due INTEGER NOT NULL DEFAULT 0;
+-- When the newest mail came in, by the clock of the server. Much older mail that turns up later is no news.
+ALTER TABLE mail_folders ADD COLUMN newest INTEGER NOT NULL DEFAULT 0;
+",
     // What has to be typed in somewhere else, see `content::code`. NULL when there is none, and for own mail.
     "ALTER TABLE mails ADD COLUMN code TEXT;",
 ];

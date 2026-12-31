@@ -1,6 +1,7 @@
 //! A small IMAP server in memory. It can do what Dovecot does not: be Gmail, be old, and fail on purpose.
+#![allow(dead_code, reason = "not every test file needs all of it")]
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -15,6 +16,8 @@ use super::mail_support::{date, letter};
 pub enum Twist {
     Normal,
     Refuse,
+    /// Refused in the words of this server.
+    No(&'static str),
     /// The connection is gone before the command is carried out.
     Lose,
     /// The command is carried out, but the connection is gone before the answer.
@@ -51,7 +54,11 @@ pub struct World {
     flags: BTreeMap<u64, BTreeSet<String>>,
     next_id: u64,
     pub password_works: bool,
+    /// What the next sign-ins get instead of an honest answer.
+    pub welcomes: VecDeque<&'static str>,
     pub sign_ins: usize,
+    /// Whoever waits for news loses the connection instead of hearing it.
+    pub hangs_up: bool,
     /// Every command that arrived, without its tag.
     pub log: Vec<String>,
     script: Script,
@@ -195,7 +202,9 @@ impl Fake {
             flags: BTreeMap::new(),
             next_id: 1_000_000_000_000,
             password_works: true,
+            welcomes: VecDeque::new(),
             sign_ins: 0,
+            hangs_up: false,
             log: vec![],
             script: Box::new(|_| Twist::Normal),
         };
@@ -257,6 +266,19 @@ impl Fake {
     }
 }
 
+/// A server with the most common folders and these abilities.
+pub async fn plain(abilities: &'static str) -> Fake {
+    let folders = [
+        ("INBOX", ""),
+        ("Drafts", "\\Drafts"),
+        ("Sent", "\\Sent"),
+        ("Archive", "\\Archive"),
+        ("Junk", "\\Junk"),
+        ("Trash", "\\Trash"),
+    ];
+    Fake::start(abilities, &folders).await
+}
+
 struct Guest {
     stream: BufReader<TcpStream>,
     world: Arc<Mutex<World>>,
@@ -283,12 +305,12 @@ impl Guest {
             if command.starts_with("AUTHENTICATE") {
                 self.say(b"+ \r\n").await?;
                 self.line().await?;
-                let works = {
+                let answer = {
                     let mut world = self.world.lock().unwrap();
                     world.sign_ins += 1;
-                    world.password_works
+                    let honest = if world.password_works { "OK welcome" } else { "NO [AUTHENTICATIONFAILED] wrong password" };
+                    world.welcomes.pop_front().unwrap_or(honest)
                 };
-                let answer = if works { "OK welcome" } else { "NO [AUTHENTICATIONFAILED] wrong password" };
                 self.say(format!("{tag} {answer}\r\n").as_bytes()).await?;
                 continue;
             }
@@ -308,6 +330,10 @@ impl Guest {
                 Twist::Lose => return None,
                 Twist::Refuse => {
                     self.say(format!("{tag} NO not today\r\n").as_bytes()).await?;
+                    continue;
+                }
+                Twist::No(words) => {
+                    self.say(format!("{tag} NO {words}\r\n").as_bytes()).await?;
                     continue;
                 }
                 Twist::Say(answer) => {
@@ -342,7 +368,13 @@ impl Guest {
             tokio::select! {
                 _ = changes.changed() => {
                     let folder = self.folder?;
-                    let count = self.world.lock().unwrap().folder(folder).mails.len();
+                    let count = {
+                        let mut world = self.world.lock().unwrap();
+                        if world.hangs_up {
+                            return None;
+                        }
+                        world.folder(folder).mails.len()
+                    };
                     self.say(format!("* {count} EXISTS\r\n").as_bytes()).await?;
                 }
                 line = self.line() => {
@@ -451,7 +483,7 @@ impl Guest {
 }
 
 /// Whether a number is in a set like `3:5,9` or `7:*`.
-fn within(set: &str, number: u32, last: u32) -> bool {
+pub fn within(set: &str, number: u32, last: u32) -> bool {
     set.split(',').any(|range| {
         let (from, to) = range.split_once(':').unwrap_or((range, range));
         let read = |text: &str| text.parse().unwrap_or(last);

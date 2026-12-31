@@ -147,6 +147,6 @@ export const demo: Demo = {
       for (const mail of inView(view, account)) mails.splice(mails.indexOf(mail), 1);
       changed([]);
     },
-    "mail.refresh": () => null,
+    "mail.refresh": () => new Promise((done) => setTimeout(() => done(null), 1200)),
   },
 };

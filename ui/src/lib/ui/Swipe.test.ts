@@ -83,13 +83,10 @@ it("slides out a row that leaves, and brings it back when that fails", async () 
   expect(row.dataset.away).toBe("false");
 });
 
-it("leaves scrolling, the mouse, the long press and a lost finger alone", () => {
+it("leaves scrolling, the long press and a lost finger alone", () => {
   finger("pointerdown", 200);
   finger("pointermove", 205, 40);
   finger("pointermove", 400, 40);
-  expect(row.dataset.away).toBe("false");
-
-  pull(200, { pointerType: "mouse" });
   expect(row.dataset.away).toBe("false");
 
   finger("pointerdown", 200);
@@ -102,6 +99,12 @@ it("leaves scrolling, the mouse, the long press and a lost finger alone", () => 
   finger("pointercancel", 400);
   expect(row.dataset.away).toBe("false");
   expect(archive.act).not.toHaveBeenCalled();
+});
+
+it("can be pulled with the mouse", () => {
+  pull(-200, { pointerType: "mouse", buttons: 1 });
+  finger("pointerup", 0, 0, { pointerType: "mouse" });
+  expect(read.act).toHaveBeenCalledOnce();
 });
 
 it("does not open the row that was pulled", () => {

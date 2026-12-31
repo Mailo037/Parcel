@@ -9,6 +9,7 @@ import { emptyView, markMail, readAll } from "./api";
 import { box } from "./box.svelte";
 import InboxLoader from "./InboxLoader.svelte";
 import { archiveOrReturn } from "./menu";
+import { tellRefusals } from "./refused";
 import SwipeSettings from "./SwipeSettings.svelte";
 import UnreadFilter from "./UnreadFilter.svelte";
 
@@ -23,6 +24,12 @@ const allRead = (view: View, account: string | null): MenuItem => ({
       })
       .catch((error: unknown) => notices.fail(error));
   },
+});
+
+const look = (account: string | null): MenuItem => ({
+  text: t("list.refresh"),
+  icon: "refresh",
+  act: () => void box.refresh(account),
 });
 
 const clearOut = (view: "bin" | "spam", account: string | null): MenuItem => ({
@@ -64,12 +71,20 @@ const entry = (id: View, order: number, more: Partial<Folder> & Pick<Folder, "ic
 
 export const inbox: Feature = {
   id: "inbox",
-  start: () => box.start(),
+  start: () => {
+    box.start();
+    tellRefusals();
+  },
   Layers: InboxLoader,
   PhoneHead: UnreadFilter,
   Settings: SwipeSettings,
   folders: [
-    entry("inbox", 10, { icon: "inbox", tab: true, count: (account) => mailboxes.unread("inbox", account) }),
+    entry("inbox", 10, {
+      icon: "inbox",
+      tab: true,
+      count: (account) => mailboxes.unread("inbox", account),
+      menu: (account) => [[look(account), allRead("inbox", account)]],
+    }),
     entry("starred", 20, { icon: "star", tab: true }),
     entry("drafts", 50, { icon: "draft", count: (account) => mailboxes.total("drafts", account), menu: undefined }),
     entry("sent", 60, { icon: "send", menu: undefined }),

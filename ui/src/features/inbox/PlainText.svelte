@@ -3,10 +3,11 @@
   import { t } from "$lib/i18n";
   import IconButton from "$lib/ui/IconButton.svelte";
   import LinkedText from "./LinkedText.svelte";
-  import { parts } from "./quotes";
+  import { MANY, parts } from "./quotes";
 
   let { text }: { text: string } = $props();
   const found = $derived(parts(text));
+  const links = $derived(text.split(/:\/\/|www\.|@/i).length <= MANY);
   const unfolded = new SvelteSet<number>();
 
   const flip = (index: number) => {
@@ -14,10 +15,10 @@
   };
 </script>
 
-<div class="plain" dir="auto" data-selectable>
+<div class="plain" data-selectable>
   {#each found as part, index (index)}
     {#if part.kind === "text"}
-      {#each part.paragraphs as paragraph, line (line)}<p dir="auto"><LinkedText text={paragraph} /></p>{/each}
+      {#each part.paragraphs as paragraph, line (line)}<LinkedText text={paragraph} {links} />{/each}
     {:else}
       {const open = $derived(!part.folded || unfolded.has(index))}
       {#if part.folded}
@@ -32,7 +33,7 @@
       <div class="unf" data-open={open} inert={!open}>
         <blockquote>
           {#each part.paragraphs as { depth, text: quoted }, line (line)}
-            <p dir="auto" style:--depth={Math.min(depth, 6) - 1}><LinkedText text={quoted} /></p>
+            <LinkedText text={quoted} {links} depth={Math.min(depth, 6) - 1} />
           {/each}
         </blockquote>
       </div>

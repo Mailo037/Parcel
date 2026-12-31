@@ -6,10 +6,13 @@
 - Read, star, archive, delete and mark mail. Everything happens at once, also without a connection, and reaches the provider in the background. The last step can be undone.
 - Connect mailboxes: Gmail and iCloud with an app password, Outlook with a sign-in page, Proton Mail through its Bridge, every other mailbox with its password. Parcel finds the servers itself, and they can be entered by hand.
 - Rename a mailbox, change its stamp, sign in again or remove it. Mailboxes that get no new mail say so.
-- HTML mail with its own colours, also in the dark theme. Pictures from the web load only when you ask for them, and earlier mails are folded away.
+- HTML mail with its own colours, also in the dark theme. Pictures from the web load only when you ask for them, and earlier mails are folded away. Very long mails show up to their end.
 - Codes to sign in or to confirm something are found in every mail and are ready to be copied: in the list, above the text, on a card when they arrive, and in the notification.
 - On the phone, pull a mail to the left or right to archive or delete it. The settings offer other actions for each side.
+- Menus and sheets on the phone have a bar and can be pulled down. The mark in the tab bar can be dragged from tab to tab, and messages at the bottom can be pushed away.
+- Look for new mail at any time: pull the list down on the phone, or use the button above the list.
 - Long press on the phone: choose several mails at once, copy an address, open or copy a link, mark a whole folder as read from its tab.
+- Every mail shows all of its recipients. With many of them, a button unfolds the rest.
 - Settings for the language, the theme, the view and the mailboxes.
 - 35 languages, with a mirrored interface for Arabic, Hebrew and Persian. All except English were translated by a machine.
 - Parcel for Windows, with an installer and notifications. The key to your passwords lies in the Windows Credential Manager.

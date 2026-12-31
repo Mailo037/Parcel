@@ -8,11 +8,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
+use futures_util::StreamExt;
 use mail_support::{Boxes, Parcel, a_moment, date, number, pace, until};
 use parcel_core::Db;
 use parcel_core::model::{AccountState, ErrorCode, FolderRole, View};
 use serde_json::json;
-use server::{Fake, Twist};
+use server::{Fake, Twist, plain};
 
 const ALL: &str = "[Gmail]/All Mail";
 const TRASH: &str = "[Gmail]/Trash";
@@ -32,19 +33,6 @@ async fn gmail() -> Fake {
         ("Archive", "\\HasNoChildren"),
     ];
     Fake::start("IDLE MOVE UIDPLUS X-GM-EXT-1 ID", &folders).await
-}
-
-/// A server with the most common folders and these abilities.
-async fn plain(abilities: &'static str) -> Fake {
-    let folders = [
-        ("INBOX", ""),
-        ("Drafts", "\\Drafts"),
-        ("Sent", "\\Sent"),
-        ("Archive", "\\Archive"),
-        ("Junk", "\\Junk"),
-        ("Trash", "\\Trash"),
-    ];
-    Fake::start(abilities, &folders).await
 }
 
 async fn rows(parcel: &Parcel) -> i64 {
@@ -116,7 +104,7 @@ async fn gmail_shows_every_mail_once() {
     parcel.call("refresh", json!({})).await.unwrap();
     parcel.settled().await;
     let new = parcel.id(View::Inbox, 40).await;
-    assert_eq!(parcel.arrived(), [new], "one mail, one message");
+    assert_eq!(parcel.announced(1).await, [new], "one mail, one message");
     assert_eq!(parcel.letters(View::Archive).await, [5, 3, 0]);
     assert_eq!(rows(&parcel).await, 9);
     let world = fake.world();
@@ -357,6 +345,8 @@ async fn a_refused_change_is_taken_back() {
     assert_eq!(fake.world().letters("INBOX"), [2]);
     assert_eq!(parcel.letters(View::Bin).await, [4, 3, 1, 0], "the others are not held up");
     assert_eq!(boxes.state("ana"), Some(AccountState::Ready));
+    until("the word about both", async || parcel.refused().len() >= 2).await;
+    assert_eq!(parcel.refused(), [ids[2], ids[2]], "the person hears about the star and about the move");
 }
 
 #[tokio::test]
@@ -475,7 +465,7 @@ async fn a_server_that_cannot_tell_is_asked() {
         row.starred && !row.unread
     })
     .await;
-    assert_eq!(parcel.arrived().len(), 1);
+    assert_eq!(parcel.announced(1).await.len(), 1);
     assert_eq!(fake.world().commands("IDLE"), 0);
 }
 
@@ -583,7 +573,7 @@ async fn an_expired_session_is_nothing_to_tell() {
     a_moment().await;
     assert_eq!(boxes.states("ana"), [AccountState::Syncing, AccountState::Ready]);
     let new = parcel.id(View::Inbox, 3).await;
-    assert_eq!(parcel.arrived(), [new]);
+    assert_eq!(parcel.announced(1).await, [new]);
     assert_eq!(parcel.list(View::Inbox).await.iter().map(number).collect::<Vec<_>>(), [3, 2, 1, 0]);
 }
 
@@ -603,7 +593,8 @@ async fn whatever_happens_everybody_agrees_in_the_end() {
             runs.push(chaos(seed, abilities));
         }
     }
-    futures_util::future::join_all(runs).await;
+    // More at once only fail because this computer is too slow for them.
+    futures_util::stream::iter(runs).buffer_unordered(40).collect::<Vec<()>>().await;
 }
 
 /// Numbers that look random and are the same in every run.
@@ -672,7 +663,12 @@ async fn chaos(seed: u64, abilities: &'static str) {
         let (_, role, folder) = places[other];
         let action = dice.roll(24);
         match action {
-            0..8 => parcel.move_to(ids[&letter], role).await,
+            0..8 => {
+                // It may just be on its way from one folder to another, or erased.
+                if let Err(error) = parcel.call("move", json!({ "ids": [ids[&letter]], "to": role })).await {
+                    assert_eq!(error.code, ErrorCode::NotFound);
+                }
+            }
             8..11 => {
                 let change = json!({ "ids": [ids[&letter]], "unread": dice.roll(2) == 0, "starred": dice.roll(3) == 0 });
                 parcel.call("mark", change).await.unwrap();

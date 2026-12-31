@@ -11,6 +11,7 @@
   import Icon from "$lib/ui/Icon.svelte";
   import IconButton from "$lib/ui/IconButton.svelte";
   import { fadeEdges } from "$lib/ui/scroll";
+  import Spinner from "$lib/ui/Spinner.svelte";
   import Stamp from "$lib/ui/Stamp.svelte";
   import Swap from "$lib/ui/Swap.svelte";
   import { box } from "./box.svelte";
@@ -53,6 +54,9 @@
   <div class="head">
     <h1>{title}</h1>
     <span class="gap"></span>
+    <IconButton label={t("list.refresh")} onclick={() => box.refresh()}>
+      {#if box.refreshing}<Spinner />{:else}<Icon name="refresh" />{/if}
+    </IconButton>
     <IconButton
       icon="filter"
       active={box.unreadOnly}

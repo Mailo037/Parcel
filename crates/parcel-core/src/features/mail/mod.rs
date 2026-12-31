@@ -219,20 +219,27 @@ impl MailFeature {
     }
 
     async fn shift(&self, MoveMail { ids, to }: MoveMail) -> ApiResult<()> {
-        let touched = self.shared.db(move |tx| changes::shift(tx, &ids, to)).await?;
-        self.shared.sent_later(touched).await;
+        let result = self.shared.db(move |tx| {
+            if changes::all_gone(tx, &ids)? {
+                return Ok(Err(gone()));
+            }
+            changes::shift(tx, &ids, to).map(Ok)
+        });
+        self.shared.sent_later(result.await??).await;
         Ok(())
     }
 
     async fn erase_all(&self, EraseMail { ids }: EraseMail) -> ApiResult<()> {
         let result = self.shared.db(move |tx| {
             if changes::not_erasable(tx, &ids)? > 0 {
-                return Ok(None);
+                return Ok(Err(ApiError::bad_request("only mail in the bin or in spam is erased")));
             }
-            changes::erase(tx, &ids).map(Some)
+            if changes::all_gone(tx, &ids)? {
+                return Ok(Err(gone()));
+            }
+            changes::erase(tx, &ids).map(Ok)
         });
-        let touched = result.await?.ok_or_else(|| ApiError::bad_request("only mail in the bin or in spam is erased"))?;
-        self.shared.sent_later(touched).await;
+        self.shared.sent_later(result.await??).await;
         Ok(())
     }
 
@@ -250,6 +257,10 @@ impl MailFeature {
         self.shared.sent_later(touched).await;
         Ok(())
     }
+}
+
+fn gone() -> ApiError {
+    ApiError::not_found("none of these mails exists anymore")
 }
 
 #[async_trait]

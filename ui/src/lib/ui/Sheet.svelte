@@ -1,6 +1,8 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
   import { layers } from "$lib/state/layers.svelte";
+  import { screen } from "$lib/state/screen.svelte";
+  import Grip from "./Grip.svelte";
 
   interface Props {
     open: boolean;
@@ -53,5 +55,7 @@
   style:z-index={35 + depth * 2}
   onkeydown={round}
 >
+  <!-- On the phone it comes from below. A question stays in the middle, it wants an answer. -->
+  {#if screen.phone && role === "dialog"}<Grip {onclose} />{/if}
   {@render children()}
 </section>

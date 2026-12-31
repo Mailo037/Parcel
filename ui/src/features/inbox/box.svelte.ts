@@ -8,6 +8,8 @@ import { eraseMail, getMail, listMail, markMail, moveMail, refreshMail } from ".
 
 /** Time a row needs to fold away. The same as in inbox.css. */
 const LEAVE = 220;
+/** The least time that a person sees Parcel look for new mail. */
+const SEEN = 700;
 const PAGE = 60;
 /** The engine gives at most this many rows at once. */
 const MOST = 200;
@@ -28,6 +30,8 @@ export class Box {
   /** On the phone the open mail covers the list. */
   reading = $state(false);
   leaving = $state.raw<ReadonlySet<number>>(new Set());
+  /** Somebody asked for new mail and the providers have not answered yet. */
+  refreshing = $state(false);
   /** The row that a shortcut chose. The list scrolls there and gives it the keyboard. */
   pointed = $state<number | null>(null);
   /** Several mails that the person chose on the phone, to do the same with all of them. */
@@ -203,11 +207,17 @@ export class Box {
     }
   }
 
-  async refresh(): Promise<void> {
+  /** Asks the providers for new mail now. */
+  async refresh(account = place.account): Promise<void> {
+    if (this.refreshing) return;
+    this.refreshing = true;
     try {
-      await refreshMail(place.account ?? undefined);
+      // An answer that is there at once would only make the sign flicker.
+      await Promise.all([refreshMail(account ?? undefined), new Promise((done) => setTimeout(done, SEEN))]);
     } catch (error) {
       notices.fail(error);
+    } finally {
+      this.refreshing = false;
     }
   }
 

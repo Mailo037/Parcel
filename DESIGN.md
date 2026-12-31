@@ -17,7 +17,8 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 
 - The same accent, font, icons and stamps.
 - One paper colour per mailbox. It colours the stamp, the address label of an open mail and the head of a new mail. On the phone it also colours the initials and the mailbox tag in the list.
-- The postmark carries date and time on every size.
+- The postmark carries date and time on every size. No name and no address runs under it, long ones break.
+- A mail to many people names the first three. The others wait behind a button with their number.
 - Choosing another sender changes the stamp and the paper colour.
 
 ## Differences on purpose
@@ -30,6 +31,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 | Send later     | List and calendar side by side                      | Tiles, with a calendar behind "Another time"                                                                                                                        |
 | More actions   | Right-click                                         | Long press or the three dots                                                                                                                                        |
 | Quick actions  | Buttons above the mail, and keys                    | Pull a row to the left or right                                                                                                                                     |
+| New mail now   | Button above the list                               | Pull the list down                                                                                                                                                  |
 | Several mails  | One after the other with the keys                   | "Select" in the menu or a tap on the initials. A bar with the actions takes the place of the tab bar                                                                |
 
 ## Pulling a mail aside
@@ -38,6 +40,16 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 - To the right archives and to the left deletes, until the settings say something else. The sides are the same in every language.
 - Deleting this way does not ask first, because Undo brings the mail back. What cannot be undone still asks.
 - Accent for moving, red for deleting, `--mark` for what changes back as easily. A side that makes no sense for a mail gives way a little and stays empty.
+
+## Things that hang on the finger
+
+- What can be moved follows the finger without any delay. Something happens only when the finger lets go: after a flick, or about a third of the way. Otherwise it goes back.
+- Everything that slides in from an edge has a bar there and is pulled back to that edge: menus and sheets down, the folders up. The dark ground gets lighter on the way. The finger may take hold anywhere, as long as nothing scrolls there. A question has no bar, because it wants an answer.
+- The mark in the tab bar can be dragged from tab to tab. The tab below it lights up and the phone ticks. It opens when the finger lets go.
+- Pulling a list down at its start looks for new mail. On the desktop a button in the head of the list does that.
+- A message at the bottom and the card with a code can be pushed away to either side.
+- A side where nothing is gives way a little, less and less.
+- Nothing works only this way. There is always a button, a menu or a key too. With reduced motion things still follow the finger, only the way back is short.
 
 ## Codes
 
@@ -107,7 +119,8 @@ Spacious is the default. The app remembers the choice per device.
 
 - Mail without own colours lies on the panel and takes the text colour of the theme. Black on white counts as no colour, because mail programs write it by themselves.
 - Designed mail keeps its colours on a sheet of its own, as wide as the address label. In the dark theme the mail menu turns any mail around.
-- Mail that is wider than the window gets smaller, down to half its size.
+- Mail that is wider than the window gets smaller, down to half its size. The words in its tables stay whole.
+- The frame is as tall as the mail. Only a mail that never comes to rest, or one that is taller than a browser can draw, scrolls inside of its frame.
 - Pictures from the web wait behind one quiet line. Until then their place shows their description.
 - Earlier mails are folded behind a button with three dots.
 

@@ -120,6 +120,13 @@ async function pull(selector, words, part) {
   shell(`input swipe ${x - way} ${y} ${x + way} ${y} 400`);
 }
 
+/** Drags something by this many pixels of the page. */
+async function drag(selector, across, down, time = 400) {
+  const [x, y] = await spot(selector);
+  const ratio = await page("devicePixelRatio");
+  shell(`input swipe ${x} ${y} ${Math.round(x + across * ratio)} ${Math.round(y + down * ratio)} ${time}`);
+}
+
 /** Where something with these words is, also outside of Parcel. */
 function onScreen(words) {
   const seen = shell("uiautomator dump /sdcard/screen.xml > /dev/null; cat /sdcard/screen.xml; rm /sdcard/screen.xml");
@@ -277,6 +284,24 @@ await expect("back closes the sheet", (now) => now.layers === 0 && now.page === 
 back();
 await expect("back goes to the inbox", (now) => now.page === "Inbox");
 check("still in front", inFront());
+
+// Dragging
+const apart = await page(`(() => {
+  const [first, , last] = [...document.querySelectorAll(".dock button")].map((tab) => tab.offsetLeft + tab.offsetWidth / 2);
+  return last - first;
+})()`);
+await drag(".dock button:nth-of-type(1)", apart, 0, 600);
+await expect("the mark in the tab bar can be dragged to another tab", (now) => now.page === "Mailboxes");
+await tap('.plist[data-shown="true"] .pprovs button:last-child');
+await expect("the sheet opens again", (now) => now.layers === 1);
+await sleep(600);
+await drag(".sheet[data-open='true'] > .grip", 0, 40, 600);
+await sleep(600);
+check("a sheet that is pulled a little stays", (await state()).layers === 1);
+await drag(".sheet[data-open='true'] > .grip", 0, 260);
+await expect("a sheet can be pulled down", (now) => now.layers === 0 && now.page === "Mailboxes");
+await drag(".dock button:nth-of-type(3)", -apart, 0, 600);
+await expect("the mark goes back with the finger", (now) => now.page === "Inbox");
 
 // Looks
 shell("cmd uimode night yes");
@@ -508,6 +533,11 @@ async function pasted() {
 
 /** Pulling a mail aside, and holding it. */
 async function fingers(mail, me, listed) {
+  await drag(".prows h2", 0, 260, 500);
+  const looking = () => page(`Boolean(document.querySelector(".fresh .spin"))`);
+  check("pulling the list down looks for new mail", Boolean(await until(looking, 2)));
+  check("and it comes to an end", Boolean(await until(async () => !(await looking()), 40)));
+
   const archived = () => mail.files(me, "Archive").length;
   const timetable = "Winter timetable";
   await pull(".prow", timetable, 0.2);
@@ -533,6 +563,11 @@ async function fingers(mail, me, listed) {
   await hold(".prow", subject);
   await expect("a long press opens the menu, and it stays", (now) => now.layers === 1);
   picture("menu");
+  await drag(".menu .mi", 0, 300);
+  await expect("the menu can be pulled down, and nothing in it happens", (now) => now.layers === 0);
+  check("the mail is still there", await listed(subject));
+  await hold(".prow", subject);
+  await expect("the menu opens again", (now) => now.layers === 1);
   await tap(".menu .mi", "Select");
   const bar = () => page(`document.querySelector(".picks[data-away='false'] b")?.textContent`);
   check("the bar for chosen mails is there", (await until(bar)) === "1");

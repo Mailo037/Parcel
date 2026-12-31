@@ -301,6 +301,7 @@
   color: var(--head);
 }
 .sheetbox {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -355,6 +356,7 @@
   padding: 6px;
   background: var(--nav);
   border-radius: var(--radius-bar);
+  touch-action: none;
 }
 .dock button {
   position: relative;
@@ -403,6 +405,15 @@
     opacity var(--slow) var(--ease),
     transform 280ms var(--ease),
     width 280ms var(--ease);
+}
+/* The mark hangs on the finger. */
+.dock[data-drag] .pon {
+  transition: none;
+}
+.dock[data-drag="catch"] .pon {
+  transition:
+    transform var(--fast) var(--ease),
+    width var(--fast) var(--ease);
 }
 .fab {
   flex: none;

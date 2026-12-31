@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use super::content::Envelope;
 use super::folders::Found;
 use super::people;
-use super::queue::settle;
+use super::queue::{next_try, settle};
 use super::wire::{Flags, Head};
 
 /// A folder of a mailbox with what is known about it.
@@ -22,6 +22,7 @@ pub struct Folder {
     pub next_uid: u32,
     pub modseq: Option<u64>,
     pub checked: i64,
+    pub newest: i64,
 }
 
 impl Folder {
@@ -45,7 +46,7 @@ pub mod rest {
     pub const TWIN: i64 = 4;
 }
 
-const FOLDER: &str = "id, role, name, everything, validity, next_uid, modseq, checked";
+const FOLDER: &str = "id, role, name, everything, validity, next_uid, modseq, checked, newest";
 
 fn read_folder(row: &rusqlite::Row<'_>) -> Result<Folder> {
     let role: String = row.get(1)?;
@@ -58,6 +59,7 @@ fn read_folder(row: &rusqlite::Row<'_>) -> Result<Folder> {
         next_uid: row.get(5)?,
         modseq: row.get::<_, Option<i64>>(6)?.map(|modseq| modseq as u64),
         checked: row.get(7)?,
+        newest: row.get(8)?,
     })
 }
 
@@ -216,6 +218,15 @@ pub fn note(tx: &Transaction<'_>, account: &str, folder: &Folder, found: &[(u32,
     Ok(changed)
 }
 
+/// What a mail is recognised by. The Message-ID alone is not enough: some machines use the same one for every
+/// mail, and a draft that is saved again mostly keeps it.
+#[derive(Clone, Copy)]
+struct Marks<'a> {
+    key: &'a str,
+    size: u32,
+    date: i64,
+}
+
 /// Finds the row that a mail of the server already has, and puts it there: a mail that was moved, that was
 /// uploaded, or whose folder is read again.
 fn claim(
@@ -223,17 +234,20 @@ fn claim(
     account: &str,
     folder: &Folder,
     uid: u32,
-    key: Option<&str>,
+    marks: Option<Marks<'_>>,
     gmail: Option<i64>,
 ) -> Result<Option<MailId>> {
+    let (key, size, date) = (marks.map(|marks| marks.key), marks.map(|marks| marks.size), marks.map(|marks| marks.date));
+    // What was written here and uploaded may look different at the server, because some of them rewrite it.
     let homeless = tx
         .prepare_cached(
             "SELECT id FROM mails
-             WHERE account = ?1 AND (key = ?2 OR gmail = ?3) AND uid IS NULL
+             WHERE account = ?1 AND uid IS NULL
+               AND (gmail = ?3 OR key = ?2 AND (size = ?6 AND date = ?7 OR lost IS NULL AND (folder IS NULL OR outgoing = 1)))
                AND (folder = ?4 OR lost IS NOT NULL OR (folder IS NULL AND (role = ?5 OR role IS NULL)))
-             ORDER BY folder IS NULL, lost IS NOT NULL, iif(lost IS NULL, -id, id) LIMIT 1",
+             ORDER BY size = ?6 AND date = ?7 DESC, folder IS NULL, lost IS NOT NULL, iif(lost IS NULL, -id, id) LIMIT 1",
         )?
-        .query_row(params![account, key, gmail, folder.id, folder.role.as_str()], |row| row.get(0))
+        .query_row(params![account, key, gmail, folder.id, folder.role.as_str(), size, date], |row| row.get(0))
         .optional()?;
     if let Some(id) = homeless {
         // A lost mail shows again. One that the person moved or erased meanwhile keeps that wish.
@@ -366,9 +380,14 @@ pub struct Added {
     pub changed: bool,
 }
 
+/// Mail that is older than the newest one by more than this was somewhere else before. Real news can be a
+/// little late, when a provider fetches it from another mailbox for example.
+const DAY: i64 = 86_400_000;
+
 /// Puts loaded mails into the lists.
 pub fn add(tx: &Transaction<'_>, account: &str, address: &str, folder: &Folder, mails: &[Fetched], now: i64) -> Result<Added> {
     let mut added = Added::default();
+    let mut newest = folder.newest;
     for mail in mails {
         let Fetched { head, envelope, .. } = mail;
         let gmail = head.gmail.map(|id| id as i64);
@@ -380,10 +399,17 @@ pub fn add(tx: &Transaction<'_>, account: &str, address: &str, folder: &Folder, 
             set_rest(tx, folder.id, head.uid, rest::DEAD, gmail)?;
             continue;
         }
+        let arrived = head.arrived.unwrap_or(now);
+        if arrived < now + DAY {
+            // A date from the future must not keep real news away.
+            newest = newest.max(arrived);
+        }
         let key = key(head, envelope);
+        // Whoever writes a date from the future into a mail does not get to stay on top.
+        let date = envelope.date.filter(|date| *date < arrived + DAY).unwrap_or(arrived);
         let known = match row_at(tx, folder.id, head.uid)? {
             Some(id) => Some(id),
-            None => claim(tx, account, folder, head.uid, Some(&key), gmail)?,
+            None => claim(tx, account, folder, head.uid, Some(Marks { key: &key, size: head.size, date }), gmail)?,
         };
         if known.is_some() {
             set_flags(tx, folder, std::slice::from_ref(head), now)?;
@@ -406,7 +432,6 @@ pub fn add(tx: &Transaction<'_>, account: &str, address: &str, folder: &Folder, 
             FolderRole::Archive | FolderRole::Bin => own,
             FolderRole::Inbox | FolderRole::Spam => false,
         };
-        let arrived = head.arrived.unwrap_or(now);
         let row = NewMail {
             account,
             address,
@@ -415,18 +440,18 @@ pub fn add(tx: &Transaction<'_>, account: &str, address: &str, folder: &Folder, 
             place: Some((folder.id, head.uid)),
             key: &key,
             gmail,
-            // Whoever writes a date from the future into a mail does not get to stay on top.
-            date: envelope.date.filter(|date| *date < arrived + 86_400_000).unwrap_or(arrived),
+            date,
             outgoing,
             peeked: mail.peeked,
             size: head.size,
         };
         let id = insert(tx, &row, envelope)?;
         added.changed = true;
-        if was == Some(rest::NEW) && folder.role == FolderRole::Inbox && flags.unread {
+        if was == Some(rest::NEW) && folder.role == FolderRole::Inbox && flags.unread && arrived >= folder.newest - DAY {
             added.arrived.push(id);
         }
     }
+    tx.prepare_cached("UPDATE mail_folders SET newest = max(newest, ?2) WHERE id = ?1")?.execute(params![folder.id, newest])?;
     Ok(added)
 }
 
@@ -545,7 +570,8 @@ fn lose(tx: &Transaction<'_>, id: MailId, folder: &Folder, now: i64) -> Result<(
     let newer: Option<(MailId, i64, u32, Option<String>)> = tx
         .prepare_cached(
             "SELECT n.id, n.folder, n.uid, n.role FROM mails m JOIN mails n ON n.key = m.key AND n.account = m.account
-             WHERE m.id = ?1 AND n.id > m.id AND n.uid IS NOT NULL AND (n.gmail = m.gmail OR n.outgoing = m.outgoing)
+             WHERE m.id = ?1 AND n.id > m.id AND n.uid IS NOT NULL
+               AND (n.gmail = m.gmail OR n.outgoing = m.outgoing AND n.size = m.size AND n.date = m.date)
              ORDER BY n.id DESC LIMIT 1",
         )?
         .query_row([id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))
@@ -661,13 +687,13 @@ pub enum Kind {
 const RECENT: u32 = 300;
 
 /// `settled` when all folders were looked at just now. Before that nobody knows which mails of Gmail are
-/// only in the archive. `closed` are folders that the server does not open.
-pub fn next_batch(tx: &Transaction<'_>, account: &str, settled: bool, closed: &[i64]) -> Result<Option<Batch>> {
+/// only in the archive. `closed` are folders that the server does not hand out.
+pub fn next_batch(tx: &Transaction<'_>, account: &str, settled: bool, closed: &[i64], now: i64) -> Result<Option<Batch>> {
     let mut folders = folders(tx, account)?;
     folders.retain(|folder| !folder.fresh() && !closed.contains(&folder.id) && (settled || !folder.everything));
     let newest = |folder: &Folder, state: i64, limit: u32| -> Result<Vec<u32>> {
-        tx.prepare_cached("SELECT uid FROM mail_rest WHERE folder = ?1 AND state = ?2 ORDER BY uid DESC LIMIT ?3")?
-            .query_map(params![folder.id, state, limit], |row| row.get(0))?
+        tx.prepare_cached("SELECT uid FROM mail_rest WHERE folder = ?1 AND state = ?2 AND due <= ?4 ORDER BY uid DESC LIMIT ?3")?
+            .query_map(params![folder.id, state, limit, now], |row| row.get(0))?
             .collect()
     };
     for folder in &folders {
@@ -694,7 +720,35 @@ pub fn next_batch(tx: &Transaction<'_>, account: &str, settled: bool, closed: &[
     Ok(None)
 }
 
-/// The server does not hand these out.
+/// When the next header is due that waits for its time, or the next copy that has to be deleted.
+pub fn next_due(tx: &Transaction<'_>, account: &str, closed: &[i64]) -> Result<Option<i64>> {
+    let mut query = tx.prepare_cached(
+        "SELECT r.folder, min(r.due) FROM mail_folders f JOIN mail_rest r ON r.folder = f.id
+         WHERE f.account = ?1 AND f.validity IS NOT NULL AND r.state IN (?2, ?3, ?4) AND r.due > 0 GROUP BY r.folder",
+    )?;
+    let due = query.query_map(params![account, rest::OLD, rest::NEW, rest::LEFT], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    let due: Vec<(i64, i64)> = due.collect::<Result<_>>()?;
+    Ok(due.into_iter().filter(|(folder, _)| !closed.contains(folder)).map(|(_, due)| due).min())
+}
+
+/// The server refused these. That may be over soon, so they are asked for again, less and less often.
+pub fn put_off(tx: &Transaction<'_>, folder: i64, uids: &[u32], now: i64, pause: i64) -> Result<()> {
+    for uid in uids {
+        let first = "UPDATE mail_rest SET since = iif(since > 0, since, ?3) WHERE folder = ?1 AND uid = ?2 RETURNING since";
+        let since = tx.query_row(first, params![folder, uid, now], |row| row.get(0)).optional()?;
+        let Some(since) = since else { continue };
+        let due = next_try(since, now, pause);
+        tx.execute("UPDATE mail_rest SET due = ?3 WHERE folder = ?1 AND uid = ?2", params![folder, uid, due])?;
+    }
+    Ok(())
+}
+
+/// A mail that the server handed out before.
+pub fn readable(tx: &Transaction<'_>, folder: i64) -> Result<Option<u32>> {
+    tx.query_row("SELECT max(uid) FROM mails WHERE folder = ?1 AND key <> ' '", [folder], |row| row.get(0))
+}
+
+/// The server knows nothing about these.
 pub fn skip(tx: &Transaction<'_>, folder: i64, uids: &[u32]) -> Result<()> {
     for uid in uids {
         tx.execute("UPDATE mail_rest SET state = ?3 WHERE folder = ?1 AND uid = ?2", params![folder, uid, rest::DEAD])?;

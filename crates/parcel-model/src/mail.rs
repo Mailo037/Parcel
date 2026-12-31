@@ -242,6 +242,20 @@ pub struct ViewCount {
     pub unread: u32,
 }
 
+/// `data` of the `feature` event with the name `mail`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export, export_to = "types.gen.ts")]
+pub enum MailEvent {
+    /// The server refused a change of these mails for good, so they are as they were before. A mail that could
+    /// not be uploaded stays on this computer.
+    Refused {
+        account: AccountId,
+        #[ts(type = "Array<number>")]
+        ids: Vec<MailId>,
+    },
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
