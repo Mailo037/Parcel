@@ -31,7 +31,7 @@ impl Core for Engine {
         match call.method.as_str() {
             "accounts.list" => Ok(json!([{
                 "id": "a", "name": "A", "address": "a@x.example", "sender_name": "", "provider": "other",
-                "stamp": "home", "state": { "kind": "ready" }, "unread": 0
+                "stamp": "home", "color": "blue", "state": { "kind": "ready" }, "unread": 0
             }])),
             "accounts.oauth_answer" if call.params["state"] == "ours" => Ok(Value::Null),
             method => Err(ApiError::not_found(method)),
