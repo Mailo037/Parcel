@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-31
 
 - Snooze mail: it goes out of sight and comes back to the top of the inbox, unread, when you want it. On the desktop press `Z` or the clock above the mail, on the phone use the clock, the menu or a pull to the side. Until then it is in the folder "Snoozed", where it can come back earlier or wait longer. Only this Parcel knows about it, other mail programs still show the mail.
 - In the tab bar of the phone, "Snoozed" stands in the place of "Starred". Starred mail is in the folders behind the title.
