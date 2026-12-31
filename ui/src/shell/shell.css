@@ -157,6 +157,15 @@
   opacity: 0;
   transition-delay: 0ms;
 }
+/* The title of the mailboxes has no room here. A line takes its place, so that no gap is left. */
+[data-side="false"][data-layout="desktop"] .side h2 {
+  height: 1px;
+  margin: 6px var(--s3);
+  padding: 0;
+  background: rgba(var(--rgb), 0.14);
+  color: transparent;
+  opacity: 1;
+}
 [data-side="false"][data-layout="desktop"] .num {
   opacity: 1;
   position: absolute;

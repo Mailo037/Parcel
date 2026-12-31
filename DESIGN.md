@@ -5,7 +5,7 @@ The tokens live in `ui/src/styles/tokens.css`, the base components in `ui/src/li
 ## Design language
 
 - **Feel**: a friendly mail desk. Every mailbox is a stamp with its own paper colour.
-- **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head. Things are kept apart by space and colour. Only the groups of a menu have a thin line between them.
+- **Surface**: flat. On the desktop, light panels lie on a blue ground. On the phone, a light sheet with large round corners lies on a solid blue head. Things are kept apart by space and colour. Only the groups of a menu, and the folders and mailboxes of the folded sidebar, have a thin line between them.
 - **Shape**: 16 px radius, 8 px for small things, 26 px for the sheets on the phone. Fully round only for the phone's tab bar, the unread dot, the switch knob and the postmark.
 - **Colour**: blue-tinted neutrals, one text colour at 4 strengths, one accent. Red only for destructive actions, placed last and confirmed first or with Undo, and for what went wrong.
 - **Type**: Figtree, 15 px body, weights 400 to 700, sentence case.
