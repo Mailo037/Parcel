@@ -208,12 +208,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
+          # An artifact with files of several kinds keeps their folders, and a folder cannot be published.
+          mkdir out
+          find files -type f -exec mv -t out {} +
+          # One file with the hashes of all the others.
+          (cd out && sha256sum -- * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt .)
+          cat out/SHA256SUMS.txt
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "v$VERSION" files/*.ipa --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "v$VERSION" out/*.ipa out/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
             exit
           fi
-          # An artifact with files of several kinds keeps their folders, and a folder cannot be published.
-          mapfile -t files < <(find files -type f | sort)
-          printf '%s\n' "${files[@]}"
-          gh release create "v$VERSION" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Parcel $VERSION" --notes-file notes.md

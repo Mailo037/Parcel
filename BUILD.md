@@ -137,6 +137,8 @@ A release takes about ten minutes, plus the builds for iOS and macOS on a Mac. T
 
 The apps find a new release by themselves, fetch it and install it after one tap, see `crates/parcel-core/src/features/updates`. They know their files by the endings of the names, `_x64-setup.exe`, `_universal.dmg`, `_amd64.AppImage`, `universal.apk` and `.ipa`, so keep those.
 
+`SHA256SUMS.txt` holds the hashes of all files of a release. `sha256sum -c SHA256SUMS.txt --ignore-missing` checks what was downloaded. The apps do not need it: they compare a new version with the hash that GitHub keeps for each file. Neither helps against somebody who can change the release itself.
+
 These belong into the settings of the repository, under "Secrets and variables", "Actions":
 
 | Name                                                    | Kind     | Meaning                                       |
