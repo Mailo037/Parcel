@@ -1,7 +1,10 @@
 use std::sync::Arc;
 use std::sync::Mutex as Shared;
 
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use parcel_model::{ErrorCode, UpdatePhase};
+use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -25,6 +28,8 @@ struct Github {
     address: String,
     answer: Shared<Answer>,
     asked: Shared<Vec<String>>,
+    /// The answer to `/hashes`.
+    hashes: Shared<String>,
 }
 
 impl Github {
@@ -34,6 +39,7 @@ impl Github {
             address: format!("http://{}", listener.local_addr().unwrap()),
             answer: Shared::new(answer),
             asked: Shared::default(),
+            hashes: Shared::default(),
         });
         let serving = github.clone();
         tokio::spawn(async move {
@@ -54,6 +60,8 @@ impl Github {
                     github.asked.lock().unwrap().push(request.clone());
                     let (status, headers, body) = if request.starts_with("get /file") {
                         (200, vec![], FILE.to_vec())
+                    } else if request.starts_with("get /hashes") {
+                        (200, vec![], github.hashes.lock().unwrap().clone().into_bytes())
                     } else {
                         let answer = github.answer.lock().unwrap().clone();
                         (answer.status, answer.headers, answer.body.into_bytes())
@@ -105,6 +113,7 @@ impl Github {
             "assets": [
                 { "name": format!("Parcel_{version}_x64-setup.exe"), "size": 3, "browser_download_url": "http://127.0.0.1:1/wrong" },
                 { "name": "app-universal-release.apk", "size": FILE.len(), "browser_download_url": format!("{}/file", self.address), "digest": digest },
+                { "name": "SHA256SUMS.txt", "size": 9, "browser_download_url": format!("{}/hashes", self.address) },
             ],
         })
     }
@@ -115,12 +124,17 @@ fn digest(bytes: &[u8]) -> String {
 }
 
 async fn updates(github: &Github, platform: Platform, folder: &Path) -> Arc<Updates> {
+    updates_with(github, platform, folder, vec![]).await
+}
+
+async fn updates_with(github: &Github, platform: Platform, folder: &Path, keys: Vec<Vec<u8>>) -> Arc<Updates> {
     let mut context = Context::for_tests(platform, OauthClients::default());
     context.data_dir = Some(folder.to_owned());
     let source = Source {
         releases: format!("{}/releases", github.address),
         version: "1.0.0".into(),
         target: Target::of(platform),
+        keys,
         allowed: |url| url.host_str() == Some("127.0.0.1"),
     };
     let updates = Updates::with(context.clone(), source);
@@ -268,6 +282,69 @@ async fn a_damaged_download_is_thrown_away() {
     assert!(matches!(state.phase, UpdatePhase::Failed { error } if error.code == ErrorCode::DownloadDamaged));
     assert!(installer(folder.path(), Platform::Phone).is_none());
     assert!(std::fs::read_dir(folder.path()).unwrap().next().is_none(), "nothing is left");
+}
+
+/// The list of hashes of a release, signed as `scripts/sign.mjs` does it.
+fn signed(key: &Ed25519KeyPair, version: &str, file: &[u8]) -> String {
+    let text = format!("# Parcel {version}\n{}  app-universal-release.apk\n", digest(file).trim_start_matches("sha256:"));
+    let signature = BASE64_STANDARD.encode(key.sign(text.as_bytes()));
+    format!("{text}# Signature: {signature}\n")
+}
+
+#[tokio::test]
+async fn only_a_signed_version_is_kept() {
+    let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+    let other = Ed25519KeyPair::from_seed_unchecked(&[8; 32]).unwrap();
+    for (hashes, good) in [
+        (signed(&key, "2.0.0", FILE), true),
+        (signed(&other, "2.0.0", FILE), false),
+        (signed(&key, "1.5.0", FILE), false),
+        // GitHub names the hash of the file that lies there, but the signed one is another.
+        (signed(&key, "2.0.0", b"the real Parcel"), false),
+        (String::new(), false),
+    ] {
+        let folder = tempfile::tempdir().unwrap();
+        let github = Github::start(Answer { status: 404, headers: vec![], body: String::new() }).await;
+        github.set(github.release("2.0.0", &digest(FILE)));
+        *github.hashes.lock().unwrap() = hashes.clone();
+        let keys = vec![key.public_key().as_ref().to_vec()];
+        let updates = updates_with(&github, Platform::Phone, folder.path(), keys).await;
+        call(&updates, "check", json!({})).await;
+        let state = settled(&updates).await;
+        assert_eq!(state.phase == UpdatePhase::Ready, good, "{hashes}");
+        assert_eq!(installer(folder.path(), Platform::Phone).is_some(), good, "{hashes}");
+    }
+}
+
+#[tokio::test]
+async fn an_unsigned_release_is_refused_without_fetching_it() {
+    let folder = tempfile::tempdir().unwrap();
+    let github = Github::start(Answer { status: 404, headers: vec![], body: String::new() }).await;
+    let mut answer = github.release("2.0.0", &digest(FILE));
+    answer.body = answer.body.replace("SHA256SUMS.txt", "notes.txt");
+    github.set(answer);
+    let updates = updates_with(&github, Platform::Phone, folder.path(), vec![vec![1; 32]]).await;
+    call(&updates, "check", json!({})).await;
+    let state = settled(&updates).await;
+    assert!(matches!(state.phase, UpdatePhase::Failed { error } if error.code == ErrorCode::DownloadDamaged));
+    assert!(!github.asked.lock().unwrap().iter().any(|request| request.starts_with("get /file")));
+}
+
+#[tokio::test]
+async fn what_an_older_version_kept_is_asked_for_again() {
+    let folder = tempfile::tempdir().unwrap();
+    let github = Github::start(Answer { status: 404, headers: vec![], body: String::new() }).await;
+    github.set(github.release("2.0.0", &digest(FILE)));
+    let updates = updates(&github, Platform::Phone, folder.path()).await;
+    call(&updates, "auto", json!({ "on": false })).await;
+    call(&updates, "check", json!({})).await;
+    let mut saved = updates.load().await.unwrap();
+    saved.last_try = Some(0);
+    saved.release.as_mut().unwrap().file.as_mut().unwrap().name.clear();
+    updates.save(saved).await.unwrap();
+    call(&updates, "check", json!({})).await;
+    assert!(!github.questions()[1].contains("if-none-match"));
+    assert!(updates.load().await.unwrap().release.unwrap().file.unwrap().hashes.is_some());
 }
 
 #[tokio::test]

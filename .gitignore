@@ -13,3 +13,6 @@ playwright-report
 .DS_Store
 /shots
 /target-native
+
+# The secret key of the updates
+*.key

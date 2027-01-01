@@ -1,0 +1,4 @@
+# Parcel 9.9.9
+d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa  Parcel_9.9.9.ipa
+550a49ead28c8f626c7026d5fad7b537003546386755f06a410a55a76055be87  Parcel_9.9.9_universal.apk
+# Signature: JIoxTcvVxqvbeuaGjb2zy5mNuy9N1m7RyXUwDGmIt5gVfH5syiMLXW7aSzTKu9ZIoDuFmt5MCJPMNicXRS9MDw==
