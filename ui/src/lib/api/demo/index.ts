@@ -27,8 +27,9 @@ export async function demoBridge(): Promise<Bridge> {
   const words = new URLSearchParams(location.search);
   const platform = words.get("platform");
   const phone = platform === "android" || platform === "ios";
+  const app = phone || platform === "windows" || platform === "macos" || platform === "linux";
   return {
-    platform: platform === "windows" || phone ? platform : "web",
+    platform: app ? platform : "web",
     async call(method, params) {
       const answer = calls[method];
       if (!answer) throw new CallError({ code: "not_found", detail: `the demo has no ${method}` });
@@ -49,7 +50,7 @@ export async function demoBridge(): Promise<Bridge> {
     },
     saveFile: () => wait(200).then(() => true),
     saveData: () => wait(200).then(() => true),
-    openFile: platform === "windows" || phone ? () => wait(200) : undefined,
+    openFile: app ? () => wait(200) : undefined,
     // The demo keeps no content, so every picture is the same landscape.
     readFile: (_, file) =>
       wait(150).then(() =>
@@ -57,7 +58,7 @@ export async function demoBridge(): Promise<Bridge> {
           ? new Blob([LANDSCAPE], { type: "image/svg+xml" })
           : new Blob(["Shelf: 180 x 40 cm, oak, two brackets.\n"], { type: "text/plain" }),
       ),
-    installUpdate: platform === "windows" || phone ? () => wait(400).then(() => true) : undefined,
+    installUpdate: app ? () => wait(400).then(() => true) : undefined,
     window: platform === "windows" ? { minimize() {}, toggleMaximize() {}, close() {} } : undefined,
     phone: phone ? demoPhone(platform === "ios") : undefined,
   };

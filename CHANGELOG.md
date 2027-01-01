@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2027-01-01
 
+- Parcel for macOS, in one app for Apple silicon and Intel. It has no certificate from Apple, so the first start needs a permission. [docs/DESKTOP.md](docs/DESKTOP.md) shows where.
+- Parcel for Linux, as an AppImage that updates itself and as packages for Debian, Ubuntu, Fedora and openSUSE.
 - Parcel for iPhone and iPad, with the same interface as on Android. The IPA of a release is unsigned, so that you can sideload it with AltStore, SideStore, Sideloadly or another tool. Passwords lie in the Keychain, or in an encrypted file when the sideload tool signs without it. The sign-in pages of Google and Microsoft open above Parcel. On an iPad, list and mail stand side by side, with larger text and buttons. New mail can arrive while Parcel is closed, whenever iOS gives it time, and a tap on a notification opens it. [docs/IOS.md](docs/IOS.md) shows how to install it.
 - On a wide screen, the list takes the whole width while no mail is open. Before, an empty panel stood beside it.
 - Tablets with Android get the larger text and buttons too.

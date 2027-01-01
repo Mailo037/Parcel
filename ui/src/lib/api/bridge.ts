@@ -16,7 +16,7 @@ export interface Bridge {
   saveFile(mail: number, file: MailFile): Promise<boolean>;
   /** What a file from a mail holds, to look at it inside Parcel. Its type is the one the mail gives it. */
   readFile(mail: number, file: MailFile): Promise<Blob>;
-  /** Opens a PDF of a mail in the app of the system for it. Only the apps for Windows, Android and iOS can. */
+  /** Opens a PDF of a mail in the app of the system for it. Only the apps can, not the website. */
   openFile?: (mail: number, file: MailFile) => Promise<void>;
   /** Saves content that the interface holds where downloads go, such as a file of a mail that is being written. Answers like `saveFile`. */
   saveData(name: string, data: Blob): Promise<boolean>;
@@ -31,9 +31,9 @@ export interface Bridge {
     watchMaximized?(listener: (maximized: boolean) => void): () => void;
   };
   /**
-   * Installs the new version that the engine fetched, only in the apps for Windows, Android and iOS. Windows ends
-   * Parcel for it and starts it again. Android asks first. iOS opens the share sheet, so that a sideload tool can
-   * install the IPA. Answers false when Android first wants Parcel to be allowed to install apps.
+   * Installs the new version that the engine fetched, only in the apps. Windows and an AppImage on Linux end Parcel
+   * for it and start it again. macOS ends it and opens the disk image. Android asks first. iOS opens the share sheet,
+   * so that a sideload tool can install the IPA. Answers false when Android first wants Parcel to be allowed to install apps.
    */
   installUpdate?(): Promise<boolean>;
   /** Only inside the Android or iOS app. */

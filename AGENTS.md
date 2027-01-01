@@ -1,6 +1,6 @@
 # Rules for working on Parcel
 
-Parcel is a mail app: every mailbox in one shared inbox, on Windows, on Android, on iOS and as a website.
+Parcel is a mail app: every mailbox in one shared inbox, on Windows, macOS, Linux, Android and iOS, and as a website.
 
 - Look and feel: [DESIGN.md](DESIGN.md). Building, testing, releasing: [BUILD.md](BUILD.md).
 - Adding a feature: [docs/FEATURES.md](docs/FEATURES.md). Adding a language: [docs/LANGUAGES.md](docs/LANGUAGES.md). Icons: [docs/ICONS.md](docs/ICONS.md). The Android app: [docs/ANDROID.md](docs/ANDROID.md). The iOS app: [docs/IOS.md](docs/IOS.md).
@@ -14,7 +14,7 @@ Tauri 2, Svelte 5 with TypeScript, Vite, and a Rust core. One interface for all 
 | `crates/parcel-model`  | Types that cross the border between core and interface       | nothing                   |
 | `crates/parcel-core`   | The mail engine: mailboxes, sync, storage                    | `parcel-model`            |
 | `crates/parcel-server` | The website: HTTP around the engine                          | `parcel-core`             |
-| `native`               | The app for Windows, Android and iOS: a window around the engine | `parcel-core`          |
+| `native`               | The app for all systems: a window around the engine          | `parcel-core`             |
 | `ui/src/lib`           | Tokens, base components, languages, the bridge to the engine | itself                    |
 | `ui/src/features`      | What Parcel can do, one folder per feature                   | `ui/src/lib`, `$features` |
 | `ui/src/shell`         | The frame: sidebar, title bar, tab bar                       | `ui/src/lib`, `$features` |

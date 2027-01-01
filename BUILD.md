@@ -5,6 +5,7 @@
 - Node 24.15 or newer, or 22.22.2 or a newer 22
 - Rust 1.98 or newer
 - For the Windows app: the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (WebView2 is part of Windows 11)
+- For the apps for macOS and Linux: see [docs/DESKTOP.md](docs/DESKTOP.md#building)
 - For the Android app: JDK 17 or newer, the Android SDK with platform 37, and NDK 28 or newer
 - For the iOS app: a Mac with Xcode, the iOS targets of Rust, XcodeGen and CocoaPods. See [The iOS app](#the-ios-app)
 
@@ -53,18 +54,18 @@ The same app is ready for download on GitHub: Actions, iOS, the latest run, `par
 
 Everything works on sample data and nothing leaves the browser. These words behind the address show other states, together as `?trouble&platform=android` if needed:
 
-| Word                                   | What it shows                                                                                        |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `platform=windows`, `android` or `ios` | The title bar of the app, and what differs there                                                     |
-| `empty`                                | The first start without mailboxes                                                                    |
-| `loading`                              | The first download                                                                                   |
-| `broken`                               | A mail engine that did not start                                                                     |
-| `offline`                              | No connection                                                                                        |
-| `trouble`                              | A mailbox that needs a new sign-in, and one that gets no new mail                                    |
-| `unregistered`                         | Outlook in a build without a client ID                                                               |
-| `code`                                 | A mail with a code comes in after a moment                                                           |
-| `update`                               | A new version is out, with `platform=windows`, `android` or `ios` it is fetched and ready to install |
-| `login` or `setup`                     | The pages of the website before the inbox                                                            |
+| Word                                                     | What it shows                                                              |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `platform=windows`, `macos`, `linux`, `android` or `ios` | The title bar of the app, and what differs there                           |
+| `empty`                                                  | The first start without mailboxes                                          |
+| `loading`                                                | The first download                                                         |
+| `broken`                                                 | A mail engine that did not start                                           |
+| `offline`                                                | No connection                                                              |
+| `trouble`                                                | A mailbox that needs a new sign-in, and one that gets no new mail          |
+| `unregistered`                                           | Outlook in a build without a client ID                                     |
+| `code`                                                   | A mail with a code comes in after a moment                                 |
+| `update`                                                 | A new version is out, with a `platform` it is fetched and ready to install |
+| `login` or `setup`                                       | The pages of the website before the inbox                                  |
 
 A mailbox connects with any password, and the login takes every password with ten characters. These words in the address or the password make something else happen: `wrong`, `apppass` (wants an app password), `noimap`, `noserver`, `nobridge`, `cert` (asks about the certificate), `slow` (takes three seconds). An address at a domain with `unknown` in it finds no servers.
 
@@ -124,17 +125,17 @@ A vault whose key is gone is renamed to `vault-<time>.old`, and the mailboxes as
 
 `cargo test` leaves out `native`, because it needs the webview of the system. Use `cargo clippy -p parcel-app --all-targets` and `cargo test -p parcel-app` for it.
 
-On GitHub, `check.yml` runs all of this for every pull request, except `npm run shots`. `windows.yml` tests the app on Windows and attaches the installer to the run, unsigned.
+On GitHub, `check.yml` runs all of this for every pull request, except `npm run shots`. `windows.yml` tests the app on Windows and attaches the installer to the run, unsigned. `desktop.yml` builds and starts the apps for Linux and macOS.
 
 ## Releases
 
-1. Set the new version in `Cargo.toml`, under `[workspace.package]`. Then run `cargo update --workspace` and `npm run licenses`.
+1. Set the new version in `Cargo.toml`, under `[workspace.package]`, in `native/gen/apple/project.yml` and in the `Info.plist` beside it, and with `npm version <version> --no-git-tag-version`. Then run `cargo update --workspace` and `npm run licenses`.
 2. Give `CHANGELOG.md` a heading for it, for example `## 1.2.0`, with what is new.
-3. Merge that into `main`. `release.yml` builds and signs the app for Windows and Android, builds the IPA for iOS and publishes all three with the text from the changelog. It does nothing when the version has no text or is released already.
+3. Merge that into `main`. `release.yml` builds and signs the app for Windows and Android, builds the files for Linux, macOS and iOS and publishes all of them with the text from the changelog. It does nothing when the version has no text or is released already.
 
-A release takes about ten minutes, plus the iOS build on a Mac. The Android app is built for ARM only, which nearly every phone has, and reuses the Rust of the last release. The Windows installer leaves out the tests, which the push of the same commit runs, and reuses the cache of `main` as long as there is no certificate. The iOS app is unsigned, so that people can sideload it. When only its job fails, the release comes without it: run the failed job again, and the IPA is added.
+A release takes about ten minutes, plus the builds for iOS and macOS on a Mac. The Android app is built for ARM only, which nearly every phone has, and reuses the Rust of the last release. The Windows installer leaves out the tests, which the push of the same commit runs, and reuses the cache of `main` as long as there is no certificate. The iOS app is unsigned, so that people can sideload it. When only its job fails, the release comes without it: run the failed job again, and the IPA is added.
 
-The apps find a new release by themselves, fetch it and install it after one tap, see `crates/parcel-core/src/features/updates`. They know their files by the endings of the names, `_x64-setup.exe`, `universal.apk` and `.ipa`, so keep those.
+The apps find a new release by themselves, fetch it and install it after one tap, see `crates/parcel-core/src/features/updates`. They know their files by the endings of the names, `_x64-setup.exe`, `_universal.dmg`, `_amd64.AppImage`, `universal.apk` and `.ipa`, so keep those.
 
 These belong into the settings of the repository, under "Secrets and variables", "Actions":
 
