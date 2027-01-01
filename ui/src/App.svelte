@@ -118,6 +118,7 @@
   data-density={prefs.density}
   data-tint={tint}
   data-side={sidebar.open}
+  data-touch={!screen.phone && phone !== undefined}
   data-platform={host().platform}
   oncontextmenu={noMenu}
 >

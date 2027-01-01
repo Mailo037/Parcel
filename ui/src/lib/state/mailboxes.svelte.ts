@@ -1,10 +1,12 @@
-import { call, host, type Account, type View, type ViewCount } from "$lib/api";
+import { call, CallError, host, type Account, type View, type ViewCount } from "$lib/api";
 
 /** The connected mailboxes and how much mail waits where. Shared by all features. */
 class Mailboxes {
   all = $state.raw<Account[]>([]);
   /** False until the first answer, so that nobody sees "add a mailbox" by mistake. */
   loaded = $state(false);
+  /** Why there is no first answer, for example because the mail engine did not start. */
+  failed = $state.raw<CallError | null>(null);
   #counts = $state.raw<ViewCount[]>([]);
 
   get(id: string): Account | undefined {
@@ -35,7 +37,13 @@ class Mailboxes {
   }
 
   async refresh(): Promise<void> {
-    this.all = await call<Account[]>("accounts.list");
+    try {
+      this.all = await call<Account[]>("accounts.list");
+    } catch (error) {
+      if (!this.loaded) this.failed = CallError.from(error);
+      throw error;
+    }
+    this.failed = null;
     this.loaded = true;
     await this.recount();
   }

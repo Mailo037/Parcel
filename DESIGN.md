@@ -140,9 +140,12 @@ Spacious is the default. The app remembers the choice per device.
 | Desktop sidebar     | Folders with names                       | Starts as a rail with icons and counts   |
 | Desktop list row    | 3 lines                                  | 2 lines, 54 px                           |
 | Text                | 15 px on the desktop, 16 px on the phone | 14 px on the desktop, 15 px on the phone |
+| Tablet              | Text 17 px, rows 104 px                  | Text 16 px, rows 62 px                   |
 | Phone sheet corners | 26 px                                    | 22 px                                    |
 
 - Colours, icons, stamps and functions are the same in both. Only size and labels change.
+- A tablet has the layout of the desktop. Its buttons and the entries of its menus are 44 px or more.
+- While no mail is open, the list takes the room of the mail. The edge between them glides.
 - Icons without a name keep it for screen readers. On the desktop it also shows as a tooltip.
 - Switch: on the phone in Settings → Appearance, on the desktop with an icon in the head of the list.
 - In Compact on the phone, the main targets stay at 44 px or more. The search filters, form fields and calendar days go down to 38 to 40 px. Check these on a real device.

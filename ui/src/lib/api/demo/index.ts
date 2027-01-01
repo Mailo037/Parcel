@@ -24,7 +24,8 @@ export async function demoBridge(): Promise<Bridge> {
   const files = import.meta.glob<{ demo: Demo }>("/src/features/*/demo.ts");
   const parts = await Promise.all(Object.values(files).map((load) => load()));
   const calls = Object.assign({}, ...parts.map((part) => part.demo.calls)) as Record<string, DemoCall>;
-  const platform = new URLSearchParams(location.search).get("platform");
+  const words = new URLSearchParams(location.search);
+  const platform = words.get("platform");
   const phone = platform === "android" || platform === "ios";
   return {
     platform: platform === "windows" || phone ? platform : "web",
@@ -32,6 +33,7 @@ export async function demoBridge(): Promise<Bridge> {
       const answer = calls[method];
       if (!answer) throw new CallError({ code: "not_found", detail: `the demo has no ${method}` });
       await wait(20);
+      if (words.has("broken")) throw new CallError({ code: "storage" });
       // A real engine never hands out its own objects either.
       return structuredClone(await answer(params as never)) ?? null;
     },

@@ -771,6 +771,28 @@
     width: 200px;
   }
 }
+.app[data-layout="desktop"][data-touch="true"] .top {
+  height: 64px;
+}
+.app[data-layout="desktop"][data-touch="true"] .word {
+  font-size: 20px;
+}
+.app[data-layout="desktop"][data-touch="true"][data-side="true"] .side {
+  width: 260px;
+}
+.app[data-layout="desktop"][data-touch="true"] .nav {
+  min-height: 46px;
+}
+.app[data-layout="desktop"][data-touch="true"] .nic {
+  height: 46px;
+}
+.app[data-layout="desktop"][data-touch="true"] .nic .ic {
+  width: 25px;
+  height: 25px;
+}
+.app[data-layout="desktop"][data-touch="true"] .nic .stamp {
+  width: 25px;
+}
 @media (max-width: 380px) {
   .dock button {
     font-size: 11px;

@@ -102,7 +102,11 @@ jobs:
             xcrun simctl io "$id" screenshot "shots/$kind.png"
             # It has to be still there, and its engine has to run.
             xcrun simctl spawn "$id" launchctl list | grep app.parcel.mail
-            ! grep "the mail engine did not start" "shots/$kind.log" "shots/$kind.err"
+            # What the app prints does not always arrive here, but an engine that runs has its database.
+            if grep "the mail engine did not start" "shots/$kind.log" "shots/$kind.err"; then exit 1; fi
+            data=$(xcrun simctl get_app_container "$id" app.parcel.mail data)
+            find "$data/Library" -type f > "shots/$kind-files.txt"
+            grep "/parcel.db$" "shots/$kind-files.txt"
             xcrun simctl shutdown "$id"
           done
       - uses: actions/upload-artifact@v7

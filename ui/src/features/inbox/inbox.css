@@ -1,8 +1,11 @@
 .tools .ib.danger {
   margin-inline-start: var(--s2);
 }
+.app {
+  --list: 408px;
+}
 .list {
-  flex: 0 0 408px;
+  flex: 0 0 var(--list);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -76,6 +79,13 @@
 }
 .app[data-density="compact"] {
   --row: 54px;
+}
+.app[data-touch="true"] {
+  --row: 104px;
+  --list: 440px;
+}
+.app[data-touch="true"][data-density="compact"] {
+  --row: 62px;
 }
 .app[data-layout="phone"] {
   --row: 88px;
@@ -167,6 +177,12 @@
   color: var(--ink3);
   font-size: 14px;
 }
+[data-touch="true"] .l3 {
+  font-size: 16px;
+}
+[data-touch="true"] .row[data-un="true"]::before {
+  top: 22px;
+}
 .l3 > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -204,6 +220,25 @@
   overflow: hidden;
   position: relative;
 }
+/* The two shares of the free room always make one, so the edge between list and mail glides. */
+.list,
+.read {
+  transition:
+    flex-grow var(--glide),
+    margin var(--glide),
+    opacity var(--slow) var(--ease),
+    visibility 0s;
+}
+.list:has(+ .read[data-away="true"]) {
+  flex-grow: 1;
+}
+.read[data-away="true"] {
+  flex-grow: 0;
+  margin-inline-start: calc(var(--s2) * -1);
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0s, 0s, 0s, var(--slow);
+}
 .read > * {
   transition: opacity 130ms var(--ease);
 }
@@ -236,6 +271,9 @@
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+[data-touch="true"] .who strong {
+  font-size: 22px;
 }
 .who,
 .label p,
@@ -857,8 +895,11 @@
   }
 }
 @media (min-width: 760px) and (max-width: 1080px) {
-  [data-layout="desktop"] .list {
-    flex-basis: 340px;
+  .app {
+    --list: 340px;
+  }
+  .app[data-touch="true"] {
+    --list: 360px;
   }
 }
 .further {

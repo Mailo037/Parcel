@@ -2,7 +2,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Mail, Person } from "$lib/api";
 
-const box = vi.hoisted(() => ({ mail: null as unknown, selected: 0, ready: true, rows: [], reading: true }));
+const box = vi.hoisted(() => ({ mail: null as unknown, selected: 0 as number | null, ready: true, rows: [], reading: true }));
 vi.mock("./box.svelte", () => ({ box }));
 vi.mock("$features", () => ({ features: [] }));
 
@@ -107,4 +107,21 @@ describe.each(["Reader", "PhoneReader"])("the head of an open mail in %s", (name
     await open({ body: { text: "Hello\n\nשלום https://x.example\n\n12:30\n\n> ציטוט", remote_images: false } });
     expect([...document.querySelectorAll(".plain p")].map((line) => (line as HTMLElement).dir)).toEqual(["ltr", "rtl", "ltr", "rtl"]);
   });
+});
+
+it("gives its room to the list while no mail is open, but not while another list loads", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {} }));
+  const { default: Reader } = await import("./Reader.svelte");
+  const away = (state: { selected: number | null; ready: boolean }) => {
+    Object.assign(box, { mail: null, ...state });
+    const page = mount(Reader, { target: document.body });
+    flushSync();
+    const { dataset } = document.querySelector<HTMLElement>(".read")!;
+    const answer = dataset.away;
+    void unmount(page);
+    return answer;
+  };
+  expect(away({ selected: null, ready: true })).toBe("true");
+  expect(away({ selected: null, ready: false })).toBe("false");
+  expect(away({ selected: 1, ready: true })).toBe("false");
 });

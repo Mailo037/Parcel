@@ -20,6 +20,13 @@
   import PersonButton from "./PersonButton.svelte";
   import { inInbox } from "./rows";
 
+  /** Nothing is open, so the list takes the room. While another list loads, the panel stays as it was. */
+  let away = $state(false);
+  $effect.pre(() => {
+    if (box.selected !== null) away = false;
+    else if (box.ready) away = true;
+  });
+
   const mail = $derived(box.mail);
   const mailbox = $derived(mail ? mailboxes.get(mail.account) : undefined);
   const people = $derived(mail ? recipients(mail) : { first: [], rest: [] });
@@ -30,7 +37,7 @@
   const toLine = $derived(t("mail.to_line", { people: "\u0000" }).split("\u0000"));
 </script>
 
-<section class="panel read" aria-label={t("mail.content")} data-out={mail !== null && mail.id !== box.selected}>
+<section class="panel read" aria-label={t("mail.content")} data-out={mail !== null && mail.id !== box.selected} data-away={away}>
   {#if !mail}
     {#if box.ready && box.rows.length > 0}<p class="empty">{t("mail.pick")}</p>{/if}
   {:else}
