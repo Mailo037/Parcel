@@ -18,9 +18,9 @@ class UpdateState {
     void this.#ask(watchUpdates);
   }
 
-  /** The name of the button that installs: Windows starts Parcel again, Android asks first. */
+  /** The name of the button that installs: Windows and Linux start Parcel again, the others ask first. */
   get installName(): string {
-    return host().platform === "windows" ? t("about.restart") : t("about.install");
+    return host().platform === "windows" || host().platform === "linux" ? t("about.restart") : t("about.install");
   }
 
   check = () => this.#ask(checkUpdates, true);

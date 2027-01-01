@@ -50,6 +50,10 @@ pub enum Target {
     Windows {
         arm: bool,
     },
+    /// The disk image of the macOS app.
+    Mac,
+    /// The AppImage for Linux. Packages (deb, rpm) belong to the system, which Parcel must not change.
+    AppImage,
     Android,
     /// The IPA of the iOS app, for sideloading.
     Ios,
@@ -60,6 +64,9 @@ impl Target {
     pub fn of(platform: Platform) -> Option<Self> {
         match platform {
             Platform::Desktop if cfg!(windows) => Some(Self::Windows { arm: cfg!(target_arch = "aarch64") }),
+            Platform::Desktop if cfg!(target_os = "macos") => Some(Self::Mac),
+            // Set by every AppImage for what runs inside it.
+            Platform::Desktop if cfg!(target_os = "linux") && std::env::var_os("APPIMAGE").is_some() => Some(Self::AppImage),
             Platform::Phone if cfg!(target_os = "ios") => Some(Self::Ios),
             Platform::Phone => Some(Self::Android),
             _ => None,
@@ -70,18 +77,22 @@ impl Target {
     pub fn file(self) -> &'static str {
         match self {
             Self::Windows { .. } => "parcel-setup.exe",
+            Self::Mac => "parcel.dmg",
+            Self::AppImage => "parcel.AppImage",
             Self::Android => "parcel.apk",
             Self::Ios => "parcel.ipa",
         }
     }
 
     /// Tauri names the installer `Parcel_1.2.0_x64-setup.exe`. Android takes the file for its processor, or one for all.
-    /// iOS takes the IPA of the release.
+    /// The others have one file each, and the one for macOS runs on both processors.
     fn pick(self, assets: &[Asset]) -> Option<&Asset> {
         let named = |end: &str| assets.iter().find(|asset| asset.name.to_ascii_lowercase().ends_with(end));
         match self {
             Self::Windows { arm: false } => named("_x64-setup.exe"),
             Self::Windows { arm: true } => named("_arm64-setup.exe"),
+            Self::Mac => named("_universal.dmg"),
+            Self::AppImage => named(if cfg!(target_arch = "aarch64") { "_aarch64.appimage" } else { "_amd64.appimage" }),
             Self::Android => {
                 let own = if cfg!(target_arch = "x86_64") { "x86_64.apk" } else { "arm64.apk" };
                 named(own).or_else(|| named("universal.apk")).or_else(|| named(".apk"))

@@ -1,6 +1,6 @@
 [package]
 name = "parcel-app"
-description = "The native app of Parcel for Windows, Android and iOS: a window around the interface and the mail engine"
+description = "The native app of Parcel for Windows, macOS, Linux, Android and iOS: a window around the interface and the mail engine"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

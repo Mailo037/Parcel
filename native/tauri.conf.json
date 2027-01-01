@@ -43,6 +43,8 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "category": "Productivity",
+    "shortDescription": "Every mailbox in one shared inbox",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "resources": { "../ui/public/licenses.txt": "licenses.txt" },
     "windows": {

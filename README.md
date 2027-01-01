@@ -11,7 +11,15 @@ All your mailboxes in one calm place.
 - **Private.** Parcel talks directly to your mail providers. Passwords are stored encrypted, on your device or on your own server. Pictures from the web, which can tell a sender that you read the mail, load only when you ask for them, or by themselves if you choose so, but never in spam.
 - **Your way.** Light or dark, spacious or compact, in many languages.
 
-Parcel runs on Windows, on Android, on iPhone and iPad, and as a website on your own server. The iOS app is sideloaded: [docs/IOS.md](docs/IOS.md) shows how.
+Parcel runs on Windows, macOS, Linux, Android, iPhone and iPad, and as a website on your own server. The [latest release](https://github.com/Mailo037/Parcel/releases/latest) has a file for each:
+
+| System          | File                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows         | `_x64-setup.exe`                                                                                                                                  |
+| macOS           | `_universal.dmg`, from macOS 12 on, for Apple silicon and Intel. The first start needs a permission, see [docs/DESKTOP.md](docs/DESKTOP.md#macos) |
+| Linux           | `_amd64.AppImage` runs everywhere and updates itself, `.deb` and `.rpm` are packages, see [docs/DESKTOP.md](docs/DESKTOP.md#linux)                |
+| Android         | `_universal.apk`                                                                                                                                  |
+| iPhone and iPad | `.ipa`, for sideloading: [docs/IOS.md](docs/IOS.md) shows how                                                                                     |
 
 Parcel is being built right now. [CHANGELOG.md](CHANGELOG.md) shows what works already.
 

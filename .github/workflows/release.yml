@@ -63,6 +63,16 @@ jobs:
       WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
       WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
 
+  # Linux and macOS.
+  desktop:
+    needs: plan
+    if: needs.plan.outputs.version
+    uses: ./.github/workflows/desktop.yml
+    with:
+      release: true
+    secrets:
+      PARCEL_GOOGLE_CLIENT_SECRET: ${{ secrets.PARCEL_GOOGLE_CLIENT_SECRET }}
+
   # Only for ARM, which nearly every phone has. Emulators on x86 take the test version of android.yml.
   # Every artifact whose name starts with "release-" is published. The app on the phone finds the APK by its name
   # ending in "universal.apk" and installs it over itself, so it always needs the same key.
@@ -177,10 +187,10 @@ jobs:
 
   # The iOS app must not hold up the others. When only its job failed, run it again: its file is added then.
   publish:
-    needs: [plan, check, windows, android, ios]
+    needs: [plan, check, windows, desktop, android, ios]
     if: >-
       !cancelled() && needs.plan.outputs.version && needs.check.result == 'success'
-      && needs.windows.result == 'success' && needs.android.result == 'success'
+      && needs.windows.result == 'success' && needs.desktop.result == 'success' && needs.android.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
