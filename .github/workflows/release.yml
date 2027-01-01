@@ -131,8 +131,51 @@ jobs:
           path: out/*.apk
           if-no-files-found: error
 
+  # Unsigned, so that people can sideload it. The name ends in ".ipa", which the app on the phone looks for.
+  ios:
+    needs: plan
+    if: needs.plan.outputs.version
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-ipa
+          cache-on-failure: true
+      - run: npm ci
+      - name: Tools of Xcode
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew list cocoapods >/dev/null 2>&1 || brew install cocoapods
+      - name: Build the IPA
+        run: npm run tauri ios build -- --target aarch64 --ci --no-sign
+        env:
+          PARCEL_GOOGLE_CLIENT_ID: ${{ vars.PARCEL_GOOGLE_CLIENT_ID }}
+          PARCEL_GOOGLE_CLIENT_SECRET: ${{ secrets.PARCEL_GOOGLE_CLIENT_SECRET }}
+          PARCEL_MICROSOFT_CLIENT_ID: ${{ vars.PARCEL_MICROSOFT_CLIENT_ID }}
+      - name: Name the file
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          ipa=$(find native/gen/apple/build -name '*.ipa' | head -1)
+          test -n "$ipa"
+          mkdir out && cp "$ipa" "out/Parcel_${VERSION}.ipa"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-ios
+          path: out/*.ipa
+          if-no-files-found: error
+
   publish:
-    needs: [plan, check, windows, android]
+    needs: [plan, check, windows, android, ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write

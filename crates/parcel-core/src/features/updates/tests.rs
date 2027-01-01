@@ -331,9 +331,16 @@ fn versions_are_compared_by_their_numbers() {
 #[test]
 fn every_device_finds_its_file() {
     let asset = |name: &str| Asset { name: name.into(), size: 1, browser_download_url: String::new(), digest: None };
-    let assets = [asset("Parcel_1.0.0_x64-setup.exe"), asset("Parcel_1.0.0_arm64-setup.exe"), asset("app-universal-release.apk")];
+    let assets = [
+        asset("Parcel_1.0.0_x64-setup.exe"),
+        asset("Parcel_1.0.0_arm64-setup.exe"),
+        asset("app-universal-release.apk"),
+        asset("Parcel_1.0.0.ipa"),
+    ];
     assert_eq!(Target::Windows { arm: false }.pick(&assets).unwrap().name, "Parcel_1.0.0_x64-setup.exe");
     assert_eq!(Target::Windows { arm: true }.pick(&assets).unwrap().name, "Parcel_1.0.0_arm64-setup.exe");
     assert_eq!(Target::Android.pick(&assets).unwrap().name, "app-universal-release.apk");
+    assert_eq!(Target::Ios.pick(&assets).unwrap().name, "Parcel_1.0.0.ipa");
     assert!(Target::Android.pick(&assets[..2]).is_none());
+    assert!(Target::Ios.pick(&assets[..3]).is_none());
 }

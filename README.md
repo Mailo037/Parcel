@@ -11,7 +11,7 @@ All your mailboxes in one calm place.
 - **Private.** Parcel talks directly to your mail providers. Passwords are stored encrypted, on your device or on your own server. Pictures from the web, which can tell a sender that you read the mail, load only when you ask for them, or by themselves if you choose so, but never in spam.
 - **Your way.** Light or dark, spacious or compact, in many languages.
 
-Parcel runs on Windows and as a website on your own server. The app for Android follows.
+Parcel runs on Windows, on Android, on iPhone and iPad, and as a website on your own server. The iOS app is sideloaded: [docs/IOS.md](docs/IOS.md) shows how.
 
 Parcel is being built right now. [CHANGELOG.md](CHANGELOG.md) shows what works already.
 

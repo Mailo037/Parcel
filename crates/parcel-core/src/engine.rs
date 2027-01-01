@@ -23,7 +23,7 @@ pub struct Config {
 pub enum Platform {
     /// Windows, macOS or Linux.
     Desktop,
-    /// Android. Proton Mail Bridge cannot run here.
+    /// Android or iOS. Proton Mail Bridge cannot run here.
     Phone,
     /// The server behind the website.
     Server,

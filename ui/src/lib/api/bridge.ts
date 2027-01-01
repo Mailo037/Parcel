@@ -1,6 +1,6 @@
 import type { ApiError, ErrorCode, Event, MailFile } from "./types.gen";
 
-export type Platform = "windows" | "macos" | "linux" | "android" | "web";
+export type Platform = "windows" | "macos" | "linux" | "android" | "ios" | "web";
 
 /** The way from the interface to a mail engine: inside the native app, on a server, or a pretended one. */
 export interface Bridge {
@@ -14,7 +14,7 @@ export interface Bridge {
   saveFile(mail: number, file: MailFile): Promise<void>;
   /** What a file from a mail holds, to look at it inside Parcel. Its type is the one the mail gives it. */
   readFile(mail: number, file: MailFile): Promise<Blob>;
-  /** Opens a PDF of a mail in the app of the system for it. Only the apps for Windows and Android can. */
+  /** Opens a PDF of a mail in the app of the system for it. Only the apps for Windows, Android and iOS can. */
   openFile?: (mail: number, file: MailFile) => Promise<void>;
   /** Saves content that the interface holds where downloads go, such as a file of a mail that is being written. */
   saveData(name: string, data: Blob): Promise<void>;
@@ -29,12 +29,12 @@ export interface Bridge {
     watchMaximized?(listener: (maximized: boolean) => void): () => void;
   };
   /**
-   * Installs the new version that the engine fetched, only in the apps for Windows and Android. Windows ends Parcel
-   * for it and starts it again. Android asks first. Answers false when Android first wants Parcel to be allowed to
-   * install apps.
+   * Installs the new version that the engine fetched, only in the apps for Windows, Android and iOS. Windows ends
+   * Parcel for it and starts it again. Android asks first. iOS opens the share sheet, so that a sideload tool can
+   * install the IPA. Answers false when Android first wants Parcel to be allowed to install apps.
    */
   installUpdate?(): Promise<boolean>;
-  /** Only inside the Android app. */
+  /** Only inside the Android or iOS app. */
   phone?: Phone;
 }
 

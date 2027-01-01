@@ -6,6 +6,7 @@
 - Rust 1.98 or newer
 - For the Windows app: the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (WebView2 is part of Windows 11)
 - For the Android app: JDK 17 or newer, the Android SDK with platform 37, and NDK 28 or newer
+- For the iOS app: a Mac with Xcode, the iOS targets of Rust, XcodeGen and CocoaPods. See [The iOS app](#the-ios-app)
 
 ```
 npm install
@@ -32,20 +33,36 @@ npm run tauri android build -- --debug --apk --target aarch64
 
 The same app is ready for download on GitHub: Actions, Android, the latest run, `parcel-debug-apk`. How it works inside is in [docs/ANDROID.md](docs/ANDROID.md).
 
+### The iOS app
+
+```
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+brew install xcodegen cocoapods
+npm run tauri ios dev
+```
+
+starts the app on a simulator or a connected iPhone. This builds an IPA for sideloading:
+
+```
+npm run tauri ios build -- --debug --target aarch64 --no-sign
+```
+
+The same app is ready for download on GitHub: Actions, iOS, the latest run, `parcel-debug-ipa`. How to install it is in [docs/IOS.md](docs/IOS.md).
+
 ### The demo
 
 Everything works on sample data and nothing leaves the browser. These words behind the address show other states, together as `?trouble&platform=android` if needed:
 
 | Word                            | What it shows                                                                                 |
 | ------------------------------- | --------------------------------------------------------------------------------------------- |
-| `platform=windows` or `android` | The title bar of the app, and what differs there                                              |
+| `platform=windows`, `android` or `ios` | The title bar of the app, and what differs there                                       |
 | `empty`                         | The first start without mailboxes                                                             |
 | `loading`                       | The first download                                                                            |
 | `offline`                       | No connection                                                                                 |
 | `trouble`                       | A mailbox that needs a new sign-in, and one that gets no new mail                             |
 | `unregistered`                  | Outlook in a build without a client ID                                                        |
 | `code`                          | A mail with a code comes in after a moment                                                    |
-| `update`                        | A new version is out, with `platform=windows` or `android` it is fetched and ready to install |
+| `update`                        | A new version is out, with `platform=windows`, `android` or `ios` it is fetched and ready to install |
 | `login` or `setup`              | The pages of the website before the inbox                                                     |
 
 A mailbox connects with any password, and the login takes every password with ten characters. These words in the address or the password make something else happen: `wrong`, `apppass` (wants an app password), `noimap`, `noserver`, `nobridge`, `cert` (asks about the certificate), `slow` (takes three seconds). An address at a domain with `unknown` in it finds no servers.
@@ -112,11 +129,11 @@ On GitHub, `check.yml` runs all of this for every pull request, except `npm run 
 
 1. Set the new version in `Cargo.toml`, under `[workspace.package]`. Then run `cargo update --workspace` and `npm run licenses`.
 2. Give `CHANGELOG.md` a heading for it, for example `## 1.2.0`, with what is new.
-3. Merge that into `main`. `release.yml` builds and signs the app for Windows and Android and publishes both with the text from the changelog. It does nothing when the version has no text or is released already.
+3. Merge that into `main`. `release.yml` builds and signs the app for Windows and Android, builds the IPA for iOS and publishes all three with the text from the changelog. It does nothing when the version has no text or is released already.
 
-A release takes about ten minutes. The Android app is built for ARM only, which nearly every phone has, and reuses the Rust of the last release. The Windows installer leaves out the tests, which the push of the same commit runs, and reuses the cache of `main` as long as there is no certificate.
+A release takes about ten minutes, plus the iOS build on a Mac. The Android app is built for ARM only, which nearly every phone has, and reuses the Rust of the last release. The Windows installer leaves out the tests, which the push of the same commit runs, and reuses the cache of `main` as long as there is no certificate. The iOS app is unsigned, so that people can sideload it.
 
-The apps find a new release by themselves, fetch it and install it after one tap, see `crates/parcel-core/src/features/updates`. They know their files by the endings of the names, `_x64-setup.exe` and `universal.apk`, so keep those.
+The apps find a new release by themselves, fetch it and install it after one tap, see `crates/parcel-core/src/features/updates`. They know their files by the endings of the names, `_x64-setup.exe`, `universal.apk` and `.ipa`, so keep those.
 
 These belong into the settings of the repository, under "Secrets and variables", "Actions":
 

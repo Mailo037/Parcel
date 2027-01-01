@@ -51,6 +51,8 @@ pub enum Target {
         arm: bool,
     },
     Android,
+    /// The IPA of the iOS app, for sideloading.
+    Ios,
 }
 
 impl Target {
@@ -58,6 +60,7 @@ impl Target {
     pub fn of(platform: Platform) -> Option<Self> {
         match platform {
             Platform::Desktop if cfg!(windows) => Some(Self::Windows { arm: cfg!(target_arch = "aarch64") }),
+            Platform::Phone if cfg!(target_os = "ios") => Some(Self::Ios),
             Platform::Phone => Some(Self::Android),
             _ => None,
         }
@@ -68,10 +71,12 @@ impl Target {
         match self {
             Self::Windows { .. } => "parcel-setup.exe",
             Self::Android => "parcel.apk",
+            Self::Ios => "parcel.ipa",
         }
     }
 
     /// Tauri names the installer `Parcel_1.2.0_x64-setup.exe`. Android takes the file for its processor, or one for all.
+    /// iOS takes the IPA of the release.
     fn pick(self, assets: &[Asset]) -> Option<&Asset> {
         let named = |end: &str| assets.iter().find(|asset| asset.name.to_ascii_lowercase().ends_with(end));
         match self {
@@ -81,6 +86,7 @@ impl Target {
                 let own = if cfg!(target_arch = "x86_64") { "x86_64.apk" } else { "arm64.apk" };
                 named(own).or_else(|| named("universal.apk")).or_else(|| named(".apk"))
             }
+            Self::Ios => named(".ipa"),
         }
     }
 }

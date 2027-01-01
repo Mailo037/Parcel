@@ -3,7 +3,7 @@ import { t } from "$lib/i18n";
 import { access } from "./access.svelte";
 import NotificationPage from "./NotificationPage.svelte";
 
-/** Notifications for new mail and what Android wants to be asked. Does nothing outside of the Android app. */
+/** Notifications for new mail and what the phone wants to be asked. Does nothing outside of the Android and iOS apps. */
 export const phone: Feature = {
   id: "phone",
   start: () => access.start(),

@@ -4,11 +4,13 @@
 #[cfg(target_os = "android")]
 mod android;
 mod clients;
-#[cfg_attr(target_os = "android", allow(dead_code))]
+#[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
 mod files;
+#[cfg(target_os = "ios")]
+mod ios;
 #[cfg(desktop)]
 mod notify;
-#[cfg(desktop)]
+#[cfg(not(target_os = "android"))]
 mod secrets;
 mod update;
 mod window;
@@ -59,6 +61,8 @@ async fn open_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<()> {
     let folder = app.path().app_cache_dir().map_err(ApiError::storage)?.join("opened");
     #[cfg(target_os = "android")]
     return android::open(&app, &folder, &name, &file.bytes).await;
+    #[cfg(target_os = "ios")]
+    return ios::open(&app, &folder, &name, &file.bytes).await;
     #[cfg(desktop)]
     {
         use tauri_plugin_opener::OpenerExt;
@@ -84,6 +88,8 @@ async fn save_data(app: AppHandle, request: tauri::ipc::Request<'_>) -> ApiResul
 async fn save(app: &AppHandle, file: FileContent) -> ApiResult<()> {
     #[cfg(target_os = "android")]
     return android::save(app, file).await;
+    #[cfg(target_os = "ios")]
+    return ios::save(app, file).await;
     #[cfg(desktop)]
     {
         // A Linux system without named folders has none for downloads.
@@ -104,7 +110,7 @@ fn engine(app: &AppHandle) -> ApiResult<Engine> {
 
 /// What the engine gets from this device.
 fn config(data_dir: PathBuf) -> ApiResult<Config> {
-    #[cfg(desktop)]
+    #[cfg(not(target_os = "android"))]
     let secrets = secrets::vault(&data_dir)?;
     #[cfg(target_os = "android")]
     let secrets = android::vault(&data_dir)?;
@@ -114,7 +120,7 @@ fn config(data_dir: PathBuf) -> ApiResult<Config> {
 
 fn start(data_dir: PathBuf) -> ApiResult<Engine> {
     let config = config(data_dir)?;
-    #[cfg(desktop)]
+    #[cfg(not(target_os = "android"))]
     return tauri::async_runtime::block_on(Engine::open(config));
     #[cfg(target_os = "android")]
     tauri::async_runtime::block_on(android::engine(config, true))
@@ -153,6 +159,8 @@ pub fn run() {
     };
     #[cfg(target_os = "android")]
     let builder = builder.plugin(android::plugin());
+    #[cfg(target_os = "ios")]
+    let builder = builder.plugin(ios::plugin());
     let app = builder
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -164,6 +172,8 @@ pub fn run() {
                     notify::start(handle, &engine);
                     #[cfg(target_os = "android")]
                     android::follow(handle, &engine);
+                    #[cfg(target_os = "ios")]
+                    ios::follow(handle, &engine);
                     app.manage(engine);
                 }
                 Err(error) => {
@@ -191,7 +201,7 @@ pub fn run() {
         if let tauri::RunEvent::Exit = event
             && let Ok(engine) = engine(app)
         {
-            #[cfg(desktop)]
+            #[cfg(not(target_os = "android"))]
             tauri::async_runtime::block_on(engine.stop());
             #[cfg(target_os = "android")]
             tauri::async_runtime::block_on(android::leave(&engine));

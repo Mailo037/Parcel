@@ -4,7 +4,7 @@
   import Button from "$lib/ui/Button.svelte";
 
   /** A computer does not wake Parcel at the right time. Android does, and the server never sleeps. */
-  const asleep = !["web", "android"].includes(host().platform);
+  const asleep = !["web", "android", "ios"].includes(host().platform);
 
   /** Android keeps to the minute only when the person allows it. */
   let late = $state(false);
