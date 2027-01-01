@@ -135,7 +135,8 @@ jobs:
   ios:
     needs: plan
     if: needs.plan.outputs.version
-    runs-on: macos-latest
+    # Not the latest: with the SDK of iOS 27 an app has to declare scenes, or it does not start.
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -174,8 +175,12 @@ jobs:
           path: out/*.ipa
           if-no-files-found: error
 
+  # The iOS app must not hold up the others. When only its job failed, run it again: its file is added then.
   publish:
     needs: [plan, check, windows, android, ios]
+    if: >-
+      !cancelled() && needs.plan.outputs.version && needs.check.result == 'success'
+      && needs.windows.result == 'success' && needs.android.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -193,5 +198,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" files/*.ipa --repo "$GITHUB_REPOSITORY" --clobber
+            exit
+          fi
           gh release create "v$VERSION" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Parcel $VERSION" --notes-file notes.md

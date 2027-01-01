@@ -24,7 +24,8 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: macos-latest
+    # Not the latest: with the SDK of iOS 27 an app has to declare scenes, or it does not start.
+    runs-on: macos-26
     timeout-minutes: 90
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
@@ -60,3 +61,53 @@ jobs:
           name: parcel-debug-ipa
           path: out/parcel-debug.ipa
           retention-days: 14
+
+  # Starts the app on an iPhone and an iPad and takes pictures of them.
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: simulator
+          cache-on-failure: true
+      - run: npm ci
+      - name: Tools of Xcode
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew list cocoapods >/dev/null 2>&1 || brew install cocoapods
+      - run: npm run tauri ios build -- --debug --target aarch64-sim --ci --no-sign
+      - name: Start it on an iPhone and an iPad
+        run: |
+          app=$(find native/gen/apple/build ~/Library/Developer/Xcode/DerivedData -name 'Parcel.app' -type d | head -1)
+          test -n "$app"
+          mkdir shots
+          for kind in iPhone iPad; do
+            id=$(xcrun simctl list devices available -j | jq -r --arg kind "$kind" '[.devices[][] | select(.name | startswith($kind))][-1].udid')
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl install "$id" "$app"
+            xcrun simctl launch --stdout="$PWD/shots/$kind.log" --stderr="$PWD/shots/$kind.err" "$id" app.parcel.mail
+            sleep 20
+            xcrun simctl io "$id" screenshot "shots/$kind.png"
+            # It has to be still there, and its engine has to run.
+            xcrun simctl spawn "$id" launchctl list | grep app.parcel.mail
+            ! grep "the mail engine did not start" "shots/$kind.log" "shots/$kind.err"
+            xcrun simctl shutdown "$id"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: simulator-pictures
+          path: shots
+          retention-days: 7

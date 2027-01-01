@@ -40,9 +40,9 @@ const engine: Bridge = {
     return Promise.resolve(null);
   },
   openLink: () => Promise.resolve(),
-  saveFile: () => Promise.resolve(),
+  saveFile: () => Promise.resolve(true),
   readFile: () => Promise.resolve(new Blob()),
-  saveData: () => Promise.resolve(),
+  saveData: () => Promise.resolve(true),
 };
 use(engine);
 

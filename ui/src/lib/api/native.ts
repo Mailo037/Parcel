@@ -10,6 +10,7 @@ import type { Event } from "./types.gen";
 export async function nativeBridge(): Promise<Bridge> {
   const platform = await invoke<Platform>("platform");
   const frame = getCurrentWindow();
+  if (platform === "ios") keepSize();
   return {
     platform,
     call: (method, params) => invoke("call", { call: { method, params } }),
@@ -18,6 +19,7 @@ export async function nativeBridge(): Promise<Bridge> {
       return () => void stop.then((off) => off());
     },
     openLink: (url) => openUrl(url),
+    openSignIn: platform === "ios" ? (url) => invoke("plugin:phone|sign_in", { url }) : undefined,
     saveFile: (mail, file) => invoke("save_file", { mail, part: file.part }),
     openFile: (mail, file) => invoke("open_file", { mail, part: file.part }),
     readFile: async (mail, file) => new Blob([await invoke<ArrayBuffer>("read_file", { mail, part: file.part })], { type: file.mime }),
@@ -45,6 +47,12 @@ export async function nativeBridge(): Promise<Bridge> {
         : undefined,
     phone: platform === "android" || platform === "ios" ? androidPhone() : undefined,
   };
+}
+
+/** iOS makes the page larger when a field with small letters gets the focus, and leaves it that way. */
+function keepSize(): void {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (meta) meta.content += ", maximum-scale=1";
 }
 
 const asciiJson = (text: string) =>

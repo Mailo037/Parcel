@@ -14,9 +14,9 @@ it("says which mailbox did not accept a change", () => {
       return () => {};
     },
     openLink: async () => {},
-    saveFile: async () => {},
+    saveFile: () => Promise.resolve(true),
     readFile: () => Promise.resolve(new Blob()),
-    saveData: async () => {},
+    saveData: () => Promise.resolve(true),
   });
   mailboxes.all = [{ id: "studio", name: "Studio" } as Account];
   tellRefusals();
