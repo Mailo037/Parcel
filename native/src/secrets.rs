@@ -39,6 +39,12 @@ fn entry(name: &str) -> keyring_core::Result<Entry> {
     };
     #[cfg(target_os = "macos")]
     let entry = apple_native_keyring_store::keychain::Store::new()?.build(SERVICE, name, None);
+    #[cfg(target_os = "ios")]
+    let entry = {
+        // Mail has to arrive while the phone is locked, so the key stays readable after the first unlock.
+        let unlocked = std::collections::HashMap::from([("access-policy", "AfterFirstUnlock")]);
+        apple_native_keyring_store::protected::Store::new()?.build(SERVICE, name, Some(&unlocked))
+    };
     #[cfg(target_os = "linux")]
     let entry = zbus_secret_service_keyring_store::Store::new()?.build(SERVICE, name, None);
     entry

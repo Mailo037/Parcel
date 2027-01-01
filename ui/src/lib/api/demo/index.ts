@@ -25,8 +25,9 @@ export async function demoBridge(): Promise<Bridge> {
   const parts = await Promise.all(Object.values(files).map((load) => load()));
   const calls = Object.assign({}, ...parts.map((part) => part.demo.calls)) as Record<string, DemoCall>;
   const platform = new URLSearchParams(location.search).get("platform");
+  const phone = platform === "android" || platform === "ios";
   return {
-    platform: platform === "windows" || platform === "android" ? platform : "web",
+    platform: platform === "windows" || phone ? platform : "web",
     async call(method, params) {
       const answer = calls[method];
       if (!answer) throw new CallError({ code: "not_found", detail: `the demo has no ${method}` });
@@ -46,7 +47,7 @@ export async function demoBridge(): Promise<Bridge> {
     },
     saveFile: () => wait(200),
     saveData: () => wait(200),
-    openFile: platform === "windows" || platform === "android" ? () => wait(200) : undefined,
+    openFile: platform === "windows" || phone ? () => wait(200) : undefined,
     // The demo keeps no content, so every picture is the same landscape.
     readFile: (_, file) =>
       wait(150).then(() =>
@@ -54,9 +55,9 @@ export async function demoBridge(): Promise<Bridge> {
           ? new Blob([LANDSCAPE], { type: "image/svg+xml" })
           : new Blob(["Shelf: 180 x 40 cm, oak, two brackets.\n"], { type: "text/plain" }),
       ),
-    installUpdate: platform === "windows" || platform === "android" ? () => wait(400).then(() => true) : undefined,
+    installUpdate: platform === "windows" || phone ? () => wait(400).then(() => true) : undefined,
     window: platform === "windows" ? { minimize() {}, toggleMaximize() {}, close() {} } : undefined,
-    phone: platform === "android" ? demoPhone() : undefined,
+    phone: phone ? demoPhone() : undefined,
   };
 }
 

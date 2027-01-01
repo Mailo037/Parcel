@@ -1,0 +1,44 @@
+# The iOS app
+
+The interface and the mail engine are the same as everywhere. This page is about the part around them, and about installing the app without the App Store.
+
+| Where                                                         | What                                                                 |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `native/src/ios.rs`                                           | The Rust half: vault, files, notifications, updates                  |
+| `native/ios`                                                  | The Swift half                                                       |
+| `ui/src/lib/api/android.ts`                                   | What the interface can ask of the phone, as `host().phone`           |
+| `native/tauri.ios.conf.json`, `native/capabilities/mobile.json` | Settings and permissions of Tauri for iOS                          |
+
+`tauri ios init` made `native/gen/apple`. The files belong to this repository and are changed by hand. Do not run it again.
+
+## Sideloading
+
+Apple does not let an app from outside the App Store install itself. A release therefore carries an unsigned IPA, `Parcel_<version>.ipa`. You sign it with your own Apple ID when you install it.
+
+1. Download the IPA from the [latest release](https://github.com/Mailo037/Parcel/releases/latest), or the debug IPA from Actions, iOS, `parcel-debug-ipa`.
+2. Install it with [AltStore](https://altstore.io), [SideStore](https://sidestore.io), [Sideloadly](https://sideloadly.io) or another sideload tool, signed in with your Apple ID.
+3. On the iPhone or iPad, trust that Apple ID under Settings, General, VPN & Device Management, if iOS asks.
+
+A free Apple ID keeps a sideloaded app for seven days. After that the same tool signs it again. A paid Apple Developer account lasts a year. The mail, the mailboxes and the settings stay when you install a newer IPA over the old one, as long as the bundle identifier stays `app.parcel.mail`.
+
+Parcel looks for a new IPA by itself. "Install" opens the share sheet with that file, and the sideload tool takes it from there.
+
+## Passwords
+
+The key of the vault lies in the Keychain of iOS, readable after the first unlock, so that mail can arrive while the phone is locked. If the Keychain does not answer, Parcel asks the person to try again and keeps everything.
+
+## While Parcel is closed
+
+iOS decides when a closed app may run. Parcel asks for a refresh about every fifteen minutes, and for planned and snoozed mail at the time they need. When iOS grants the time, the engine fetches new mail, sends what is due and brings snoozed mail back. A phone that is used rarely can make both later. Opening Parcel always catches up.
+
+## Notifications
+
+A tap opens the mail. A mail with a code gets a button that copies it. There are none while Parcel is in front. iOS asks once whether Parcel may notify.
+
+## The phone around it
+
+The page lies behind the status bar and the home indicator. `--edge-top`, `--edge-right`, `--edge-bottom` and `--edge-left` are the room they need. The keyboard makes the page smaller, and `--edge-bottom` is 0 as long as it is open.
+
+Every touch answers with the haptics of iOS. Saving a file opens the share sheet. A PDF opens in the viewer of iOS.
+
+Proton Mail cannot be connected on a phone, because Proton Mail Bridge runs only on a computer.

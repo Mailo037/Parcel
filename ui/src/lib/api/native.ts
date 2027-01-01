@@ -40,10 +40,10 @@ export async function nativeBridge(): Promise<Bridge> {
           }
         : undefined,
     installUpdate:
-      platform === "windows" || platform === "android"
+      platform === "windows" || platform === "android" || platform === "ios"
         ? async () => (await invoke<{ started: boolean }>("install_update")).started
         : undefined,
-    phone: platform === "android" ? androidPhone() : undefined,
+    phone: platform === "android" || platform === "ios" ? androidPhone() : undefined,
   };
 }
 

@@ -1,6 +1,6 @@
 [package]
 name = "parcel-app"
-description = "The native app of Parcel for Windows and Android: a window around the interface and the mail engine"
+description = "The native app of Parcel for Windows, Android and iOS: a window around the interface and the mail engine"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,6 +17,10 @@ path = "src/main.rs"
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
 
+[target.'cfg(target_os = "macos")'.build-dependencies]
+swift-rs = "1.0"
+walkdir = "2"
+
 [dependencies]
 parcel-core.workspace = true
 serde.workspace = true
@@ -27,8 +31,10 @@ tracing-subscriber.workspace = true
 tauri = { version = "2.13", features = [] }
 tauri-plugin-opener = "2.7"
 
-[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+[target.'cfg(not(target_os = "android"))'.dependencies]
 keyring-core = "1.1"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 notify-rust = "4.19"
 tauri-plugin-single-instance = "2.5"
 tauri-plugin-window-state = "2.5"
@@ -38,6 +44,9 @@ windows-native-keyring-store = "1.1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 apple-native-keyring-store = { version = "1.0", features = ["keychain"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+apple-native-keyring-store = { version = "1.0", features = ["protected"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus-secret-service-keyring-store = { version = "2.1", features = ["crypto-rust"] }

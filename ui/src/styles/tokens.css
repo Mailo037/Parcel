@@ -443,7 +443,7 @@
   --ink2: rgba(var(--rgb), var(--t2));
   --ink3: rgba(var(--rgb), var(--t3));
   --ink4: rgba(var(--rgb), var(--t4));
-  /* Bars and camera holes of a phone. The Android app sets --safe-* itself, browsers know env(). */
+  /* Bars and camera holes of a phone. The Android and iOS apps set --safe-* themselves, browsers know env(). */
   --edge-top: var(--safe-top, env(safe-area-inset-top, 0px));
   --edge-right: var(--safe-right, env(safe-area-inset-right, 0px));
   --edge-bottom: var(--safe-bottom, env(safe-area-inset-bottom, 0px));

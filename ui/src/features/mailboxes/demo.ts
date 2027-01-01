@@ -20,7 +20,7 @@ import { emit, type Demo } from "$lib/api/demo";
  * `?trouble` with a mailbox that needs a new sign-in and one that fails, `?unregistered` without a sign-in page for Outlook.
  */
 const look = new URLSearchParams(location.search);
-const phone = look.get("platform") === "android";
+const phone = look.get("platform") === "android" || look.get("platform") === "ios";
 
 const mailbox = (id: Stamp, color: Color, name: string, address: string, provider: string, trouble?: AccountState): Account => ({
   id,

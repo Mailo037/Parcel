@@ -5,7 +5,7 @@ import type { Edges, Phone } from "./bridge";
 const run = <T = void>(command: string, args?: Record<string, unknown>) => invoke<T>(`plugin:phone|${command}`, args);
 const failed = (error: unknown) => console.warn("the phone refused", error);
 
-/** The commands are in `PhonePlugin.kt`. */
+/** The commands are in `PhonePlugin.kt` on Android and `PhonePlugin.swift` on iOS. */
 export function androidPhone(): Phone {
   let back: (() => void) | null = null;
   let listening: PluginListener | undefined;

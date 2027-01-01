@@ -13,7 +13,7 @@ const EARLIER = { version: "0.1.1", notes: "- Flags beside every language\n- Und
 /** `update` in the address: a new version is out. */
 const state: Updates = {
   version: "0.1.0",
-  supported: platform === "windows" || platform === "android",
+  supported: platform === "windows" || platform === "android" || platform === "ios",
   auto: true,
   phase: { kind: "idle" },
   checked_at: Date.now() - 3 * 3600_000,
