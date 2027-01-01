@@ -1446,6 +1446,30 @@ mark {
 [data-layout="desktop"][data-density="compact"] .mi {
   min-height: 34px;
 }
+/* A tablet has room for a finger on every button. */
+.app[data-layout="desktop"][data-touch="true"] .ib:not(.sm) {
+  width: 46px;
+  height: 46px;
+}
+.app[data-layout="desktop"][data-touch="true"] .ib:not(.sm) .ic {
+  width: 25px;
+  height: 25px;
+}
+.app[data-layout="desktop"][data-touch="true"] .btn.filter {
+  min-height: 42px;
+}
+.app[data-layout="desktop"][data-touch="true"] .menu {
+  max-width: 320px;
+  font-size: var(--t);
+}
+.app[data-layout="desktop"][data-touch="true"] .pop.menu .mi {
+  min-height: 44px;
+  gap: var(--s3);
+}
+.app[data-layout="desktop"][data-touch="true"] .pop.menu .mi .ic {
+  width: 22px;
+  height: 22px;
+}
 @container (max-width: 560px) {
   .post {
     width: 150px;

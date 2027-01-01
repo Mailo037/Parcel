@@ -511,3 +511,18 @@
   --t-h: 20px;
   --t-xl: 23px;
 }
+/* A tablet: the layout of the desktop, for fingers and seen from further away. */
+.app[data-touch="true"] {
+  --t: 17px;
+  --t-sm: 15px;
+  --t-lg: 18px;
+  --t-h: 28px;
+  --t-xl: 32px;
+}
+.app[data-touch="true"][data-density="compact"] {
+  --t: 16px;
+  --t-sm: 14px;
+  --t-lg: 17px;
+  --t-h: 23px;
+  --t-xl: 26px;
+}

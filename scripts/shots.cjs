@@ -9,6 +9,8 @@ const { chromium } = global("playwright");
 
 const [folder = "shots", url = "http://127.0.0.1:5173/", filter = ""] = process.argv.slice(2);
 const desktop = { width: 1280, height: 800 };
+const tablet = { width: 1194, height: 834 };
+const upright = { width: 834, height: 1194 };
 const narrow = { width: 800, height: 700 };
 const phone = { width: 390, height: 844 };
 const small = { width: 330, height: 640 };
@@ -168,12 +170,17 @@ const shots = [
   ["empty", desktop, "en", "light", "spacious", [], "?empty"],
   ["empty-dark", narrow, "en", "dark", "spacious", [], "?empty"],
   ["loading", desktop, "en", "light", "spacious", [], "?loading"],
+  ["broken", desktop, "en", "light", "spacious", [], "?broken"],
+  ["tablet", tablet, "en", "light", "spacious", [], "?platform=ios"],
+  ["tablet-compact", upright, "ar", "dark", "compact", [], "?platform=ios"],
+  ["tablet-broken", tablet, "en", "light", "spacious", [], "?platform=ios&broken"],
   ["offline", desktop, "en", "light", "spacious", [], "?offline"],
   ["trouble", desktop, "en", "light", "spacious", [], "?trouble"],
   ["trouble-dark", desktop, "en", "dark", "compact", [], "?trouble"],
   ["phone-empty", phone, "en", "light", "spacious", [], "?empty"],
   ["phone-empty-dark", small, "en", "dark", "spacious", [], "?empty"],
   ["phone-loading", phone, "en", "light", "spacious", [], "?loading"],
+  ["phone-broken", phone, "en", "light", "spacious", [], "?broken"],
   ["phone-offline", phone, "en", "dark", "spacious", [], "?offline"],
   ["phone-trouble", phone, "en", "light", "spacious", [], "?trouble"],
 

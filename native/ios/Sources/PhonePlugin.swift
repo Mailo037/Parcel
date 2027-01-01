@@ -32,6 +32,8 @@ class PhonePlugin: Plugin, UNUserNotificationCenterDelegate, QLPreviewController
 
   @objc public override func load(webview: WKWebView) {
     self.webview = webview
+    // The page leaves room for the edges itself. With the room of iOS on top, it would end above the lower edge.
+    webview.scrollView.contentInsetAdjustmentBehavior = .never
     // Both have to happen before the app has finished launching. Tauri makes the window in time for that.
     UNUserNotificationCenter.current().delegate = self
     CatchUp.register(plugin: self)

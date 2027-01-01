@@ -1,6 +1,6 @@
 Parcel is built with the work of many people. These are the libraries in it and their licenses.
 
-Lock files: 01565911f25b89ef86218bae765371b2d3a95e8c0594c9e129f731d85b664f0f
+Lock files: d3316735ba8be5c9b4631df72bbd56399bf9275354e33ccc210c8bea4f754d00
 
 ----------------------------------------------------------------------------------------------------
 

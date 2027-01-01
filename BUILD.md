@@ -53,17 +53,18 @@ The same app is ready for download on GitHub: Actions, iOS, the latest run, `par
 
 Everything works on sample data and nothing leaves the browser. These words behind the address show other states, together as `?trouble&platform=android` if needed:
 
-| Word                            | What it shows                                                                                 |
-| ------------------------------- | --------------------------------------------------------------------------------------------- |
-| `platform=windows`, `android` or `ios` | The title bar of the app, and what differs there                                       |
-| `empty`                         | The first start without mailboxes                                                             |
-| `loading`                       | The first download                                                                            |
-| `offline`                       | No connection                                                                                 |
-| `trouble`                       | A mailbox that needs a new sign-in, and one that gets no new mail                             |
-| `unregistered`                  | Outlook in a build without a client ID                                                        |
-| `code`                          | A mail with a code comes in after a moment                                                    |
-| `update`                        | A new version is out, with `platform=windows`, `android` or `ios` it is fetched and ready to install |
-| `login` or `setup`              | The pages of the website before the inbox                                                     |
+| Word                                   | What it shows                                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `platform=windows`, `android` or `ios` | The title bar of the app, and what differs there                                                     |
+| `empty`                                | The first start without mailboxes                                                                    |
+| `loading`                              | The first download                                                                                   |
+| `broken`                               | A mail engine that did not start                                                                     |
+| `offline`                              | No connection                                                                                        |
+| `trouble`                              | A mailbox that needs a new sign-in, and one that gets no new mail                                    |
+| `unregistered`                         | Outlook in a build without a client ID                                                               |
+| `code`                                 | A mail with a code comes in after a moment                                                           |
+| `update`                               | A new version is out, with `platform=windows`, `android` or `ios` it is fetched and ready to install |
+| `login` or `setup`                     | The pages of the website before the inbox                                                            |
 
 A mailbox connects with any password, and the login takes every password with ten characters. These words in the address or the password make something else happen: `wrong`, `apppass` (wants an app password), `noimap`, `noserver`, `nobridge`, `cert` (asks about the certificate), `slow` (takes three seconds). An address at a domain with `unknown` in it finds no servers.
 

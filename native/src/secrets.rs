@@ -12,8 +12,13 @@ const NAME: &str = "vault";
 
 pub fn vault(folder: &Path) -> ApiResult<Vault> {
     // Without a credential store the key lies beside the vault. It stays there, because that vault knows no other.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "ios"))]
     if folder.join("vault.key").exists() {
+        return Vault::open(folder);
+    }
+    #[cfg(target_os = "ios")]
+    if !folder.join("vault").exists() && entry(NAME).is_ok_and(|entry| unsigned(&entry)) {
+        tracing::warn!("this app was signed without the right to use the Keychain, the key of the vault is kept in a file");
         return Vault::open(folder);
     }
     match entry(NAME).map_err(ApiError::storage).and_then(|entry| key(&entry)) {
@@ -48,6 +53,15 @@ fn entry(name: &str) -> keyring_core::Result<Entry> {
     #[cfg(target_os = "linux")]
     let entry = zbus_secret_service_keyring_store::Store::new()?.build(SERVICE, name, None);
     entry
+}
+
+/// Some sideload tools, and the simulator, run an app without the entitlements that the Keychain asks for.
+/// Any other failure can pass, for example a phone that nobody unlocked yet.
+#[cfg(target_os = "ios")]
+fn unsigned(entry: &Entry) -> bool {
+    const MISSING_ENTITLEMENT: i32 = -34018;
+    let Err(Error::PlatformFailure(error)) = entry.get_password() else { return false };
+    error.downcast_ref::<security_framework::base::Error>().is_some_and(|error| error.code() == MISSING_ENTITLEMENT)
 }
 
 /// The saved key. On the first start, or when it is damaged, a new one.

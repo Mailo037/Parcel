@@ -22,6 +22,13 @@
   import StateNote from "./StateNote.svelte";
   import { whenInText } from "./times";
 
+  /** Nothing is open, so the list takes the room, as in the other folders. */
+  let away = $state(false);
+  $effect.pre(() => {
+    if (outbox.selected !== null) away = false;
+    else if (outbox.ready) away = true;
+  });
+
   const shown = $derived(outbox.selected === null ? null : outbox.shown);
   /** The mail whose people are all on screen. */
   let unfolded = $state<string | null>(null);
@@ -30,7 +37,7 @@
   const way = () => ({ y: outbox.way || 0.5 });
 </script>
 
-<section class="panel read outbox" aria-label={t("mail.content")} data-out={shown?.entry.key !== outbox.selected}>
+<section class="panel read outbox" aria-label={t("mail.content")} data-out={shown?.entry.key !== outbox.selected} data-away={away}>
   {#if shown}
     {const { entry, draft, sent } = $derived(shown)}
     {const mailbox = $derived(mailboxes.get(entry.mail.account))}

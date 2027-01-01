@@ -3187,6 +3187,7 @@ dependencies = [
  "keyring-core",
  "notify-rust",
  "parcel-core",
+ "security-framework",
  "serde",
  "serde_json",
  "swift-rs",
