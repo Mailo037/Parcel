@@ -14,6 +14,7 @@
 		30139AD76FEEC1B261AE4F1B /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 835EA071B357F59540EEA416 /* MetalKit.framework */; };
 		311817FE81E471298F153032 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4E3CE24D94B1F7DF9E184308 /* UIKit.framework */; };
 		3704EE8EA956DDAF911F86CE /* QuickLook.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C7C3852F371DDCB1AFAD6B41 /* QuickLook.framework */; };
+		3704EE8EA956DDAF911F86CF /* AuthenticationServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C7C3852F371DDCB1AFAD6B42 /* AuthenticationServices.framework */; };
 		3EBE8A044FB40A0DAF11F0B1 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6DF55ABDE9AD4F4033BE863B /* QuartzCore.framework */; };
 		92970971AC6CC5E9260F00EB /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 822A680C28284AF6600D0F68 /* WebKit.framework */; };
 		983010A749F80FFAD68C83E5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 58D9232DC5B6AF0A8FE7E340 /* Assets.xcassets */; };
@@ -52,6 +53,7 @@
 		A8AEF3BF775E4AD7C6DCDB0E /* files.rs */ = {isa = PBXFileReference; path = files.rs; sourceTree = "<group>"; };
 		C32802EA773C3B28E384FE45 /* BackgroundTasks.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = BackgroundTasks.framework; path = System/Library/Frameworks/BackgroundTasks.framework; sourceTree = SDKROOT; };
 		C7C3852F371DDCB1AFAD6B41 /* QuickLook.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuickLook.framework; path = System/Library/Frameworks/QuickLook.framework; sourceTree = SDKROOT; };
+		C7C3852F371DDCB1AFAD6B42 /* AuthenticationServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AuthenticationServices.framework; path = System/Library/Frameworks/AuthenticationServices.framework; sourceTree = SDKROOT; };
 		CB2345A835E59518E7362906 /* ios.rs */ = {isa = PBXFileReference; path = ios.rs; sourceTree = "<group>"; };
 		CDD74556F60AB4F2966A26F2 /* parcel-app_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "parcel-app_iOS.entitlements"; sourceTree = "<group>"; };
 		D3C5B9FAD66F5F15706D730A /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
@@ -74,6 +76,7 @@
 				084759475C4C452003405931 /* UserNotifications.framework in Frameworks */,
 				2D8EF4C5510BCDA8F08D9D8A /* BackgroundTasks.framework in Frameworks */,
 				3704EE8EA956DDAF911F86CE /* QuickLook.framework in Frameworks */,
+				3704EE8EA956DDAF911F86CF /* AuthenticationServices.framework in Frameworks */,
 				0FD11F3FE03D747737A092A6 /* SystemConfiguration.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -115,6 +118,7 @@
 				835EA071B357F59540EEA416 /* MetalKit.framework */,
 				6DF55ABDE9AD4F4033BE863B /* QuartzCore.framework */,
 				C7C3852F371DDCB1AFAD6B41 /* QuickLook.framework */,
+				C7C3852F371DDCB1AFAD6B42 /* AuthenticationServices.framework */,
 				84229551394D595FE1E9680B /* Security.framework */,
 				9AA29A5A82C1C5013ED75E45 /* SystemConfiguration.framework */,
 				4E3CE24D94B1F7DF9E184308 /* UIKit.framework */,

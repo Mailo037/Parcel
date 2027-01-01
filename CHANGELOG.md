@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Parcel for iPhone and iPad, with the same interface as on Android. The IPA of a release is unsigned, so that you can sideload it with AltStore, SideStore, Sideloadly or another tool. Passwords lie in the Keychain. New mail can arrive while Parcel is closed, and a tap on a notification opens it. [docs/IOS.md](docs/IOS.md) shows how to install it.
+- Parcel for iPhone and iPad, with the same interface as on Android. The IPA of a release is unsigned, so that you can sideload it with AltStore, SideStore, Sideloadly or another tool. Passwords lie in the Keychain. The sign-in pages of Google and Microsoft open above Parcel. On an iPad, list and mail stand side by side. New mail can arrive while Parcel is closed, whenever iOS gives it time, and a tap on a notification opens it. [docs/IOS.md](docs/IOS.md) shows how to install it.
 
 ## 0.2.3 - 2026-12-31
 

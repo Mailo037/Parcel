@@ -1,8 +1,8 @@
 import type { Allowed, Phone } from "../bridge";
 
-/** A pretended Android phone. Escape already does what the back button does. */
-export function demoPhone(): Phone {
-  const allowed: Allowed = { notifications: "ask", onTime: false };
+/** A pretended phone. Escape already does what the back button of Android does. iOS has no setting for exact times. */
+export function demoPhone(ios: boolean): Phone {
+  const allowed: Allowed = { notifications: "ask", onTime: ios };
   return {
     onBack() {},
     onEdges(listener) {

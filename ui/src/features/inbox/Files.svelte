@@ -15,7 +15,7 @@
 
   async function save(files: MailFile[]) {
     try {
-      for (const file of files) await host().saveFile(mail.id, file);
+      for (const file of files) if (!(await host().saveFile(mail.id, file))) return;
       const one = files.length === 1 ? files[0]! : null;
       if (!one) notices.say(t("files.saved_all", { n: files.length }));
       // What Parcel can show itself can be looked at from the message as well.

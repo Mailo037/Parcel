@@ -23,7 +23,7 @@ if (process.argv.includes("--check")) {
 /** Everything that ends up in the app or the server on one of the systems. Tools for building and testing stay out. */
 function crates() {
   const found = new Map();
-  for (const system of ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-linux-android"]) {
+  for (const system of ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-linux-android", "aarch64-apple-ios"]) {
     const args = ["metadata", "--format-version", "1", "--locked", "--filter-platform", system];
     const data = JSON.parse(execFileSync("cargo", args, { cwd: root, maxBuffer: 1 << 28 }));
     const nodes = new Map(data.resolve.nodes.map((node) => [node.id, node]));

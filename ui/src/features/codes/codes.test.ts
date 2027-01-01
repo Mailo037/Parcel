@@ -44,9 +44,9 @@ beforeEach(() => {
       return () => {};
     },
     openLink: async () => {},
-    saveFile: async () => {},
+    saveFile: () => Promise.resolve(true),
     readFile: () => Promise.resolve(new Blob()),
-    saveData: async () => {},
+    saveData: () => Promise.resolve(true),
     phone: { copy, onCopied: (listener: (mail: number) => void) => (copiedOutside = listener) } as never,
   });
   codes.close();

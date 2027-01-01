@@ -103,6 +103,7 @@ export function httpBridge(): Bridge {
       // A plain link would end on an error page, or nowhere, when something goes wrong.
       const response = await send(`api/files/${mail}/${file.part}`);
       download(await response.blob().catch(offline), cleanName(response) || file.name);
+      return true;
     },
     async readFile(mail, file) {
       const response = await send(`api/files/${mail}/${file.part}`);
@@ -111,7 +112,7 @@ export function httpBridge(): Bridge {
     },
     saveData(name, data) {
       download(data, name);
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
   };
 }

@@ -36,19 +36,13 @@ async fn install(app: &AppHandle, file: std::path::PathBuf) -> ApiResult<Install
     Ok(Installing { started: true })
 }
 
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 async fn install(app: &AppHandle, file: std::path::PathBuf) -> ApiResult<Installing> {
-    let started = crate::android::install(app, &file).await?;
+    let started = crate::phone::install(app, &file).await?;
     Ok(Installing { started })
 }
 
-#[cfg(target_os = "ios")]
-async fn install(app: &AppHandle, file: std::path::PathBuf) -> ApiResult<Installing> {
-    let started = crate::ios::install(app, &file).await?;
-    Ok(Installing { started })
-}
-
-#[cfg(not(any(windows, target_os = "android", target_os = "ios")))]
+#[cfg(not(any(windows, mobile)))]
 async fn install(_: &AppHandle, _: std::path::PathBuf) -> ApiResult<Installing> {
     Err(ErrorCode::Unsupported.into())
 }

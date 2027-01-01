@@ -345,7 +345,8 @@ export class Connect {
   /** A browser may have stopped the page from opening, or somebody closed it by mistake. */
   async showPage(): Promise<void> {
     try {
-      await host().openLink(this.page);
+      const { openSignIn, openLink } = host();
+      await (openSignIn ?? openLink)(this.page);
     } catch (error) {
       this.#fail({ form: errorText(CallError.from(error)) });
     }

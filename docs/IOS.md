@@ -1,10 +1,11 @@
 # The iOS app
 
-The interface and the mail engine are the same as everywhere. This page is about the part around them, and about installing the app without the App Store.
+One app for iPhone and iPad. The interface and the mail engine are the same as everywhere. This page is about the part around them, and about installing the app without the App Store.
 
 | Where                                                         | What                                                                 |
 | ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `native/src/ios.rs`                                           | The Rust half: vault, files, notifications, updates                  |
+| `native/src/ios.rs`                                           | The Rust half: files, sign-in pages, runs in the background         |
+| `native/src/phone.rs`                                         | What it shares with Android: notifications, when to wake, updates    |
 | `native/ios`                                                  | The Swift half                                                       |
 | `ui/src/lib/api/android.ts`                                   | What the interface can ask of the phone, as `host().phone`           |
 | `native/tauri.ios.conf.json`, `native/capabilities/mobile.json` | Settings and permissions of Tauri for iOS                          |
@@ -29,7 +30,15 @@ The key of the vault lies in the Keychain of iOS, readable after the first unloc
 
 ## While Parcel is closed
 
-iOS decides when a closed app may run. Parcel asks for a refresh about every fifteen minutes, and for planned and snoozed mail at the time they need. When iOS grants the time, the engine fetches new mail, sends what is due and brings snoozed mail back. A phone that is used rarely can make both later. Opening Parcel always catches up.
+iOS decides when a closed app may run. Parcel asks for a run about every fifteen minutes, and earlier when planned or snoozed mail needs it. There is no promise for a time, and a phone that is used rarely gets few runs. So the question when a mail should go out says that Parcel has to run at that time. Somebody who swipes Parcel away in the app switcher gets no runs at all until they open it again. Opening Parcel always catches up.
+
+`CatchUp` in `PhonePlugin.swift` asks for the runs. When one comes, it wakes `follow` in `native/src/ios.rs` through a channel. That calls `Engine::catch_up`, which fetches new mail, sends what is due and brings snoozed mail back, and says `caughtUp` when the notifications are out. If iOS had ended Parcel, it starts it for the run, and the run waits for the engine.
+
+When the person leaves right after "Send", Parcel asks iOS for the seconds it takes until the mail is gone.
+
+## Sign-in pages
+
+Google and Microsoft come back to an address on this phone, where the engine listens. In Safari that would fail, because iOS suspends Parcel behind it. `host().openSignIn` therefore shows the page above Parcel with `ASWebAuthenticationSession`, and it closes when the engine has its answer.
 
 ## Notifications
 
@@ -37,8 +46,16 @@ A tap opens the mail. A mail with a code gets a button that copies it. There are
 
 ## The phone around it
 
-The page lies behind the status bar and the home indicator. `--edge-top`, `--edge-right`, `--edge-bottom` and `--edge-left` are the room they need. The keyboard makes the page smaller, and `--edge-bottom` is 0 as long as it is open.
+The page lies behind the status bar and the home indicator. Below a width of 760 it is the one of a phone, above that the one of a computer. So an iPad shows list and mail side by side, and in a small Split View it looks like an iPhone. `--edge-top`, `--edge-right`, `--edge-bottom` and `--edge-left` are the room they need. The keyboard makes the page smaller (`makeRoom`), and `--edge-bottom` is 0 as long as it is open. One that floats on an iPad changes nothing.
 
-Every touch answers with the haptics of iOS. Saving a file opens the share sheet. A PDF opens in the viewer of iOS.
+Every touch answers with the haptics of iOS. Saving a file opens the share sheet, and the file is deleted from the cache of Parcel when it closes. A PDF opens in the viewer of iOS.
 
 Proton Mail cannot be connected on a phone, because Proton Mail Bridge runs only on a computer.
+
+## Trying it
+
+The job `iOS` on GitHub builds the IPA, starts the app on a simulated iPhone and iPad and keeps pictures of both as `simulator-pictures`. Runs in the background, sign-in pages and the sideload tools need a real device. Runs can be asked for in the debugger of Xcode while Parcel is paused:
+
+```
+e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"app.parcel.mail.catchup"]
+```

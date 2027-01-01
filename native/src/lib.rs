@@ -10,6 +10,8 @@ mod files;
 mod ios;
 #[cfg(desktop)]
 mod notify;
+#[cfg(mobile)]
+mod phone;
 #[cfg(not(target_os = "android"))]
 mod secrets;
 mod update;
@@ -34,9 +36,9 @@ async fn call(app: AppHandle, call: Call) -> ApiResult<serde_json::Value> {
     engine(&app)?.call(call).await
 }
 
-/// Saves a file from a mail in the downloads folder.
+/// Saves a file from a mail in the downloads folder. Answers false when the person closed the share sheet of iOS.
 #[tauri::command]
-async fn save_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<()> {
+async fn save_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<bool> {
     let file = engine(&app)?.file(mail, part).await?;
     save(&app, file).await
 }
@@ -59,10 +61,8 @@ async fn open_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<()> {
     let name = files::clean(&file.name);
     let name = if name.to_lowercase().ends_with(".pdf") { name } else { format!("{name}.pdf") };
     let folder = app.path().app_cache_dir().map_err(ApiError::storage)?.join("opened");
-    #[cfg(target_os = "android")]
-    return android::open(&app, &folder, &name, &file.bytes).await;
-    #[cfg(target_os = "ios")]
-    return ios::open(&app, &folder, &name, &file.bytes).await;
+    #[cfg(mobile)]
+    return phone::open(&app, &folder, &name, &file.bytes).await;
     #[cfg(desktop)]
     {
         use tauri_plugin_opener::OpenerExt;
@@ -76,7 +76,7 @@ async fn open_file(app: AppHandle, mail: i64, part: u32) -> ApiResult<()> {
 /// Saves what the interface holds in the downloads folder, such as a file of a mail that is still being written.
 /// The bytes are the body of the request, the name is in the header `name` as a JSON string.
 #[tauri::command]
-async fn save_data(app: AppHandle, request: tauri::ipc::Request<'_>) -> ApiResult<()> {
+async fn save_data(app: AppHandle, request: tauri::ipc::Request<'_>) -> ApiResult<bool> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err(ApiError::bad_request("the content comes as bytes"));
     };
@@ -85,9 +85,9 @@ async fn save_data(app: AppHandle, request: tauri::ipc::Request<'_>) -> ApiResul
     save(&app, FileContent { name, mime: String::new(), bytes: bytes.clone() }).await
 }
 
-async fn save(app: &AppHandle, file: FileContent) -> ApiResult<()> {
+async fn save(app: &AppHandle, file: FileContent) -> ApiResult<bool> {
     #[cfg(target_os = "android")]
-    return android::save(app, file).await;
+    return android::save(app, file).await.map(|()| true);
     #[cfg(target_os = "ios")]
     return ios::save(app, file).await;
     #[cfg(desktop)]
@@ -96,7 +96,7 @@ async fn save(app: &AppHandle, file: FileContent) -> ApiResult<()> {
         let folder = app.path().download_dir().or_else(|_| app.path().home_dir().map(|home| home.join("Downloads")));
         let folder = folder.map_err(ApiError::storage)?;
         let saved = tauri::async_runtime::spawn_blocking(move || files::save(&folder, &file.name, &file.bytes)).await;
-        saved.map_err(ApiError::internal)?.map(drop).map_err(ApiError::storage)
+        saved.map_err(ApiError::internal)?.map(|_| true).map_err(ApiError::storage)
     }
 }
 

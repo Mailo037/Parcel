@@ -10,14 +10,16 @@ export interface Bridge {
   listen(listener: (event: Event) => void): () => void;
   /** Opens a web page outside of Parcel. */
   openLink(url: string): Promise<void>;
-  /** Saves a file from a mail where downloads go. */
-  saveFile(mail: number, file: MailFile): Promise<void>;
+  /** Opens the sign-in page of a provider inside of Parcel. Only iOS needs it, because it stops Parcel behind a browser. */
+  openSignIn?: (url: string) => Promise<void>;
+  /** Saves a file from a mail where downloads go. Answers false when the person closed the sheet of iOS that asks for a place. */
+  saveFile(mail: number, file: MailFile): Promise<boolean>;
   /** What a file from a mail holds, to look at it inside Parcel. Its type is the one the mail gives it. */
   readFile(mail: number, file: MailFile): Promise<Blob>;
   /** Opens a PDF of a mail in the app of the system for it. Only the apps for Windows, Android and iOS can. */
   openFile?: (mail: number, file: MailFile) => Promise<void>;
-  /** Saves content that the interface holds where downloads go, such as a file of a mail that is being written. */
-  saveData(name: string, data: Blob): Promise<void>;
+  /** Saves content that the interface holds where downloads go, such as a file of a mail that is being written. Answers like `saveFile`. */
+  saveData(name: string, data: Blob): Promise<boolean>;
   /** The interface is drawn in this theme. The app shows its window only now, so that nobody sees an empty one. */
   drawn?(theme: "light" | "dark"): void;
   /** Only for windows that Parcel draws itself. */

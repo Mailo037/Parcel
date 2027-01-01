@@ -45,8 +45,8 @@ export async function demoBridge(): Promise<Bridge> {
       window.open(url, "_blank", "noopener,noreferrer");
       return Promise.resolve();
     },
-    saveFile: () => wait(200),
-    saveData: () => wait(200),
+    saveFile: () => wait(200).then(() => true),
+    saveData: () => wait(200).then(() => true),
     openFile: platform === "windows" || phone ? () => wait(200) : undefined,
     // The demo keeps no content, so every picture is the same landscape.
     readFile: (_, file) =>
@@ -57,7 +57,7 @@ export async function demoBridge(): Promise<Bridge> {
       ),
     installUpdate: platform === "windows" || phone ? () => wait(400).then(() => true) : undefined,
     window: platform === "windows" ? { minimize() {}, toggleMaximize() {}, close() {} } : undefined,
-    phone: phone ? demoPhone() : undefined,
+    phone: phone ? demoPhone(platform === "ios") : undefined,
   };
 }
 

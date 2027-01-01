@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CallError, use, type Account, type Event, type Provider } from "$lib/api";
+import { CallError, host, use, type Account, type Event, type Provider } from "$lib/api";
 import { mailboxes } from "$lib/state/mailboxes.svelte";
 import { cleanPassword, inGroups, isAddress, ownerOf, spotOf, toSettings, withSecurity, wrongServers } from "./connect";
 import { Connect } from "./connect.svelte";
@@ -126,9 +126,9 @@ describe("connecting a mailbox", () => {
         return () => {};
       },
       openLink: async (url) => void opened.push(url),
-      saveFile: async () => {},
+      saveFile: () => Promise.resolve(true),
       readFile: () => Promise.resolve(new Blob()),
-      saveData: async () => {},
+      saveData: () => Promise.resolve(true),
     });
     mailboxes.all = [];
     connect = new Connect();
@@ -278,6 +278,16 @@ describe("connecting a mailbox", () => {
     accounts = [account("new", { provider: "outlook" })];
     listeners.forEach((tell) => tell({ kind: "oauth_done", flow: "f1", account: "new" }));
     await vi.waitFor(() => expect(connect.step).toBe("done"));
+  });
+
+  it("opens the sign-in page inside of Parcel where a browser would stop it", async () => {
+    const inside: string[] = [];
+    const before = host();
+    use({ ...before, openSignIn: async (url) => void inside.push(url) });
+    await at("outlook");
+    await connect.openPage();
+    use(before);
+    expect([connect.step, inside, opened]).toEqual(["waiting", ["https://login.x.example"], []]);
   });
 
   it("goes back when the sign-in page fails, and cancels it when the sheet closes", async () => {

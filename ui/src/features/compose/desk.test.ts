@@ -61,10 +61,11 @@ beforeEach(() => {
     },
     listen: () => () => {},
     openLink: () => Promise.resolve(),
-    saveFile: () => Promise.resolve(),
+    saveFile: () => Promise.resolve(true),
     readFile: () => Promise.resolve(new Blob()),
     async saveData(name, data) {
       saved.push([name, await data.text()]);
+      return true;
     },
   });
 });

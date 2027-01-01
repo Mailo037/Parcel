@@ -70,8 +70,7 @@ async function detach(id: number): Promise<void> {
 /** Puts a copy where downloads go. */
 export async function saveCopy(file: Upload): Promise<void> {
   try {
-    await host().saveData(file.name, await file.content());
-    notices.say(t("files.saved", { name: file.name }));
+    if (await host().saveData(file.name, await file.content())) notices.say(t("files.saved", { name: file.name }));
   } catch (error) {
     notices.fail(error);
   }
