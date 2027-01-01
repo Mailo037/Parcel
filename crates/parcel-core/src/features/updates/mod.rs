@@ -1,5 +1,5 @@
 //! New versions of Parcel. Looks on GitHub for them, fetches the file for this device into the folder `updates`
-//! beside the database and checks it. Installing it is up to the app around the engine, see `native/src/update.rs`.
+//! beside the database and checks it, also whether it is signed, see [`signature`]. Installing it is up to the app around the engine, see `native/src/update.rs`.
 //! The website comes with its server and only shows its version.
 //!
 //! GitHub only answers a few questions an hour, see [`github`]. Parcel asks by itself at most every twelve hours,
@@ -24,6 +24,7 @@ use crate::net::tls;
 use crate::{Context, Platform};
 
 mod github;
+mod signature;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -116,6 +117,8 @@ pub struct Source {
     /// The version that runs.
     pub version: String,
     pub target: Option<Target>,
+    /// The public keys that a release may be signed with. Without any, the hash of GitHub has to be enough.
+    pub keys: Vec<Vec<u8>>,
     /// Addresses that a download may come from, also after a redirect.
     pub allowed: fn(&reqwest::Url) -> bool,
 }
@@ -126,6 +129,7 @@ impl Source {
             releases: "https://api.github.com/repos/Mailo037/Parcel/releases?per_page=20".into(),
             version: env!("CARGO_PKG_VERSION").into(),
             target: Target::of(platform),
+            keys: signature::keys(),
             allowed: |url| {
                 let host = url.host_str().unwrap_or_default();
                 url.scheme() == "https" && (host == "github.com" || host.ends_with(".githubusercontent.com"))
@@ -298,7 +302,9 @@ impl Updates {
         saved.last_try = Some(time);
         let client = tls::http()?;
         let version = self.source.version.clone();
-        let asked_with = saved.tag.clone();
+        // What a version before signatures kept does not say where they are, so GitHub has to tell everything again.
+        let old = saved.release.as_ref().and_then(|found| found.file.as_ref()).is_some_and(|file| file.name.is_empty());
+        let asked_with = saved.tag.clone().filter(|_| !old);
         let answer =
             github::latest(&client, &self.source.releases, &version, asked_with.as_deref(), time, |assets| target.pick(assets))
                 .await;
@@ -306,7 +312,7 @@ impl Updates {
             Ok((answer, limit)) => {
                 match answer {
                     Answer::Same => {}
-                    Answer::New { found, tag } => (saved.release, saved.tag) = (Some(found), tag),
+                    Answer::New { found, tag } => (saved.release, saved.tag) = (Some(*found), tag),
                     Answer::Nothing => (saved.release, saved.tag) = (None, None),
                 }
                 saved.checked_at = Some(time);
@@ -368,7 +374,7 @@ impl Updates {
             return Ok(());
         }
         self.set(UpdatePhase::Downloading { done: 0, total: file.size });
-        let result = self.fetch(&folder, &path, &file).await;
+        let result = self.fetch(&folder, &path, &file, &found.version).await;
         if let Err(error) = result {
             let _ = empty(&folder).await;
             self.set(UpdatePhase::Failed { error: error.clone() });
@@ -380,7 +386,7 @@ impl Updates {
         Ok(())
     }
 
-    async fn fetch(&self, folder: &Path, path: &Path, file: &github::File) -> ApiResult<()> {
+    async fn fetch(&self, folder: &Path, path: &Path, file: &github::File, version: &str) -> ApiResult<()> {
         let url = reqwest::Url::parse(&file.url).map_err(|error| ApiError::with(ErrorCode::DownloadDamaged, error))?;
         if !(self.source.allowed)(&url) || file.size == 0 || file.size > LARGEST {
             return Err(ApiError::with(ErrorCode::DownloadDamaged, "the file of the release looks wrong"));
@@ -388,16 +394,12 @@ impl Updates {
         empty(folder).await?;
         tokio::fs::create_dir_all(folder).await.map_err(ApiError::storage)?;
         let client = tls::http_download(self.source.allowed)?;
-        let user_agent = format!("Parcel/{}", self.source.version);
-        let mut response =
-            client.get(url).header(reqwest::header::USER_AGENT, user_agent).send().await.map_err(|error| github::lost(&error))?;
-        let status = response.status();
-        if status == reqwest::StatusCode::TOO_MANY_REQUESTS || status == reqwest::StatusCode::FORBIDDEN {
-            return Err(ApiError::with(ErrorCode::RateLimited, status));
-        }
-        if !status.is_success() {
-            return Err(ApiError::internal(format!("the download answered {status}")));
-        }
+        // First the signature, so that nothing large is fetched for nothing.
+        let signed = match self.source.keys.as_slice() {
+            [] => None,
+            keys => Some(self.signed_hash(&client, file, version, keys).await?),
+        };
+        let mut response = self.get(&client, url).await?;
         let part = path.with_extension("part");
         let mut out = tokio::fs::File::create(&part).await.map_err(ApiError::storage)?;
         let mut hash = Sha256::new();
@@ -422,9 +424,51 @@ impl Updates {
         if file.sha256.as_ref().is_some_and(|wanted| *wanted != sum) {
             return Err(ApiError::with(ErrorCode::DownloadDamaged, "the checksum is not the one of GitHub"));
         }
+        if signed.is_some_and(|wanted| wanted != sum) {
+            return Err(ApiError::with(ErrorCode::DownloadDamaged, "the checksum is not the signed one"));
+        }
         out.sync_all().await.map_err(ApiError::storage)?;
         drop(out);
         tokio::fs::rename(&part, path).await.map_err(ApiError::storage)
+    }
+
+    async fn get(&self, client: &reqwest::Client, url: reqwest::Url) -> ApiResult<reqwest::Response> {
+        let user_agent = format!("Parcel/{}", self.source.version);
+        let response =
+            client.get(url).header(reqwest::header::USER_AGENT, user_agent).send().await.map_err(|error| github::lost(&error))?;
+        match response.status() {
+            status if status.is_success() => Ok(response),
+            status @ (reqwest::StatusCode::TOO_MANY_REQUESTS | reqwest::StatusCode::FORBIDDEN) => {
+                Err(ApiError::with(ErrorCode::RateLimited, status))
+            }
+            status => Err(ApiError::internal(format!("the download answered {status}"))),
+        }
+    }
+
+    /// The hash that the file must have, from the signed list of its release.
+    async fn signed_hash(
+        &self,
+        client: &reqwest::Client,
+        file: &github::File,
+        version: &str,
+        keys: &[Vec<u8>],
+    ) -> ApiResult<String> {
+        let bad = |detail: &str| ApiError::with(ErrorCode::DownloadDamaged, detail);
+        let url = file.hashes.as_deref().ok_or_else(|| bad("the release is not signed"))?;
+        let url = reqwest::Url::parse(url).map_err(|error| ApiError::with(ErrorCode::DownloadDamaged, error))?;
+        if !(self.source.allowed)(&url) {
+            return Err(bad("the hashes of the release lie somewhere else"));
+        }
+        let mut response = self.get(client, url).await?;
+        let mut list = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(|error| github::lost(&error))? {
+            list.extend_from_slice(&chunk);
+            if list.len() > signature::LARGEST {
+                return Err(bad("the list of hashes is too large"));
+            }
+        }
+        let list = String::from_utf8(list).map_err(|_| bad("the list of hashes is no text"))?;
+        signature::hash(&list, keys, version, &file.name).map_err(bad)
     }
 
     async fn auto(&self, set: SetAutoUpdate) -> ApiResult<()> {

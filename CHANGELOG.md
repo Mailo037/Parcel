@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Updates are signed. Parcel checks the signature before it fetches a new version, and refuses a file that somebody else put into the release.
+- Every release has one file with the hashes of all the others, `SHA256SUMS.txt`, to check a download by hand.
+
 ## 0.3.0 - 2027-01-01
 
 - Parcel for macOS, in one app for Apple silicon and Intel. It has no certificate from Apple, so the first start needs a permission. [docs/DESKTOP.md](docs/DESKTOP.md) shows where.

@@ -41,6 +41,11 @@ jobs:
       - if: steps.look.outputs.version
         name: The licenses of all libraries are in
         run: node scripts/licenses.mjs --check
+      - if: steps.look.outputs.version
+        name: The key that signs the release is there
+        run: node scripts/sign.mjs check
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
       - uses: actions/upload-artifact@v7
         if: steps.look.outputs.version
         with:
@@ -195,6 +200,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      # For scripts/sign.mjs.
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: notes
@@ -206,13 +213,15 @@ jobs:
       - name: Create the release and its tag
         env:
           GH_TOKEN: ${{ github.token }}
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
           # An artifact with files of several kinds keeps their folders, and a folder cannot be published.
           mkdir out
           find files -type f -exec mv -t out {} +
-          # One file with the hashes of all the others.
-          (cd out && sha256sum -- * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt .)
+          # One file with the hashes of all the others, signed. The apps install nothing without it.
+          node scripts/sign.mjs sign "$VERSION" out
+          (cd out && sha256sum -c SHA256SUMS.txt)
           cat out/SHA256SUMS.txt
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "v$VERSION" out/*.ipa out/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber

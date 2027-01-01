@@ -3228,6 +3228,7 @@ dependencies = [
  "quick-xml",
  "rcgen",
  "reqwest",
+ "ring",
  "rusqlite",
  "rustls",
  "serde",

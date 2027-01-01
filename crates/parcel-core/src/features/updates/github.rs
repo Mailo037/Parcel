@@ -11,7 +11,7 @@ use reqwest::StatusCode;
 use reqwest::header::{ACCEPT, ETAG, HeaderMap, IF_NONE_MATCH, RETRY_AFTER, USER_AGENT};
 use serde::{Deserialize, Serialize};
 
-use super::is_newer;
+use super::{is_newer, signature};
 
 /// Fewer questions than this left, and Parcel waits until GitHub has new ones. Others in the same network need some too.
 const FEW_LEFT: u32 = 5;
@@ -45,10 +45,16 @@ pub struct Note {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct File {
+    /// Its name among the files of the release. Empty when a version of Parcel before signatures kept it.
+    #[serde(default)]
+    pub name: String,
     pub url: String,
     pub size: u64,
     /// Lower-case hex of its SHA-256, when GitHub tells it.
     pub sha256: Option<String>,
+    /// The address of the signed hashes of this release, see [`super::signature`].
+    #[serde(default)]
+    pub hashes: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -56,7 +62,7 @@ pub enum Answer {
     /// Nothing changed since the answer with this tag.
     Same,
     New {
-        found: Found,
+        found: Box<Found>,
         tag: Option<String>,
     },
     /// There is no release yet.
@@ -164,13 +170,19 @@ pub async fn latest(
                 })
                 .collect();
             let file = pick(&release.assets).map(|asset| File {
+                name: asset.name.clone(),
                 url: asset.browser_download_url.clone(),
                 size: asset.size,
                 sha256: asset.digest.as_deref().and_then(|digest| digest.strip_prefix("sha256:")).map(str::to_ascii_lowercase),
+                hashes: release
+                    .assets
+                    .iter()
+                    .find(|asset| asset.name == signature::LIST)
+                    .map(|asset| asset.browser_download_url.clone()),
             });
             let found =
                 Found { version: release.version(), notes: release.notes(), published: release.published_at, file, earlier };
-            Ok((Answer::New { found, tag }, limit))
+            Ok((Answer::New { found: Box::new(found), tag }, limit))
         }
         status => Err(fail(ApiError::internal(format!("GitHub answered {status}")))),
     }

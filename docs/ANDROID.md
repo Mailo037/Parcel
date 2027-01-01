@@ -50,7 +50,7 @@ From Android 17 on, the person has to agree before an app may reach a server in 
 
 ## New versions
 
-The engine fetches the APK of a new release into the folder `updates` beside the database and checks its size and checksum. `install` in `PhonePlugin.kt` hands it to the installer of Android in `Updates.kt`, which asks the person and reports back to `UpdateAnswer`. The first time, Android wants Parcel to be allowed to install apps (`REQUEST_INSTALL_PACKAGES`): its page for that opens, and the person taps Install again.
+The engine fetches the APK of a new release into the folder `updates` beside the database and checks its size, its checksum and the signature of the release. `install` in `PhonePlugin.kt` hands it to the installer of Android in `Updates.kt`, which asks the person and reports back to `UpdateAnswer`. The first time, Android wants Parcel to be allowed to install apps (`REQUEST_INSTALL_PACKAGES`): its page for that opens, and the person taps Install again.
 
 Android installs a new version only over one with the same key. The released app is signed in `release.yml` with the key from the secrets, see [BUILD.md](../BUILD.md). The debug app has another key, so it cannot update to a release: remove it once and install the released app.
 

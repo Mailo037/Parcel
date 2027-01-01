@@ -137,7 +137,7 @@ A release takes about ten minutes, plus the builds for iOS and macOS on a Mac. T
 
 The apps find a new release by themselves, fetch it and install it after one tap, see `crates/parcel-core/src/features/updates`. They know their files by the endings of the names, `_x64-setup.exe`, `_universal.dmg`, `_amd64.AppImage`, `universal.apk` and `.ipa`, so keep those.
 
-`SHA256SUMS.txt` holds the hashes of all files of a release. `sha256sum -c SHA256SUMS.txt --ignore-missing` checks what was downloaded. The apps do not need it: they compare a new version with the hash that GitHub keeps for each file. Neither helps against somebody who can change the release itself.
+`SHA256SUMS.txt` holds the hashes of all files of a release. `sha256sum -c SHA256SUMS.txt --ignore-missing` checks what was downloaded. Its last line is a signature, and the version is signed with the hashes. The apps install a new version only when the signature fits a key in `crates/parcel-core/src/features/updates/keys.pub` and the file has the signed hash. So somebody who can only change the files of a release brings nothing onto the devices. Parcel 0.3.0 and older do not look at the signature yet. It does not help against somebody who can change `main` or the workflows, because GitHub signs for them too: protect the account with two-factor authentication.
 
 These belong into the settings of the repository, under "Secrets and variables", "Actions":
 
@@ -147,6 +147,7 @@ These belong into the settings of the repository, under "Secrets and variables",
 | `WINDOWS_CERTIFICATE_PASSWORD`                          | Secret   | The password of that file                     |
 | `PARCEL_GOOGLE_CLIENT_SECRET`                           | Secret   | See above, may be missing                     |
 | `PARCEL_GOOGLE_CLIENT_ID`, `PARCEL_MICROSOFT_CLIENT_ID` | Variable | See above, may be missing                     |
+| `UPDATE_KEY`                                            | Secret   | The key that signs the updates, see below     |
 | `ANDROID_KEYSTORE`                                      | Secret   | The key of the Android app (JKS), as base64   |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`     | Secret   | The passwords of that file and of the key     |
 | `ANDROID_KEY_ALIAS`                                     | Secret   | The name of the key in that file              |
@@ -154,6 +155,8 @@ These belong into the settings of the repository, under "Secrets and variables",
 Without the certificate the installer is published unsigned, and Windows warns with SmartScreen before it installs it. Without the Android key a release stops with an error. Certificates sold since June 2023 do not come as a PFX file any more: their key stays on a USB key or in the cloud of the seller. So choose a seller with signing in the cloud, and let `windows.yml` sign with its tool through [`signCommand`](https://v2.tauri.app/distribute/sign/windows/). If you do have a PFX file, `[Convert]::ToBase64String([IO.File]::ReadAllBytes("parcel.pfx"))` in PowerShell turns the file into text.
 
 The Android key is made once and never again: Android installs a new version only over one with the same key, so a lost key means that everybody has to install Parcel afresh. Keep it and its passwords safe outside of GitHub. `keytool -genkeypair -v -keystore parcel.jks -keyalg RSA -keysize 4096 -validity 36500 -alias parcel` makes it (keytool comes with the JDK), and the PowerShell line above turns it into text.
+
+The key of the updates is made once too: `node scripts/sign.mjs key parcel-update.key`, in a folder outside of the repository for the file if you can. The text of that file becomes the secret `UPDATE_KEY`, and the changed `keys.pub` is committed. Until then, a release stops before it builds anything. Keep the file safe outside of GitHub and never commit it: without it, no installed app takes an update any more, and everybody has to install Parcel by hand once. To change the key, run the command again with another file name, so that `keys.pub` has both, release once with the old secret, and only then change the secret and take the old line out.
 
 ## Structure
 
